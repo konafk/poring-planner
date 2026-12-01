@@ -38,6 +38,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <button type="button" role="tab" data-tabbtn="equip" title="Equipment"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3z"/></svg><span>Equipment</span></button>
         <button type="button" role="tab" data-tabbtn="cards" title="Cards"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Cards</span></button>
         <button type="button" role="tab" data-tabbtn="affix" title="Affixes: items that add random options to gear"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m12 8 1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2z"/></svg><span>Affixes</span></button>
+        <button type="button" role="tab" data-tabbtn="ring" title="Taming Ring: every pet egg it can seal and its bonus"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14.5" r="6.5"/><path d="M9 3h6l-3 4.5z"/></svg><span>Taming Ring</span></button>
         <button type="button" role="tab" data-tabbtn="recipes" title="Recipes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg><span>Recipes</span></button>
         <button type="button" role="tab" data-tabbtn="mem" title="Memorial dungeons"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21 8 9l4-6 4 6z"/></svg><span>Memorial dungeons</span></button>
         <button type="button" role="tab" data-tabbtn="star" title="Star weapons"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span>Star weapons</span></button>
@@ -875,6 +876,15 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     <div id="affixMore"></div>
   </section>
 
+  <section class="card" id="ringCard" data-tab="ring">
+    <div class="bar"><div class="dbName grow"><span id="ringIcon"></span><h2>Taming Ring eggs</h2></div><span class="note" id="ringCount"></span></div>
+    <div class="note">The Taming Ring (Special Equipment, Accessory Right) seals one pet's bonus, as an egg (tame the monster with its taming item to get the pet): the Lv.1 egg gives the bonus the pet has at <b>Cordial</b> intimacy, the Lv.2 egg the stronger one it has at <b>Loyal</b>, the highest. One egg at a time.</div>
+    <div class="note" id="ringBuy"></div>
+    <div class="bar note mt"><div class="seg segSm" role="radiogroup" aria-label="Show pets whose bonus is for" id="ringKind"></div><input class="w-xl" id="ringQ" type="search" placeholder="Pet, item or bonus (LUK…)" aria-label="Search pets, taming items and bonuses"></div>
+    <div class="scroll mt"><table id="ringTable" class="ringTable"><thead><tr><th title="The monster: click it for where it spawns">Pet</th><th title="Use it on the monster for a chance to catch it as an egg">Tamed with</th><th title="The pet's bonus at Cordial intimacy">Lv.1 egg (Cordial)</th><th title="The pet's bonus at Loyal intimacy">Lv.2 egg (Loyal)</th></tr></thead><tbody id="ringRows"></tbody></table></div>
+    <div class="note hint">From each egg's item description. Faded effects (Perfect Dodge, Stun Resistance) the Character tab doesn't count. To wear one, pick it in the Character tab's Special equipment.</div>
+  </section>
+
   <section class="card" id="recipeCard" data-tab="recipes">
     <div class="bar"><h2 class="grow">Recipes</h2><span class="note" id="recipeCount"></span></div>
     <div class="bar dbF">
@@ -1038,6 +1048,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
 <script src="js/star.js"></script>
 <script src="js/dailies.js"></script>
 <script src="js/affixitems.js"></script>
+<script src="js/tamingring.js"></script>
 <script src="js/mskills.js"></script>
 <script src="js/refinecalc.js"></script>
 <script src="js/navi.js"></script>

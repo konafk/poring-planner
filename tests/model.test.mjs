@@ -1101,6 +1101,44 @@ t("gear built from the client (data/client.js): the 26 November Lv.N weapons and
   [810029, 24781].forEach(id => { assert.equal(it(id), null); assert.ok(run(`!!CLIENT.items[${id}]`)) });
   assert.equal(run(`EQUIP.filter(e=>/^Lv\\.\\d /.test(e.name)).length`), 85);
 });
+t("Taming Ring tab: each pet's Lv.1 (Cordial) and Lv.2 (Loyal) egg, filtered by kind or searched", () => {
+  // every egg pairs with its pet, both levels
+  const pets = JSON.parse(run(`JSON.stringify(ringPets().map(p=>[p.pet,p.lv.map(x=>x&&x.id)]))`));
+  assert.equal(pets.length * 2, run(`TAMING_EGGS.length`));
+  assert.ok(pets.every(([, l]) => l.length === 2 && l.every(Boolean)));
+  assert.deepEqual(pets[0], ["Poring", [313582, 313583]]);
+  assert.match(run(`ringFx(TAMING_EGGS.find(x=>x.id===313596))`), /^<span class="muted"[^>]*>Perfect Dodge \+2<\/span>$/);
+  assert.deepEqual(JSON.parse(run(`JSON.stringify([...ringKinds(ringPets().find(p=>p.pet==="Isis"))])`)), ["atk"]);
+  const draw = o => run(`state.ring=${JSON.stringify(o)};(()=>{const g=document.getElementById,els={};["ringIcon","ringBuy","ringKind","ringQ","ringRows","ringCount"].forEach(k=>els[k]={innerHTML:"",value:"",textContent:""});
+    document.getElementById=id=>els[id]||g(id);try{renderRing()}finally{document.getElementById=g}return JSON.stringify({rows:els.ringRows.innerHTML,count:els.ringCount.textContent})})()`);
+  const every = JSON.parse(draw({ kind: "", q: "" }));
+  assert.equal(every.count, `${pets.length} of ${pets.length} pets`);
+  assert.match(every.rows, /Poring[\s\S]*LUK \+2, CRIT \+1[\s\S]*LUK \+3, CRIT \+1/);
+  const hp = JSON.parse(draw({ kind: "hpsp", q: "" })).rows;
+  assert.ok(hp.includes("Peco Peco") && hp.includes("Rocker") && !hp.includes("Isis"));
+  const flee = JSON.parse(draw({ kind: "", q: "flee" })).rows;
+  assert.ok(flee.includes("Chonchon") && !flee.includes("Poring<"));
+  // an egg's details: its bonus, its intimacy, the other level and the pet's own egg (the client has no text for the egg enchants)
+  const pop = run(`popItem(313625).body`);
+  assert.match(pop, /<h3>Taming Ring<\/h3>[\s\S]*After-attack delay -1%, AGI \+1[\s\S]*Loyal[\s\S]*data-info="item:640"[\s\S]*data-info="mob:1155"[\s\S]*data-info="item:9022"[\s\S]*data-info="item:313624"/);
+  assert.ok(!pop.includes("No monster the farm tables know drops it"));
+  assert.equal(run(`ringPets().every(p=>ringBaseEgg(p.pet))`), true);                 // every pet has its own egg in the client
+  // every pet has its taming item (a Taming Item in the client) and its monster; Dokebi is tamed with an Old Broom
+  assert.equal(run(`ringPets().every(p=>{const t=ringTame(p.pet);return t&&CLIENT_ITEMS[t.item][1]==="Taming Item"&&MOB_BY_ID.has(t.mob)})`), true);
+  // and its in-game text names that pet ("Monster Dokebi loves it"), three by the client's other names for them
+  const ALIAS = { "Baby Desert Wolf": "Desert Wolf cub", "Ground Petite": "Green Petite", "Little Poring": "Picky Poring" };
+  for (const [pet] of pets) assert.ok(run(`ITEM_TEXT[ringTame(${JSON.stringify(pet)}).item]`).includes(ALIAS[pet] ?? `Monster ${pet} l`), pet);
+  assert.equal(run(`ITEM_TEXT[313625]`), "Increased ASPD (After Attack Delay −1%), AGI +1.");   // the egg enchants have their text now
+  assert.match(every.rows, /data-info="mob:1110">Dokebi<[\s\S]*?data-info="item:637">Old Broom</);
+  assert.match(JSON.parse(draw({ kind: "", q: "old broom" })).rows, /Dokebi/);
+  // the taming item's and the pet egg's details tell the same story
+  assert.match(run(`popItem(637).body`), /Use it on a [\s\S]*Dokebi[\s\S]*Dokebi Egg[\s\S]*MATK \+1%[\s\S]*MATK \+2%/);
+  assert.match(run(`popItem(9019).body`), /Holds a [\s\S]*Dokebi[\s\S]*Tamed with [\s\S]*Old Broom/);
+  // the Taming Merchant sells the ring, in the ring's details and on the tab
+  assert.match(run(`popItem(24966).body`), /Sold by[\s\S]*Taming Merchant[\s\S]*50,000 z/);
+  assert.match(run(`(()=>{const g=document.getElementById,els={};["ringIcon","ringBuy","ringKind","ringQ","ringRows","ringCount"].forEach(k=>els[k]={innerHTML:"",value:"",textContent:""});
+    document.getElementById=id=>els[id]||g(id);try{renderRing()}finally{document.getElementById=g}return els.ringBuy.innerHTML})()`), /Taming Merchant<\/b> for 50,000 z[\s\S]*\/navi prontera 218\/211/);
+});
 t("Affixes tab: the client's upgrade items with the gear they take, and the rolls players reported", () => {
   // every reported item is one the client lists, and every gear it takes is in the equipment data
   assert.equal(run(`Object.keys(AFFIX_ITEMS).every(i=>CLIENT.upgrades[i])`), true);
