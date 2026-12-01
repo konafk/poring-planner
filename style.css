@@ -1427,4 +1427,4 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 }
 @media (max-width:640px) and (prefers-reduced-motion:reduce){.jump.eqDlg[open]{animation:none}}
 /* Taming Ring tab */
-.ringTable th,.ringTable td.fx{text-align:left}.ringTable td.fx{white-space:normal;min-width:150px;line-height:1.35}
+.ringTable th,.ringTable td.fx{text-align:left}.ringTable td.fx{white-space:normal;min-width:170px;line-height:1.35}.ringTable td.fx .ringFx{margin:2px 0 0 37px}

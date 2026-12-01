@@ -1113,7 +1113,7 @@ t("Taming Ring tab: each pet's Lv.1 (Cordial) and Lv.2 (Loyal) egg, filtered by 
     document.getElementById=id=>els[id]||g(id);try{renderRing()}finally{document.getElementById=g}return JSON.stringify({rows:els.ringRows.innerHTML,count:els.ringCount.textContent})})()`);
   const every = JSON.parse(draw({ kind: "", q: "" }));
   assert.equal(every.count, `${pets.length} of ${pets.length} pets`);
-  assert.match(every.rows, /Poring[\s\S]*LUK \+2, CRIT \+1[\s\S]*LUK \+3, CRIT \+1/);
+  assert.match(every.rows, /Poring[\s\S]*data-info="item:313582">Poring Egg Lv\.1<[\s\S]*LUK \+2, CRIT \+1[\s\S]*data-info="item:313583">Poring Egg Lv\.2<[\s\S]*LUK \+3, CRIT \+1/);   // each egg's icon, name and bonus
   const hp = JSON.parse(draw({ kind: "hpsp", q: "" })).rows;
   assert.ok(hp.includes("Peco Peco") && hp.includes("Rocker") && !hp.includes("Isis"));
   const flee = JSON.parse(draw({ kind: "", q: "flee" })).rows;

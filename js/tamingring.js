@@ -37,7 +37,7 @@ function renderRing(){const o=ringOpts(),q=o.q.trim().toLowerCase(),all=ringPets
   // the pet opens the monster's details, the taming item its own (who drops it), each bonus its egg's
   $("ringRows").innerHTML=pets.map(p=>{const t=ringTame(p.pet);
     return `<tr><td class="name"><div class="dbName"><b>${ringMobLink(p.pet,t)}</b></div></td><td class="name"><div class="dbName">${t?ringItemLink(t.item):'<span class="muted">–</span>'}</div></td>
-      ${p.lv.map(e=>`<td class="name fx">${e?`${infoLink("item",e.id,ringFx(e).replace(/<[^>]+>/g,""))}`:ringFx(e)}</td>`).join("")}</tr>`}).join("")
+      ${p.lv.map(e=>`<td class="name fx">${e?`<div class="dbName">${itemIcon(e.id,1,"il")}${infoLink("item",e.id,e.name)}</div><div class="ringFx">${ringFx(e)}</div>`:ringFx(e)}</td>`).join("")}</tr>`}).join("")
     ||'<tr><td colspan="4" class="muted">No pet matches.</td></tr>';
   $("ringCount").textContent=`${pets.length} of ${all.length} pets`}
 const ringRedraw=()=>{save();renderRing()};
