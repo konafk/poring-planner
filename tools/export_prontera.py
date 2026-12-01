@@ -70,7 +70,7 @@ GVG_ONLY = {450012, 450013, 450014, 470011, 470012, 470013, 480007, 520001, 5500
 RACE_CRIT = {4297: ("brute", 7), 4310: ("brute", 7), 4192: ("fish", 7)}  # "When attacking Brute/Fish monsters, CRIT +7"
 # Poo Poo Hat (2289): "Damage from Demi-Human / Human players -10%" (the Demi-Human monsters you farm count)
 TAKEN = {2254: ("demon", -3), 2255: ("angel", -3), 2327: ("demon", -15), 2289: ("demi_human", -10)}  # "Damage Taken from Demon/Angel Monsters -x%"
-# Baby Shark / Shark Family Card (event over, the level bonus stays): garment cards; prontera has no slot and only the text
+# Baby Shark / Shark Family Card (event over, the level bonus stays): garment cards; prontera has no slot, and the text or a group per 10 levels
 # "For every 10 BaseLv, ATK (MATK) +7, DEF +3, and MDEF +1. (Up to BaseLv 50.)"
 LV_STEP = {300834: "atk", 300835: "matk"}
 # "Physical / Magic damage against Boulder Dwarves +30%": prontera has only the description text, no bonus line
@@ -172,9 +172,12 @@ def client_fix(row):
     if i in GROUP_DMG and not any(len(b) > 1 and b[1] == "monster_group" for b in lines()):
         t, grp, v = GROUP_DMG[i]
         g = g + [{"b": [[t, "monster_group", grp, v]]}]
-    if i in LV_STEP and not lines():
+    if i in LV_STEP:
         row["slot"] = row.get("slot") or ["garment"]
-        g = [x for x in g if not (x.get("text") or "").startswith("For every 10 BaseLv")]
+        # prontera has the text, or (since November 2026) a group per 10 levels (lv 10, 20 ... 50, each the same three lines): one
+        # lvPer group instead
+        g = [x for x in g if not (x.get("text") or "").startswith("For every 10 BaseLv")
+             and not (x.get("lv") and x.get("b") and {b[0] for b in x["b"]} <= {LV_STEP[i], "def", "mdef"})]
         g += [{"lvPer": 10, "lvMax": 50, "b": [[LV_STEP[i], None, None, 7], ["def", None, None, 3], ["mdef", None, None, 1]]}]
     if g: row["g"] = g
     else: row.pop("g", None)
