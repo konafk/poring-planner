@@ -17,6 +17,7 @@ const TAB_DESC={
   stylist:"Every job's clothes colours, hair styles and hair colours from the game client: try a look, then put it on your character.",
   mskill:"Every skill monsters use, and the monsters that use it: when, how often, and what sets it off. Find the ones that stun, silence or summon.",
   affix:"The items that add a random option (affix) to gear: the gear each one works on, and the affixes players have seen it add.",
+  ring:"Every pet egg the Taming Ring can seal and its bonus: Lv.1 at Cordial intimacy, Lv.2 at Loyal.",
   cards:"Every card and what it does: filter by the gear it goes in, and slot it into your gear or another gear set.",
   brew:"Prepare Potion's chance for every potion with your stats, what a potion costs counting the failures, and a run of tries rolled the server's way.",
   refcalc:"What a refine takes on average: the tries, the ore, the zeny and the pieces a failure destroys, with the official rates. Pick the ore for each try, or let it find the cheapest.",
@@ -62,7 +63,7 @@ function showTab0(t,local){
   // the Session charts were drawn while hidden (no width to measure): redraw them at the width they now have
   if(t==="track"){const c=$("chart");if(+c.clientWidth&&chartW(c)!==c.viewBox.baseVal.width)setTimeout(renderTracker)}
   // renderAll only draws these while their tab is showing; the big ones again only when something was saved since
-  if(t==="market")renderPrices();if(t==="items")redraw("items",renderItems);if(t==="equip")redraw("equip",renderEquipDb);if(t==="cards")redraw("cards",renderCardDb);if(t==="recipes")redraw("recipes",renderRecipes);if(t==="brew")renderBrew();if(t==="cook")renderCook();if(t==="mem")renderMem();if(t==="star")renderStar();if(t==="daily")renderDaily();if(t==="affix")renderAffixItems();if(t==="mskill")renderMsk();if(t==="refcalc"){RC_PX_TYPE="";renderRefCalc()}if(t==="skilltree")renderSkPlan(true);if(t==="stylist")renderStylist();
+  if(t==="market")renderPrices();if(t==="items")redraw("items",renderItems);if(t==="equip")redraw("equip",renderEquipDb);if(t==="cards")redraw("cards",renderCardDb);if(t==="recipes")redraw("recipes",renderRecipes);if(t==="brew")renderBrew();if(t==="cook")renderCook();if(t==="mem")renderMem();if(t==="star")renderStar();if(t==="daily")renderDaily();if(t==="affix")renderAffixItems();if(t==="ring")renderRing();if(t==="mskill")renderMsk();if(t==="refcalc"){RC_PX_TYPE="";renderRefCalc()}if(t==="skilltree")renderSkPlan(true);if(t==="stylist")renderStylist();
   // the section links, once the tab's cards are drawn (a card can hide as it draws, as the Market's two panes do)
   pageNav(t);
 }

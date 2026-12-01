@@ -163,9 +163,9 @@ function infoUpgradedBy(id){const us=Object.entries(typeof CLIENT!=="undefined"&
     `<tr><td class="name"><div class="dbName">${itemIcon(u,1,"il")}${infoLink(infoKind(u),u,itemName(u))}</div></td><td class="name l">${esc(clientCat(u)||"–")}</td></tr>`).join("")}</tbody></table></div>`}
 function popItem(id){const name=itemName(id);
   return {ico:itemIcon(id,1.5),title:name,sub:`#${id} · ${ITEM_DROPS[id]||!clientCat(id)?`${GROUP_NAME[groupOf(id)]}${looted(id)?"":" (not looted)"}`:esc(clientCat(id))}`,
-    body:infoSec("Heals",infoHeal(id))+infoSec("Enchant stone",infoStone(id))+infoSec("In-game text",typeof ITEM_TEXT!=="undefined"&&ITEM_TEXT[id]&&`<div class="infoText">${esc(ITEM_TEXT[id])}</div>`)
+    body:infoSec("Heals",infoHeal(id))+infoSec("Enchant stone",infoStone(id))+infoSec("Taming Ring",typeof infoEgg==="function"?infoEgg(id):"")+infoSec("In-game text",typeof ITEM_TEXT!=="undefined"&&ITEM_TEXT[id]&&`<div class="infoText">${esc(ITEM_TEXT[id])}</div>`)
       +infoSec("Target items",infoTargets(id))+infoSec("Contents",infoBox(id))+infoSec("Comes in",infoInBoxes(id))+infoSec("Enchant Stone Craft Box",infoCraft(id))+infoPrice(id)+infoSec("Sold by",infoShops(id))+infoSec("Dropped by",infoDroppers(id))+infoSec("Other sources",ITEM_DROPS[id]?infoFrom(id):"")+infoSec("Memorial dungeons",infoMemorial(id))
-      +(ITEM_DROPS[id]||infoMemorial(id)||infoInBoxes(id)?"":'<div class="note">No monster the farm tables know drops it.</div>')+infoRecipes(id),
+      +(ITEM_DROPS[id]||infoMemorial(id)||infoInBoxes(id)||typeof infoEgg==="function"&&infoEgg(id)?"":'<div class="note">No monster the farm tables know drops it.</div>')+infoRecipes(id),
     acts:recipeAct(id)+infoPriceBox(id)}}
 
 function popGear(id){const it=BUILD.item(id),fx=fxOf(it),c=C(),txt=itemText(id),worn=wornIn(c,it.id);

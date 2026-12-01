@@ -56,6 +56,17 @@ const TAMING_EGGS=[
 {id:313631,name:"Bongun Egg Lv.2",b:[["vit",null,null,2]],off:"Stun Resistance +2%"},
 {id:313652,name:"Little Poring Egg Lv.1",b:[["hp_recovery_percent",null,null,50]]},
 {id:313653,name:"Little Poring Egg Lv.2",b:[["hp_recovery_percent",null,null,75]]}];
+// TAMING_PETS: how to catch each pet, by its name as in TAMING_EGGS: [its Taming Item (use it on the monster for a chance to catch it
+// as an egg), the monster]. Each taming item's in-game text names the monster ("Old broom ... Monster Dokebi loves it", data/itemtext.js),
+// three by other names: Well-Dried Bone's "Desert Wolf cub" (Baby Desert Wolf, the monster Desert Wolf B), Shining Stone's "Green
+// Petite" (Ground Petite, the monster Petite (Earth)) and Little Unripe Apple's "Picky Poring" (Little Poring). iRO Wiki's Cute Pet
+// System page has the same pairs
+const TAMING_PETS={
+  "Poring":[619,1002],"Drops":[620,1113],"Poporing":[621,1031],"Lunatic":[622,1063],"Picky":[623,1049],"Chonchon":[624,1011],
+  "Steel Chonchon":[625,1042],"Hunter Fly":[626,1035],"Savage Babe":[627,1167],"Baby Desert Wolf":[628,1107],"Rocker":[629,1052],
+  "Spore":[630,1014],"Poison Spore":[631,1077],"Peco Peco":[632,1019],"Smokie":[633,1056],"Yoyo":[634,1057],
+  "Orc Warrior":[635,1023],"Munak":[636,1026],"Dokebi":[637,1110],"Sohee":[638,1170],"Isis":[639,1029],"Ground Petite":[640,1155],
+  "Deviruchi":[641,1109],"Baphomet Jr.":[642,1101],"Bongun":[659,1188],"Little Poring":[12846,2398]};
 // Shadow Equipment, Shield (Special Equipment tab): the event Guild shields, each with EXP +5% (deleted when the event ends).
 // Their bonuses are in data/equipment.js, which gives them no slot
 const SHADOW_SHIELDS=[1270260,1270291,1270292,1270293,1270294];

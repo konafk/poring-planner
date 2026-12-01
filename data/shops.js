@@ -5,6 +5,8 @@
 // put on every Tool Dealer the client's navigation has, as the user said they all sell it.
 // A shop that opens after a quest has its title last: Brewer Telsa sells Nordfeld Beer for 3,000z (the user, 14 November 2026) after
 // Brewer Burkel's "Nordfeld: Special Beer!" ("Want to drink more special beer? I have some beer I set aside without Burkel knowing")
+// The Taming Merchant's list (the Taming Ring, Pet Food, Pet Incubator and two pet accessories) is from the user's screenshot
+// (1 December 2026), put on every Taming Merchant the client's navigation has; it may hold more than the screenshot showed
 const NPC_SHOPS=[
 ["Cooking Ingredient Trader",[["prontera",156,212],["geffen",196,111],["payon",206,119],["alberta",167,135],["aldebaran",165,107],
   ["comodo",225,164],["umbala",102,154],["moc_ruins",115,123]],
@@ -16,4 +18,6 @@ const NPC_SHOPS=[
   [[611,1],[601,250],[602,1000],[23626,150],[23627,1500],[713,50],[510,60],[717,450],[1771,50],[645,1200],[656,2200],[657,4500],
    [501,10],[502,50],[503,180],[504,1200],[506,40]]],
 ["Brewer Telsa",[["nordfeld",208,143]],[[107452,3000]],"Nordfeld: Special Beer!"],
+["Taming Merchant",[["prontera",218,211],["geffen",193,152],["payon",177,131],["morocc",203,87]],
+  [[24966,50000],[537,1000],[643,100],[10013,1500],[10014,2000]]],
 ];
