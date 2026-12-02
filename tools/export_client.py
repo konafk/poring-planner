@@ -47,6 +47,12 @@ the client isn't, so what the client says goes in a file of its own that only th
   data\\texture\\유저인터페이스\\item\\<name>.bmp, 24 x 24, magenta see-through), and monster pictures (each spawned monster's
   standing sprite, data\\sprite\\몬스터\\<sprite>.spr / .act with the sprite name from navi_mob.lub, drawn as tools/export_sprites.py
   draws a body and fitted to MOB_W x MOB_H). Anything the client has no picture for keeps the database's.
+
+    python tools/export_client.py --client tools/cache/patchclient --keep-art   # the weekly Refresh data workflow
+
+--keep-art is for a client with only some of the pictures (tools/patch_client.py's, made from the patches): each picture already in a
+sheet stays as it is, read back from img/<kind>-client.png, and the client's pictures are added only for what the sheets don't have
+yet. A sheet with the same pictures as before isn't rewritten.
 """
 import json, os, re, sys
 
@@ -496,6 +502,46 @@ def pictures(grf, names, folder, opaque=False):
     return out
 
 
+def old_art():
+    """data/client.js's art as it is now, or {} (for --keep-art)."""
+    path = os.path.join(DATA, "client.js")
+    if not os.path.exists(path):
+        return {}
+    src = open(path, encoding="utf-8").read()
+    return json.JSONDecoder().raw_decode(src, src.index("{", src.index("const CLIENT=")))[0].get("art", {})
+
+
+def sheet_cells(a):
+    """{id: (w, h, RGBA bytearray)}: each cell of a sheet in data/client.js's art, read back from its PNG, at the size it was drawn."""
+    from export_icons import png_read
+    path = os.path.join(ROOT, a["file"])
+    img = png_read(open(path, "rb").read()) if os.path.exists(path) else None
+    if not img:
+        return {}
+    SW, _, px = img
+    W, H = a["w"] * a.get("hd", 1), a["h"] * a.get("hd", 1)
+    out = {}
+    for k, i in enumerate(a["ids"]):
+        x0, y0 = k % a["cols"] * W, k // a["cols"] * H
+        out[i] = (W, H, bytearray(b"".join(px[((y0 + y) * SW + x0) * 4:((y0 + y) * SW + x0 + W) * 4] for y in range(H))))
+    return out
+
+
+def art_sheet(kind, want, drawn, W, H, cols, hd, before=None):
+    """data/client.js's art for one sheet, written to img/<kind>-client.png: the pictures drawn ({id: picture, at hd times W x H}) in
+    want's order. With --keep-art, before is the sheet's art as it was: its pictures stay, drawn only adds the ones it didn't have, and
+    a sheet with the same pictures as before isn't rewritten."""
+    file = f"img/{kind}-client.png"
+    if before:
+        drawn = {**drawn, **sheet_cells(before)}
+    got = [i for i in want if i in drawn]
+    if before and got == before["ids"] and os.path.exists(os.path.join(ROOT, file)):
+        v = before["v"]
+    else:
+        v = sheet([drawn[i] for i in got], W * hd, H * hd, cols, os.path.join(ROOT, file))
+    return {"file": file, "v": v, "w": W, "h": H, "cols": cols, "ids": got, **({"hd": hd} if hd > 1 else {})}
+
+
 def monsters(grf, path):
     """{monster id: {name, lv, el, elv, size, race, sprite, spawn: {map key: count}}} from navi_mob.lub, for every monster it spawns on
     a map in data/maps.js (the most on one normal channel). Rows: [map, uid, 300 / 301, count << 16 | id, name code, sprite, level,
@@ -521,6 +567,7 @@ def monsters(grf, path):
 
 def main():
     client = sys.argv[sys.argv.index("--client") + 1] if "--client" in sys.argv else r"C:\Gravity\RagnarokZero"
+    before = old_art() if "--keep-art" in sys.argv else {}
     info = lua_data(open(os.path.join(client, "System", "iteminfo_enUS.lub"), "rb").read(), "utf-8")["tbl_string"]
     data = lua_data(open(os.path.join(client, "System", "itemInfo_data.lub"), "rb").read(), "utf-8", lenient=True)["tbl_data"]
     eq, cards = rows("equipment.js", "EQUIP"), rows("cards.js", "CARDS")
@@ -593,10 +640,9 @@ def main():
             ("gear", gear_ids, res, "item", (GEAR_W, GEAR_H, GEAR_COLS), False),
             ("item", other, res, "item", (GEAR_W, GEAR_H, ITEM_COLS), False)):
         pics = pictures(grf, {i: names.get(i) for i in want}, folder, opaque=card)
-        got = [i for i in want if i in pics and (card or pics[i][0] <= 32 and pics[i][1] <= 32)]
-        file, k = f"img/{kind}-client.png", HD if card else 1
-        v = sheet([shrink(pics[i], W * k, H * k) if card else pics[i] for i in got], W * k, H * k, cols, os.path.join(ROOT, "img", f"{kind}-client.png"))
-        art[kind] = {"file": file, "v": v, "w": W, "h": H, "cols": cols, "ids": got, **({"hd": k} if k > 1 else {})}
+        k = HD if card else 1
+        drawn = {i: shrink(p, W * k, H * k) if card else p for i, p in pics.items() if card or p[0] <= 32 and p[1] <= 32}
+        art[kind] = art_sheet(kind, want, drawn, W, H, cols, k, before.get(kind))
         wanted[kind] = len(want)
     # a new item with no icon in the client isn't out on Global yet (Fei-Chai Egg, Tai-zi Egg): left out
     unreleased = [items.pop(i)[0] for i in list(items) if i not in art["item"]["ids"]]
@@ -610,7 +656,7 @@ def main():
     mobs = [{"id": i, **{k: x for k, x in spawned[i].items() if k not in ("sprite", "spawn")}, **({"boss": True} if i in CLIENT_BOSSES else {}),
              "spawn": sorted(([k, n] for k, n in spawned[i]["spawn"].items()), key=lambda x: -x[1])}
             for i in sorted(CLIENT_MOBS - set(ours)) if i in spawned]
-    pics, got = [], []
+    drawn = {}
     for i in ours + [m["id"] for m in mobs]:
         base = MOB_SPR + (spawned[i]["sprite"] or "").lower() if i in spawned else ""
         if base and grf.has(base + ".spr") and grf.has(base + ".act"):
@@ -619,9 +665,8 @@ def main():
                 w, h, px, _, _ = crop(img)
                 # the size the page shows it (fitted to MOB_W x MOB_H, never enlarged), drawn at HD times that
                 k = min(1, MOB_W / w, MOB_H / h)
-                pics.append(scaled((w, h, px), max(1, round(w * k * HD)), max(1, round(h * k * HD)))); got.append(i)
-    art["mob"] = {"file": "img/mob-client.png", "v": sheet(pics, MOB_W * HD, MOB_H * HD, MOB_COLS, os.path.join(ROOT, "img", "mob-client.png")),
-                  "w": MOB_W, "h": MOB_H, "cols": MOB_COLS, "ids": got, "hd": HD}
+                drawn[i] = scaled((w, h, px), max(1, round(w * k * HD)), max(1, round(h * k * HD)))
+    art["mob"] = art_sheet("mob", ours + [m["id"] for m in mobs], drawn, MOB_W, MOB_H, MOB_COLS, HD, before.get("mob"))
     wanted["mob"] = len(ours) + len(mobs)
     # every monster the client spawns: [name, level], for the monster list's levels and the drop lists (the database's are often another
     # server's: Baphomet Lv 105 for the client's 81, Extra Joker 126 for 105)

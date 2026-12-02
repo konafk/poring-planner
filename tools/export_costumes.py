@@ -94,12 +94,12 @@ def main():
             out[i] = s
         else:
             odd[i] = pos and pos.group(1)
+    craft = craft_costumes(client)  # before the file is opened: with no client it stops here and leaves costumes.js as it was
     with open(os.path.join(ROOT, "data", "costumes.js"), "w", encoding="utf-8", newline="\n") as f:
         f.write("// The costume slots each costume takes (tools/export_costumes.py, from the community database's item records and the\n"
                 "// client's item text), for the costume a costume enchant stone goes on. COSTUMES: {item id: [slots]}, slots as\n"
                 "// data/stones.js names them.\n")
         f.write("const COSTUMES={" + ",".join(f'{i}:{json.dumps(s)}' for i, s in out.items()) + "};\n")
-        craft = craft_costumes(client)
         f.write("// The costumes the Enchant Stone Craft Box takes, any 5 for one Costume Enchant Stone box (the client's\n"
                 "// LapineDdukDDakBox_data.lub, as of the 5 November 2026 patch). Not their (Bound) versions.\n")
         f.write("const COSTUME_CRAFT=" + json.dumps(craft, separators=(",", ":")) + ";\n")

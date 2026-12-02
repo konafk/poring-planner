@@ -16,7 +16,9 @@ What it reads (read-only):
   around each. Every level line near a daily's NPC is printed with the level it gave, so a new one shows.
 --patches reads the quest log, the NPC table and the dialogue files from the patch server (tools/check_patch.py, cached in
 tools/cache/patches): the quest log and NPC table whole, but only the dialogue files a patch has carried, so older NPCs' level lines
-can be missing. Run it with the installed client when you can.
+can be missing. Run it with the installed client when you can. --keep-levels (with --patches, or --client tools/cache/patchclient, the
+stand-in client tools/patch_client.py builds from the patches, as the weekly Refresh data workflow runs it) keeps the level
+data/dailies.js has for a daily whose level line it can't find.
 
 Monsters in a daily's task are matched by name against data/mobs.js and the client's spawn list (data/client.js mobLv), with
 MOB_ALIAS for the names the quest log writes differently.
@@ -285,6 +287,15 @@ def main():
                 if r["lv"] is None:
                     r["lv"] = lvs[0]
         print(f"  {who}: level lines {sorted(set(lvs))} -> " + ", ".join(f"{r['title']} {r['lv']}" for r in mine))
+    # --keep-levels (a client with only the dialogue files patches carried): a daily whose level line isn't in them keeps the level
+    # data/dailies.js has for it
+    if "--keep-levels" in sys.argv and os.path.exists(OUT):
+        src = open(OUT, encoding="utf-8").read()
+        had = {r["id"]: r["lv"] for r in json.JSONDecoder().raw_decode(src, src.index("[", src.index("const DAILIES=")))[0]}
+        for r in rows:
+            if r["lv"] is None and had.get(r["id"]) is not None:
+                r["lv"] = had[r["id"]]
+                print(f"  {r['id']} {r['title']}: no level line, kept {r['lv']}")
 
     for r in rows:
         if r["npc"][1] is None:

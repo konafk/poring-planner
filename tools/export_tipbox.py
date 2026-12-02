@@ -14,7 +14,7 @@ import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from export_spawns import DATA, lua_data  # noqa: E402
 
-TIPBOX = "System\\tipbox_enUS.lub"
+TIPBOX = os.path.join("System", "tipbox_enUS.lub")
 # the Item Creation guides (tip id) and the Recipes tab category each becomes
 GUIDES = {7032: "Dye Making", 7033: "Potions", 7034: "Mixture & Counteragent", 7035: "Fruit Juice"}
 ITEM = r"<ITEM>[^<]*<INFO>(\d+)</INFO></ITEM>"

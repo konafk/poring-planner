@@ -1,5 +1,8 @@
-# Once a week, refetches the data that comes from websites (gear, cards, skills, item text, NPC prices, affixes, recipes, icons) and opens a PR
-# with whatever changed. Spawns and map names come from the installed game client, so they stay manual (docs/development.md, Tools).
+# Once a week, refetches the data that comes from websites (gear, cards, skills, item text, NPC prices, affixes, recipes, icons) and the
+# game client's (spawns, map and monster names, the Navigation, the client's item data, item text, the Tip Box, dailies) and opens a PR
+# with whatever changed. The client's comes from a stand-in client built from the game's public patch server (tools/patch_client.py):
+# only the exports whose output from it is the same as from the installed client run here; map pictures, job looks and cookbooks need
+# files no patch has carried, so they stay manual (docs/development.md, Tools).
 # Needs Settings → Actions → General → Workflow permissions: "Allow GitHub Actions to create and approve pull requests".
 # A PR opened by this workflow doesn't start the Tests workflow (GitHub doesn't run workflows for its own token's PRs), so the tests run
 # here and their result goes in the PR description.
@@ -35,8 +38,10 @@ jobs:
         with:
           node-version: 22
       # The cache starts empty, so every page is fetched fresh (one per second): changed stats on existing items come through too.
-      # Order matters: cardnames, iteminfo and icons read what export_prontera.py wrote and cached, costumes what export_items.py wrote, and icons what export_recipes.py and export_items.py wrote. A script that fails (a site down)
-      # leaves its files as they were, and the PR lists it.
+      # Order matters: cardnames, iteminfo and icons read what export_prontera.py wrote and cached, costumes what export_items.py wrote, and icons what export_recipes.py and export_items.py wrote.
+      # The client exports come after the database's (client.js, itemtext and the monster names go over what they wrote) and before
+      # costumes (client.js's costumes) and icons. A script that fails (a site down, a file the patches don't have) leaves its files as
+      # they were, and the PR lists it.
       - name: Gear, cards, refine and skills (roz.prontera.info)
         id: prontera
         continue-on-error: true
@@ -65,10 +70,48 @@ jobs:
         id: items
         continue-on-error: true
         run: python tools/export_items.py
-      - name: Costume slots (the community database)
+      - name: Stand-in game client from the patch server
+        id: patchclient
+        continue-on-error: true
+        run: python tools/patch_client.py
+      - name: Map names (client)
+        id: mapnames
+        continue-on-error: true
+        run: python tools/export_mapnames.py --client tools/cache/patchclient
+      - name: Spawns (client)
+        id: spawns
+        continue-on-error: true
+        run: python tools/export_spawns.py --client tools/cache/patchclient
+      - name: Navigation (client)
+        id: navi
+        continue-on-error: true
+        run: python tools/export_navi.py --client tools/cache/patchclient
+      - name: Monster names (client)
+        id: mobnames
+        continue-on-error: true
+        run: python tools/export_mobnames.py --client tools/cache/patchclient
+      # --keep-art: the patches don't have every picture, so the ones in the sheets stay and only new ones are added
+      - name: The client's item data (client)
+        id: client
+        continue-on-error: true
+        run: python tools/export_client.py --client tools/cache/patchclient --keep-art
+      - name: Item text (client)
+        id: itemtext
+        continue-on-error: true
+        run: python tools/export_itemtext.py --client tools/cache/patchclient
+      - name: Tip Box guides (client)
+        id: tipbox
+        continue-on-error: true
+        run: python tools/export_tipbox.py --client tools/cache/patchclient
+      # --keep-levels: the patches don't have every NPC's dialogue, so a daily whose level line isn't in them keeps its level
+      - name: Daily quests (client)
+        id: dailies
+        continue-on-error: true
+        run: python tools/export_dailies.py --client tools/cache/patchclient --keep-levels
+      - name: Costume slots (the community database, and the client's craft box)
         id: costumes
         continue-on-error: true
-        run: python tools/export_costumes.py
+        run: python tools/export_costumes.py --client tools/cache/patchclient
       - name: Item icons, card and monster pictures (divine-pride.net)
         id: icons
         continue-on-error: true
@@ -81,13 +124,17 @@ jobs:
       - name: Describe the changes
         run: |
           {
-            echo "Weekly data refresh from the sites in docs/data-sources.md ([run log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}))."
+            echo "Weekly data refresh from the sites in docs/data-sources.md and the game's patch server ([run log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}))."
             echo
             failed=""
             for x in "prontera:${{ steps.prontera.outcome }}" "cardnames:${{ steps.cardnames.outcome }}" "iteminfo:${{ steps.iteminfo.outcome }}" \
-                     "prices:${{ steps.prices.outcome }}" "affixes:${{ steps.affixes.outcome }}" "recipes:${{ steps.recipes.outcome }}" "items:${{ steps.items.outcome }}" "costumes:${{ steps.costumes.outcome }}" "icons:${{ steps.icons.outcome }}"; do
+                     "prices:${{ steps.prices.outcome }}" "affixes:${{ steps.affixes.outcome }}" "recipes:${{ steps.recipes.outcome }}" "items:${{ steps.items.outcome }}" \
+                     "mapnames:${{ steps.mapnames.outcome }}" "spawns:${{ steps.spawns.outcome }}" "navi:${{ steps.navi.outcome }}" "mobnames:${{ steps.mobnames.outcome }}" \
+                     "client:${{ steps.client.outcome }}" "itemtext:${{ steps.itemtext.outcome }}" "tipbox:${{ steps.tipbox.outcome }}" "dailies:${{ steps.dailies.outcome }}" \
+                     "costumes:${{ steps.costumes.outcome }}" "icons:${{ steps.icons.outcome }}"; do
               [ "${x#*:}" = "success" ] || failed="$failed tools/export_${x%%:*}.py"
             done
+            [ "${{ steps.patchclient.outcome }}" = "success" ] || failed="$failed tools/patch_client.py"
             if [ -n "$failed" ]; then echo "**Failed, files left as they were:**$failed"; echo; fi
             if [ "${{ steps.tests.outcome }}" = "success" ]; then echo "Tests: passed on the new data."; else echo "**Tests: failed on the new data**: see the run log before merging."; fi
             echo
