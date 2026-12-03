@@ -3951,6 +3951,13 @@ t("daily quests: a day runs 04:00 to 04:00 UTC, ticks are per character and clea
   assert.equal(run("[40,70,71].map(lv=>dailyLvIn({lv},{from:40,to:70}))+' '+dailyLvIn({lv:5},{from:null,to:10})+' '+dailyLvIn({lv:null},{from:40,to:70})"), "true,true,false true true");
   // every daily has an NPC, a task and, where it says where, a place the Navigation command can read
   assert.equal(run("DAILIES.filter(q=>!q.npc[0]||!q.task||(q.where||[]).some(([,at])=>at.split(' ').length!==3)).length"), 0);
+  // White Festa (3 December update): the four event dailies by their quests' titles, in Al De Baran, with the event monsters named
+  // from the client's spawn list (not in data/mobs.js)
+  assert.equal(run("DAILIES.filter(q=>q.id>=17000&&q.id<18000).map(q=>q.title+' / '+q.npc.join(' ')).join('; ')"),
+    "Make a Snowflake Bouquet / Marin aldebaran 172 162; Keeping Warm This Winter / Cotty aldebaran 124 238; "
+    + "Festa Card Exchange / Twinkle aldebaran 217 212; A Little Attention / Sparkle aldebaran 159 127");
+  assert.match(run("dailyMob(20073)+' '+dailyMob(20074)"), /Snow Sprite.*Your Gift Box/);
+  assert.deepEqual(JSON.parse(run("JSON.stringify(DAILIES.find(q=>q.id===17390).mobs)")), [1243, 1242, 1063, 1254, 1076]);  // plurals
 });
 
 t("monster skills: each skill with the monsters that use it, its kind, and the filters", () => {
