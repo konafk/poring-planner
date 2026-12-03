@@ -330,7 +330,9 @@ def build(i, v, d, st, prop=None):
         row.update({"type": wtype, "slots": d.get("slotCount") or 0, "lv": num(st.get("Required Level")) or 0, "wlv": wlv,
                     "w": num(st.get("Weight")) or 0, "refine": f"weapon_lv{wlv}", "atk": num(st.get("Atk")) or 0, "matk": matk})
     else:
-        row.update({"slots": d.get("slotCount") or 0, "lv": num(st.get("Required Level")) or 0, "refine": "armor", "def": num(st.get("Def")) or 0})
+        # the weight too, as weapons have it: the shield skills add a shield's (Lv.1 / Lv.2 Shield: 0)
+        row.update({"slots": d.get("slotCount") or 0, "lv": num(st.get("Required Level")) or 0, "w": num(st.get("Weight")) or 0,
+                    "refine": "armor", "def": num(st.get("Def")) or 0})
     row.update({"jobs": jobs, "g": g})  # no jobs: every job wears it
     return {k: x for k, x in row.items() if x not in (None, [], "")}, unread
 

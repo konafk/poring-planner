@@ -1099,7 +1099,11 @@ t("gear built from the client (data/client.js): the 26 November Lv.N weapons and
   assert.deepEqual([it(400359).slot, it(410208).slot, it(400359).jobs], [["head_upper"], ["head_middle"], undefined]);  // "Helm", All Jobs
   // Huuma Shuriken and the guns (no class here uses them) and shadow gear stay items
   [810029, 24781].forEach(id => { assert.equal(it(id), null); assert.ok(run(`!!CLIENT.items[${id}]`)) });
-  assert.equal(run(`EQUIP.filter(e=>/^Lv\\.\\d /.test(e.name)).length`), 85);
+  // the 3 December update (patch 431) gave the Lv.1-2 Shirt, Shield, Sandals, Hood and Clip and Lv.5 Dagger their text, so they're
+  // gear now too (All Jobs, DEF 0, a card slot from itemInfo_data.lub): 85 + 11
+  assert.deepEqual([it(480249).slot, it(490286).slot, it(480249).def], [["garment"], ["accessory_1", "accessory_2"], 0]);
+  [480249, 490286, 510100].forEach(id => assert.ok(run(`!CLIENT.items[${id}]`)));
+  assert.equal(run(`EQUIP.filter(e=>/^Lv\\.\\d /.test(e.name)).length`), 96);
 });
 t("Taming Ring tab: each pet's Lv.1 (Cordial) and Lv.2 (Loyal) egg, filtered by kind or searched", () => {
   // every egg pairs with its pet, both levels
@@ -2662,8 +2666,9 @@ t("shield skills add the shield's weight + 4 × its refine to their %", () => {
   near(run(`pctEff()`), 2600 + 30 + 4 * 4);
   run(`C().build.gear={};applyBuild()`);                                   // no shield: no bonus
   near(run(`pctEff()`), 2600);
-  // every shield the data has carries its weight
-  assert.equal(run(`EQUIP.filter(x=>(x.slot||[]).includes("shield")&&!(x.w>0)).map(x=>x.name).join()`), "");
+  // every shield the data has carries its weight: more than 0, but for the Lv.1 / Lv.2 Shield, which the client says weigh 0
+  assert.equal(run(`EQUIP.filter(x=>(x.slot||[]).includes("shield")&&!(x.w>0||x.w===0&&/^Lv\\.\\d /.test(x.name))).map(x=>x.name).join()`), "");
+  assert.deepEqual([run(`BUILD.item(460048).w`), run(`BUILD.item(460049).w`)], [0, 0]);
   // a preset saved before the flag existed picks it up again
   run(`C().mode='status';C().preset=JOBS.Crusader.p.findIndex(p=>p.name.startsWith("Rapid Smiting"));delete C().a.shw`);
   assert.equal(run(`C().a.shw`), true);
@@ -3946,6 +3951,13 @@ t("daily quests: a day runs 04:00 to 04:00 UTC, ticks are per character and clea
   assert.equal(run("[40,70,71].map(lv=>dailyLvIn({lv},{from:40,to:70}))+' '+dailyLvIn({lv:5},{from:null,to:10})+' '+dailyLvIn({lv:null},{from:40,to:70})"), "true,true,false true true");
   // every daily has an NPC, a task and, where it says where, a place the Navigation command can read
   assert.equal(run("DAILIES.filter(q=>!q.npc[0]||!q.task||(q.where||[]).some(([,at])=>at.split(' ').length!==3)).length"), 0);
+  // White Festa (3 December update): the four event dailies by their quests' titles, in Al De Baran, with the event monsters named
+  // from the client's spawn list (not in data/mobs.js)
+  assert.equal(run("DAILIES.filter(q=>q.id>=17000&&q.id<18000).map(q=>q.title+' / '+q.npc.join(' ')).join('; ')"),
+    "Make a Snowflake Bouquet / Marin aldebaran 172 162; Keeping Warm This Winter / Cotty aldebaran 124 238; "
+    + "Festa Card Exchange / Twinkle aldebaran 217 212; A Little Attention / Sparkle aldebaran 159 127");
+  assert.match(run("dailyMob(20073)+' '+dailyMob(20074)"), /Snow Sprite.*Your Gift Box/);
+  assert.deepEqual(JSON.parse(run("JSON.stringify(DAILIES.find(q=>q.id===17390).mobs)")), [1243, 1242, 1063, 1254, 1076]);  // plurals
 });
 
 t("monster skills: each skill with the monsters that use it, its kind, and the filters", () => {

@@ -4,6 +4,10 @@
 // the first), where [[the quest log's name for it, "map x y"]] (where it sends you), mobs (the monsters the task names, by id), live
 // false when the Navigation doesn't place its NPC yet (in the client for later). Every daily resets at 04:00 UTC+0.
 const DAILIES=[
+{"id":17388,"title":"Make a Snowflake Bouquet","npc":["Marin","aldebaran 172 162"],"lv":null,"task":"Bring 10 Magical Snowflake from Snow Sprites and 1 Carrot","mobs":[20073]},
+{"id":17390,"title":"Keeping Warm This Winter","npc":["Cotty","aldebaran 124 238"],"lv":null,"task":"Hunt Sasquatches, Marins, Lunatics, Ragglers, and Skeletons, then donate 10 of Warm Cotton to us!","mobs":[1243,1242,1063,1254,1076]},
+{"id":17395,"title":"Festa Card Exchange","npc":["Twinkle","aldebaran 217 212"],"lv":null,"task":"Collect the White Festa Cards that spell your lucky word (DECEMBER, SNOW, FESTIVAL or WHITE) from the Festa Card Envelopes, which Your Gift Box monsters drop","mobs":[20074]},
+{"id":17403,"title":"A Little Attention","npc":["Sparkle","aldebaran 159 127"],"lv":null,"task":"Please collect 3 Sweet Potatoes and defeat 5 Your Gift Box monsters!","mobs":[20074]},
 {"id":21016,"title":"Undead War","npc":["Guard","pay_arche 41 133"],"lv":50,"task":"Eliminate Undead in the Payon Cave"},
 {"id":21018,"title":"Soul Purification Ritual","npc":["Guard","pay_arche 38 134"],"lv":50,"task":"Defeat Munak and Bongun to collect Ghost Free Charm","mobs":[1026,1188]},
 {"id":21020,"title":"Sorrow Soothed by a Drink","npc":["Homeless Acolyte","pay_dun02 134 123"],"lv":null,"task":"A monk with strong spiritual power asks you to soothe Spirit Light with clear liquor and bring back 10 Last Breath","where":[["Grandpa","payon 192 109"]]},

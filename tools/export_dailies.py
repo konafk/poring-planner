@@ -35,7 +35,11 @@ I18N = "data\\i18n\\sc\\"
 OUT = os.path.join(DATA, "dailies.js")
 # the quest log's ids for NPC quests (Payon to Pharos, Mjolnir, Sograt, Geffen's fields), Nordfeld's (Global's own town) and event
 # quests; the rest are raids, attendance, memorial dungeon timers
-QUEST_IDS = [(21000, 23999), (1000000, 1000999), (1300000, 1300999)]
+QUEST_IDS = [(21000, 23999), (1000000, 1000999), (1300000, 1300999), (17000, 17999)]
+# the seasonal events' quests (17000-17999: White Festa 2026, 3 December 2026 - 7 January 2027, patch 431): their "- Pending" entry is the
+# wait ("The Chill Lingers"), so a daily goes by its quest's own title ("Make a Snowflake Bouquet"), as the quest log and the event
+# notice show it
+EVENT_IDS = (17000, 17999)
 # a "- Pending" (or "- Waiting") entry that says to come back the next day, in the words the quest log uses besides "daily quest"
 AGAIN = re.compile(r"daily quest|accepted? (?:it |the quest )?again|come back (?:again )?(?:after dawn|tomorrow)|again tomorrow|"
                    r"can be done daily|when the wait time expires", re.I)
@@ -68,6 +72,13 @@ LEVELS = {
     # (Pierre, Andre, Deniro); "there is something else I'd like to ask of you, but... I think that might be too much for now" / Lv 40
     # before the Raggler
     22509: 30, 22512: 40,
+}
+# a daily's task where the quest log's doesn't say it: the hunt's summary leaves out where the snowflakes come from, and the card
+# exchange's lucky word changes every day (the quest log has one entry per word)
+TASKS = {
+    17388: "Bring 10 Magical Snowflake from Snow Sprites and 1 Carrot",
+    17395: "Collect the White Festa Cards that spell your lucky word (DECEMBER, SNOW, FESTIVAL or WHITE) from the Festa Card Envelopes, "
+           "which Your Gift Box monsters drop",
 }
 # monster names the quest log writes differently from the planner and the client's spawn list
 MOB_ALIAS = {"Petite (Flying)": 1156, "Petite (Ground)": 1155, "Flying Petite": 1156, "Boa": 1025, "Pirate Skel": 1071,
@@ -130,7 +141,7 @@ def mob_names():
     """{lower-case name: monster id}: the planner's monsters, then the client's spawn list for the ones it doesn't have"""
     names = {}
     src = open(os.path.join(DATA, "mobs.js"), encoding="utf-8").read()
-    for i, n in re.findall(r"\[(\d+),\"([^\"]+)\"", src[src.index("const MOBS="):]):
+    for i, n in re.findall(r"\[(\d+),\s*\"([^\"]+)\"", src[src.index("const MOBS="):]):
         names.setdefault(n.lower(), int(i))
     src = open(os.path.join(DATA, "client.js"), encoding="utf-8").read()
     lv = json.JSONDecoder().raw_decode(src, src.index("{", src.index('"mobLv":')))[0]
@@ -144,7 +155,8 @@ def mobs_in(task, names):
     """the monsters a task names, in its order: the longest name that fits wins (Orc Zombie before Orc)"""
     found, low = [], task.lower()
     for n in sorted(names, key=len, reverse=True):
-        for m in re.finditer(r"(?<![\w(])" + re.escape(n) + r"(?![\w)])", low):
+        # a plural too ("Hunt Sasquatches, Marins, Lunatics")
+        for m in re.finditer(r"(?<![\w(])" + re.escape(n) + r"(?:e?s)?(?![\w)])", low):
             before = re.search(r"([A-Za-z][\w'’-]*)\s+$", task[:m.start()])
             if before and before.group(1)[0].isupper() and before.group(1).lower() not in NOT_NAME:
                 continue
@@ -216,6 +228,8 @@ def main():
             print(f"  {k} {title}: no hunt entry found, left out")
             continue
         main_q = q[hunt[0]]
+        if EVENT_IDS[0] <= k <= EVENT_IDS[1]:
+            title = re.sub(r"\s*Again Today$", "", str(main_q.get("Title")))
         # the task: the hunt's summary ("Defeat 10 Hunter Fly"); with none, or one that only names a thing ("Argiope 30", "Nordium
         # Fragment"), the sentence of its text that says what to do, where it has one
         task = clean(main_q.get("Summary") or "")
@@ -226,7 +240,7 @@ def main():
         elif doing and not re.match(r"(?:defeat|collect|bring|hunt|obtain|deliver|retrieve|gather|talk|go|find|kill|eliminate|help|search|show|visit|"
                                     r"investigate|give|clear|report|meet|take|check|observe|protect|escort)\b", task, re.I):
             task = doing
-        task = task.rstrip(".")
+        task = TASKS.get(k, task).rstrip(".")
         # where the NPC stands: the spot the quest log gives for it, which the Navigation places an NPC at (within a few cells) when it's in
         # the game; with no spot in the quest log, the Navigation's NPC of that name, in the town the entry names
         tags = [t for j in [k, *hunt] for t in TAG.findall(text(q[j]))]
