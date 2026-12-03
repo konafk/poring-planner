@@ -25,7 +25,9 @@ function renderNews(){
   tabs.querySelectorAll("[data-newspick]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.newspick===n.when)return;
     NEWS_PICK=b.dataset.newspick;renderNews();$("newsUpdates").querySelector(`[data-newspick="${NEWS_PICK}"]`)?.focus()}));
   $("newsHead").innerHTML=`<div class="eyebrow">${esc(u?upWhen(u):n.when)} · game update</div><h2>${esc(n.name)}</h2><p>${esc(n.intro)}</p>`;
-  const floorTitle=n.floorTitle||"The tower, floor by floor";$("newsFloorsCard").querySelector("h2").textContent=floorTitle;
+  // an update with no new maps has no floors card
+  const floorTitle=n.floorTitle||"The tower, floor by floor",hasFloors=n.floors.length>0;
+  $("newsFloorsCard").hidden=!hasFloors;$("newsFloorsCard").querySelector("h2").textContent=floorTitle;
   $("newsTower").innerHTML=newsFloors(n);$("newsTowerNote").textContent=[n.floorNote,n.bossNote].filter(Boolean).join(" ");
   // the card with bossGroup lists the field bosses' cards first: the client's text, which floor and boss
   const bossRows=()=>n.bosses.map(([nm,lv,mp,card])=>{const c=itemInfo(card),fl=(n.floors.find(f=>f[0]===mp)||[])[1];return [[card],`${nm} Card`,`${fl?fl+", ":""}from ${nm} (Lv ${lv}).${c&&c.t?" "+c.t:""}`]});
@@ -46,7 +48,7 @@ function renderNews(){
   document.querySelectorAll(".newsCollabCard").forEach(foldCard);
   // the quick nav: each section, its cards under it (shown for the section you're reading, or opened with its toggle)
   $("newsNav").innerHTML=secs.map(([k,nm,,floors])=>{
-    const subs=[...(floors?[["newsFloorsCard",floorTitle]]:[]),...(n.cards||[]).filter(cb=>cb.sec===k).map(cb=>[cb.id,cb.name])];
+    const subs=[...(floors&&hasFloors?[["newsFloorsCard",floorTitle]]:[]),...(n.cards||[]).filter(cb=>cb.sec===k).map(cb=>[cb.id,cb.name])];
     return `<div class="newsNavGrp"><div class="newsNavRow"><a href="#" class="newsNavSec" data-newsto="newsSec-${esc(k)}">${esc(nm)}</a>${subs.length?`<button type="button" class="newsNavTog" aria-expanded="false" aria-label="${esc(nm)}: its parts"></button>`:""}</div>
       <div class="newsNavSubs">${subs.map(([id,t])=>`<a href="#" class="newsNavSub" data-newsto="${esc(id)}">${esc(t)}</a>`).join("")}</div></div>`}).join("");
   newsSpy()}

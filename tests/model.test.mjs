@@ -3931,6 +3931,14 @@ t("a new visitor starts with no session and no job picked", () => {
   assert.equal(app("buildOf(C()).base.str=30;noChar()"), false);             // a raised stat (or a piece of gear) counts as set up
 });
 
+t("What's new: the 3 December update (no new maps, so no floors card), every item it links named, every highlight opening one of its cards", () => {
+  assert.equal(run("NEWS[0].name+' '+!!newsUpdate(NEWS[0])+' '+NEWS[0].floors.length"), "Christmas events true 0");
+  // a row with one id and a name shows that name (gear, which itemName doesn't know); the others show the item's own
+  assert.equal(run("NEWS[0].cards.flatMap(c=>c.groups.flatMap(([,r])=>r.filter(([ids,nm])=>!(ids.length===1&&nm)).flatMap(([ids])=>ids))).filter(id=>itemName(id).startsWith('#')).join()"), "");
+  assert.equal(run("NEWS[0].highlights.filter(h=>!NEWS[0].cards.some(c=>c.id===h[3])).map(h=>h[0]).join()"), "");
+  assert.equal(run("JSON.stringify(NEWS[0].highlights.find(h=>h[0]==='Find the Santa')[4].map(w=>w[0]))"), '["2026-12-05","2026-12-12","2026-12-19","2026-12-26"]');
+});
+
 t("daily quests: a day runs 04:00 to 04:00 UTC, ticks are per character and clear when the day turns", () => {
   const at = iso => Date.parse(iso);
   assert.equal(run(`dailyDay(${at("2026-11-14T03:59:00Z")})`), "2026-11-13");   // before the reset: still yesterday
