@@ -15,8 +15,8 @@ const ROADMAP=[
 // from its maintenance reminder and update post: no new maps. The events it ends are the ones the 12 November and 29 October updates brought, and Lifting Curse
 {when:"2026-11-26",name:"MVP Raids",add:["MVP Raids: Maya (Ant Hell 2F) and Phreeoni (Sograt Desert), with daily subjugation quests","Event quests (Global only, to 10 December): A Hard Choice, Bug Extermination","Black Friday: the KP Shop-wide 10% discount's 2nd round, to 3 December","Ending with this maintenance: Lifting Curse, Hunting Season (Hode and Orc Warrior) and the Gatchaman collaboration","Blacksmith's Blessing exchange extended to the 3 December maintenance"]},
 {when:"2026-11",name:"Noah's Tube",add:["Collaboration event: Noah's Tube"]},
-// from its maintenance notice (3 December, 1:00 AM UTC): events and a KP Shop collection, no new maps. What it ends is from the 26 November update
-{when:"2026-12-03",name:"Christmas events",add:["Event: Snowy Gifts Login Event","Event: White Festa 2026","Event: Find The Santa","KP Shop: Christmas Costume Collection","Ending with this maintenance: Black Friday's KP Shop discount and the Blacksmith's Blessing exchange"]},
+// from its maintenance notices (3 December, 1:00 to 6:00 AM UTC): events and a KP Shop collection, no new maps. What it ends is from the 26 November update
+{when:"2026-12-03",name:"Christmas events",add:["Event: Snowy Gifts Login Event","Event: White Festa 2026","Event: Find the Santa","KP Shop: Christmas Costume Collection","Ending with this maintenance: Black Friday's KP Shop discount and the Blacksmith's Blessing exchange"]},
 {when:"2026-12",name:"Glast Heim",add:["Glast Heim: the Monastery, Catacombs, caves, Underground Prison and Culvert"],
  regions:[{id:"gh",name:"Glast Heim",pre:["gl_","glast_"]}]},
 {when:"2027-01",name:"Lutie",cap:{base:90},add:["Lutie and the Toy Factory","Memorial dungeon: Izlude (Byalan Dungeon 2F, base Lv 80): Contingent gear, upgraded from Expedition gear with 50 Crystal of Blue Light and Jellostones"],
