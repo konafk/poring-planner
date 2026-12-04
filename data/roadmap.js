@@ -17,10 +17,12 @@ const ROADMAP=[
 {when:"2026-11",name:"Noah's Tube",add:["Collaboration event: Noah's Tube"]},
 // from its maintenance notices (3 December, 1:00 to 6:00 AM UTC): events and a KP Shop collection, no new maps. What it ends is from the 26 November update
 {when:"2026-12-03",name:"Christmas events",add:["Event: Snowy Gifts Login Event","Event: White Festa 2026","Event: Find the Santa","KP Shop: Christmas Costume Collection","Ending with this maintenance: Black Friday's KP Shop discount and the Blacksmith's Blessing exchange"]},
+// the roadmap puts Lutie in January 2027 with the level-90 cap; Lutie opens on 10 December, the cap and the Izlude memorial stay in January
+{when:"2026-12-10",name:"Lutie",add:["Lutie and the Toy Factory"],
+ regions:[{id:"lu",name:"Lutie",pre:["xma_"]}]},
 {when:"2026-12",name:"Glast Heim",add:["Glast Heim: the Monastery, Catacombs, caves, Underground Prison and Culvert"],
  regions:[{id:"gh",name:"Glast Heim",pre:["gl_","glast_"]}]},
-{when:"2027-01",name:"Lutie",cap:{base:90},add:["Lutie and the Toy Factory","Memorial dungeon: Izlude (Byalan Dungeon 2F, base Lv 80): Contingent gear, upgraded from Expedition gear with 50 Crystal of Blue Light and Jellostones"],
- regions:[{id:"lu",name:"Lutie",pre:["xma_"]}]},
+{when:"2027-01",name:"Level 90 & Izlude memorial",cap:{base:90},add:["Base level cap 90","Memorial dungeon: Izlude (Byalan Dungeon 2F, base Lv 80): Contingent gear, upgraded from Expedition gear with 50 Crystal of Blue Light and Jellostones"]},
 {when:"2027-02",name:"Marriage",add:["Marriage system","Niflheim and Turtle Island"],
  regions:[{id:"nf",name:"Niflheim",pre:["nif_","niflheim"]},{id:"tu",name:"Turtle Island",pre:["tur_"]}]},
 {when:"2027-03",name:"Gonryun",cap:{base:99},add:["Gonryun","Memorial dungeon: Sunken Ship"],
