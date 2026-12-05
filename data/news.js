@@ -60,7 +60,7 @@ const NEWS=[
    groups:[["Starter gear · gear in the planner now",[[[],"Lv.1 and Lv.2 Shirt, Shield, Sandals, Hood and Clip","The client gave them their text in this patch: All Jobs, DEF 0, weight 0 and a card slot each, like the Lv.1 and Lv.2 Hat, Glasses and Mask. Where they come from isn't in the client."],
       [[450249],"Lv.1 Shirt","Armor."],[[460048],"Lv.1 Shield","Shield."],[[470178],"Lv.1 Sandals","Shoes."],[[480249],"Lv.1 Hood","Garment."],[[490286],"Lv.1 Clip","Accessory."],
       [[510100],"Lv.5 Dagger","Got its text in this patch too."]]],
-    ["Raids for January",[[[],"Hatii and Stormy Knight","The quest log has [Raid] quests for them in Lutie's field and the Toy Factory, which January's update opens. They aren't in the spawn table yet."]]],
+    ["Raids for Lutie",[[[],"Hatii and Stormy Knight","The quest log has [Raid] quests for them in Lutie's field and the Toy Factory, which the 10 December update opens. They aren't in the spawn table yet."]]],
     ["NPCs",[[[],"Medusa","Gone from Western Cave Karu (bea_d01 241, 65), beside Old Woman Enko. A Hard Choice runs to the 10 December maintenance."]]],
     ["Ending with this maintenance",[[[],"Black Friday's KP Shop discount · Blacksmith's Blessing exchange","As the 26 November posts said."]]]]}],
  sections:[["festa","White Festa 2026","Al De Baran's snow festival, to the 7 January maintenance: two main quests, four daily quests and a letter-card exchange."],

@@ -42,7 +42,7 @@ const EXPEDITION=[
 {id:22152,name:"Expedition Shoes",from:[22150,"Subjugation Team Boots"],stones:{25471:1,25474:1}},
 {id:28540,name:"Expedition Ring",from:[28539,"Subjugation Team's Ring"],stones:{25472:3}},
 {id:28541,name:"Expedition Magic Ring",from:[28539,"Subjugation Team's Ring"],stones:{25474:3}}];
-// The two rungs after Expedition, not in the Global client yet: Contingent (base Lv 80, with the Izlude memorial of the Lutie update,
+// The two rungs after Expedition, not in the Global client yet: Contingent (base Lv 80, with the Izlude memorial of the January 2027 update,
 // data/roadmap.js) and Conqueror (base Lv 90, not announced). As reported from other
 // Zero servers (rAthena's Zero data), so no item ids and no Crimson Crystal id. The Equipment Enhancer makes each from its piece of
 // the rung below, 50 crystals and Jellostones, in four branches: melee, ranged, magic and healing. Upgrading gives a new +0 piece: the
