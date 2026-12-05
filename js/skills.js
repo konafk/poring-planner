@@ -230,6 +230,10 @@ function renderSkPlan(fresh){const p=skPlan(),job=p.job,L=planOf().skills,trees=
     j=>{skPlan().job=j;$("skpNote").textContent="";save();renderSkPlan()}))(job,fresh);$("skpJobLvWrap").hidden=!second;$("skpJobLv").value=p.jobLv[job]||"";$("skpJobLv").placeholder=String(JOB_MAX2);
   // a 2nd job: who changes you to it and where (data/jobmasters.js)
   const jm=JOB_MASTERS[job];$("skpMaster").hidden=!jm;$("skpMaster").innerHTML=jm?`Job change: <b>${esc(jm[0])}</b>, ${esc(jm[1])} ${naviTag(jm[2])}`:"";
+  // every 2nd job's Job Master, by 1st job; the tree's job is highlighted
+  const jms=FIRST_JOBS.map(f=>Object.keys(JOB_MASTERS).filter(j=>FIRST_OF[j]===f));
+  $("jobMasters").innerHTML=jms.map(js=>js.map((j,i)=>{const [npc,place,at]=JOB_MASTERS[j];
+    return `<tr data-job="${esc(j)}"${j===job?' class="sel"':""}>${i?"":`<td class="name muted" rowspan="${js.length}">${esc(FIRST_OF[j])}</td>`}<td class="name"><b>${esc(j)}</b></td><td class="name">${esc(npc)}<div class="note">${esc(place)}</div></td><td>${naviTag(at)}</td></tr>`}).join("")).join("");
   $("skpTrees").innerHTML=treesHtml(job,L,jl);$("skpTip").hidden=true;SKP_TIP.slug=null;
   // a pinned skill's details stay pinned (with its new level) while it's this job's
   if(skOf(job)[SKP_TIP.pin])SKP_TIP.pinAt(SKP_TIP.pin);else SKP_TIP.pin=null;
@@ -242,6 +246,8 @@ function renderSkPlan(fresh){const p=skPlan(),job=p.job,L=planOf().skills,trees=
 wireTree("skpTrees",SKP_TIP,"skpCard",()=>skPlan().job,()=>planOf().skills,(slug,act)=>{const why=stepSkill(planOf(),slug,act,skPlan().job);
   $("skpNote").textContent=why?why.join(" · "):"";save();renderSkPlan()});
 $("skpJobLv").addEventListener("change",e=>{const p=skPlan(),v=Math.min(JOB_MAX2,Math.round(num(e.target.value)));if(v>0)p.jobLv[p.job]=v;else delete p.jobLv[p.job];save();renderSkPlan()});
+$("jobMasters").addEventListener("click",e=>{const tr=e.target.closest("tr[data-job]");if(!tr||!SKILLS[tr.dataset.job])return;
+  skPlan().job=tr.dataset.job;$("skpNote").textContent="";save();renderSkPlan();$("skpCard").scrollIntoView({behavior:"smooth",block:"start"})});
 $("skpReset").addEventListener("click",()=>{const p=skPlan();p.skills[p.job]={};$("skpNote").textContent="";save();renderSkPlan()});
 $("skpLoad").addEventListener("click",()=>{const p=skPlan(),c=state.chars[p.job];if(!c)return;p.skills[p.job]={...(c.skills||{})};if(c.jobLv)p.jobLv[p.job]=num(c.jobLv);$("skpNote").textContent="";save();renderSkPlan()});
 // copy the plan to your character of this job (the one the Character tab keeps for it); its switched-on buffs that aren't learned any more go off

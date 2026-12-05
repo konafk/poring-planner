@@ -415,6 +415,8 @@ td .map{cursor:default}
 #memTable td:nth-child(4),#memTable td:nth-child(5){white-space:normal;min-width:200px}
 #memTable tbody tr,#expTable tbody tr,#jelloTable tbody tr,#enchTable tbody tr,#memNpcTable tbody tr{cursor:default}
 #memNpcTable td:nth-child(3){white-space:normal;min-width:220px}
+/* Job change NPCs: a row opens that job's skill tree; the 1st job spans its 2nd jobs */
+#jobMasterTable th,#jobMasterTable td{text-align:left;vertical-align:top}#jobMasterTable th{cursor:default}#jobMasterTable td[rowspan]{cursor:default;background:none}
 #jelloCraft{flex-wrap:wrap}
 #enchSpirits div{margin-top:2px}
 /* Star tab: tables read left to right, lists stack in their cell */
