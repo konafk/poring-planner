@@ -175,7 +175,7 @@ Find a monster by name, level (50-90) or any other column in the row under the t
 
 Vocal, Eclipse, Toad, Mastering, Dragon Fly and the other monsters that spawn one per map on a long respawn carry a `mini boss` tag wherever monsters are listed, including the monster search on the Session and Monster info tabs, and Monster info says so. Type `mini` in a Monster filter to find them.
 
-Mini boss is how they spawn, not the game's Boss class, which is what boss / normal bonuses go by: Vocal and Garm Baby count as normal monsters, Eclipse as a boss (hover the tag to see which). Boss-class monsters that aren't mini bosses (Owl Duke) are tagged `boss`. Boss-class monsters stay out of the farming tables; Vocal and Garm Baby stay in, weighted by their one spawn on a map.
+Mini boss is how they spawn, not the game's Boss class, which is what boss / normal bonuses go by: Vocal counts as a normal monster, Eclipse as a boss (hover the tag to see which). Boss-class monsters that aren't mini bosses (Owl Duke) are tagged `boss`. Boss-class monsters stay out of the farming tables; Vocal stays in, weighted by its one spawn on a map.
 
 A monster that is a version of another carries a tag naming it, wherever monsters are listed and in drop lists: `Boss Bathory` on Erzsebet, `Enhanced Owl Duke` on Owl Duke Ringleader. Type `Bathory` in a Monster filter to find them. The tags don't change any numbers: a boss's or enhanced monster's HP, EXP and drops are never copied from its base.
 
