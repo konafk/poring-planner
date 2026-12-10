@@ -2262,7 +2262,12 @@ t("cards carry the name they give their gear: affix before or after the item nam
   assert.deepEqual(card(300834), { affix: "Baby Shark", affixPos: "prefix" });
   assert.deepEqual(card(300835), { affix: "Shark Family", affixPos: "prefix" });
   assert.deepEqual(card(4050), { affix: "of Hermes", affixPos: "suffix" });       // Matyr
-  assert.equal(run("CARDS.filter(c=>c.affix&&(c.affixPos==='suffix')!==c.affix.startsWith('of ')).length"), 0);
+  // the client's names win over the database's: A-Ji & Geffen Card is "Azi" on Global, Alarm Card's "of Seeker" goes after the name
+  assert.deepEqual(card(300551), { affix: "Azi", affixPos: "prefix" });
+  assert.deepEqual(card(4244), { affix: "of Seeker", affixPos: "suffix" });
+  // every "of ..." name goes after the item's; the client's postfix table puts three more there (Khalitzburg Card's "Hellborn")
+  assert.deepEqual(card(4136), { affix: "Hellborn", affixPos: "suffix" });
+  assert.equal(run("CARDS.filter(c=>c.affix&&c.affix.startsWith('of ')&&c.affixPos!=='suffix').length"), 0);
   assert.equal(run("cardName({id:4035})"), "Bloody");
   assert.equal(run("cardName(BUILD.item(4003))"), "Hard");
   // Item info: find card by prefix, by part of it, or from a whole gear name
