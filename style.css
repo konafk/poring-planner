@@ -1260,7 +1260,7 @@ details.infoSec>summary:hover h3{color:var(--fg)}
 .newsUpdates button[aria-selected="true"]{color:var(--accent);background:var(--accent-soft);font-weight:600}
 @media (max-width:1359px){.newsUpdates{order:-2;align-self:flex-start}}
 .newsTower{border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.newsFloor{display:grid;grid-template-columns:56px minmax(0,1fr);border-top:1px solid var(--line)}
+.newsFloor{display:grid;grid-template-columns:64px minmax(0,1fr);border-top:1px solid var(--line)}
 .newsFloor:first-child{border-top:0}
 .newsTag{padding:12px 0 0 14px;font-weight:600;color:var(--accent)}
 .newsFloor.under .newsTag{color:var(--accent-2)}
@@ -1291,7 +1291,7 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 .newsGrp .secHead{padding:10px 0 2px}
 @media (max-width:600px){.newsMob{grid-template-columns:auto minmax(0,1fr) 2.4rem;gap:2px 8px}.newsMob>.note{display:none}.newsMob>.ico{grid-row:1 / 3}
   .newsMob>a{grid-column:2;grid-row:1}.newsMob>.mono{grid-column:3;grid-row:1}.newsBar{grid-column:2 / -1;grid-row:2}
-  .newsFloor{grid-template-columns:44px minmax(0,1fr)}.newsTag{padding-left:10px}.newsHeadCard h2{font-size:1.5rem}}
+  .newsFloor{grid-template-columns:54px minmax(0,1fr)}.newsTag{padding-left:10px}.newsHeadCard h2{font-size:1.5rem}}
 
 /* Market: category buttons and one row per price, in the in-game market's categories */
 #mktSrv button{white-space:nowrap;padding:5px 10px}#mktSrv .note{font-size:11.5px;margin-left:2px}

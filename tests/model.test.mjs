@@ -3931,12 +3931,18 @@ t("a new visitor starts with no session and no job picked", () => {
   assert.equal(app("buildOf(C()).base.str=30;noChar()"), false);             // a raised stat (or a piece of gear) counts as set up
 });
 
-t("What's new: the 3 December update (no new maps, so no floors card), every item it links named, every highlight opening one of its cards", () => {
-  assert.equal(run("NEWS[0].name+' '+!!newsUpdate(NEWS[0])+' '+NEWS[0].floors.length"), "Christmas events true 0");
-  // a row with one id and a name shows that name (gear, which itemName doesn't know); the others show the item's own
-  assert.equal(run("NEWS[0].cards.flatMap(c=>c.groups.flatMap(([,r])=>r.filter(([ids,nm])=>!(ids.length===1&&nm)).flatMap(([ids])=>ids))).filter(id=>itemName(id).startsWith('#')).join()"), "");
-  assert.equal(run("NEWS[0].highlights.filter(h=>!NEWS[0].cards.some(c=>c.id===h[3])).map(h=>h[0]).join()"), "");
-  assert.equal(run("JSON.stringify(NEWS[0].highlights.find(h=>h[0]==='Find the Santa')[4].map(w=>w[0]))"), '["2026-12-05","2026-12-12","2026-12-19","2026-12-26"]');
+t("What's new: the 10 December update (Lutie's three maps) and the 3 December one (no new maps, so no floors card), every item they link named, every highlight opening one of their cards", () => {
+  assert.equal(run("NEWS[0].name+' '+!!newsUpdate(NEWS[0])+' '+NEWS[0].floors.map(f=>f[0]).join('/')"), "Lutie true xma_f01/xma_d01/xma_d02");
+  assert.equal(run("NEWS[1].name+' '+!!newsUpdate(NEWS[1])+' '+NEWS[1].floors.length"), "Christmas events true 0");
+  // every Lutie floor has monsters to draw
+  assert.equal(run("NEWS[0].floors.filter(([mp])=>!(MAPMOBS[mp]||[]).length).join()"), "");
+  for (const i of [0, 1]) {
+    // a row with one id and a name shows that name (gear, which itemName doesn't know); the others show the item's own
+    assert.equal(run(`NEWS[${i}].cards.flatMap(c=>c.groups.flatMap(([,r])=>r.filter(([ids,nm])=>!(ids.length===1&&nm)).flatMap(([ids])=>ids))).filter(id=>itemName(id).startsWith('#')).join()`), "");
+    assert.equal(run(`NEWS[${i}].highlights.filter(h=>h[3]!=="newsFloorsCard"&&!NEWS[${i}].cards.some(c=>c.id===h[3])).map(h=>h[0]).join()`), "");
+  }
+  assert.equal(run("JSON.stringify(NEWS[1].highlights.find(h=>h[0]==='Find the Santa')[4].map(w=>w[0]))"), '["2026-12-05","2026-12-12","2026-12-19","2026-12-26"]');
+  assert.equal(run("JSON.stringify(NEWS[0].highlights.find(h=>h[0]==='Card Exchange')[4])"), '[["2026-12-10","2026-12-24"]]');
 });
 
 t("daily quests: a day runs 04:00 to 04:00 UTC, ticks are per character and clear when the day turns", () => {
