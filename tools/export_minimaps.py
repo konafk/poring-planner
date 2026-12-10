@@ -171,7 +171,7 @@ def worlds(grf, names):
     for _, wv in sorted(lua_data(grf.read(WORLDVIEW + "worldviewdata_list.lub"))["World_List"].items()):
         name, maps, picture = wv[1], wv[2], wv[4]  # [name, map table, dungeon table, picture]
         pic = grf.read(UI + picture)
-        file = f"img/world-{name.lower()}{os.path.splitext(picture)[1].lower()}"
+        file = f"img/world-{name.lower().replace(' ', '-')}{os.path.splitext(picture)[1].lower()}"  # Midgard North: world-midgard-north.jpg
         with open(os.path.join(ROOT, file), "wb") as f:
             f.write(pic)
         at = {}

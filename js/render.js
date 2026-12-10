@@ -999,7 +999,7 @@ function convCheck(mp,w,r){const sf=C().a.type==="spellfist",opts=sf?elOptions()
   const warn=bad.length?`<div class="warnc">With ${el}: ${bad.map(x=>{const v=elemMult(x.m,el);return `${esc(x.m.name)} (${x.m.el} ${x.m.elv}) ${v}%`}).join(" · ")}</div>`:"";
   return `<div class="note mt"><b>${sf?"Spell Fist bolts":"Weapon elements"} vs these monsters</b> · element table rate (Reference tab): <span class="good">above 100%</span>, <span class="warnc">below</span>, <span class="bad">0% ✕ none</span>${sf||isMagicAtk()?"":"; it applies to your weapon ATK, status ATK always hits as Neutral"}</div>
   <div class="scroll"><table class="convtab"><thead><tr><th>${sf?"Bolt":"Element"}</th>${mobs.map(x=>`<th>${esc(x.m.name)}<br><span class="el ${x.m.el||"Neutral"}">${x.m.el||"Neutral"} ${x.m.elv||1}</span></th>`).join("")}<th>EXP / min</th></tr></thead><tbody>${rows}</tbody></table></div>${warn}`}
-// ---- the client's world maps (data/minimaps.js WORLDMAPS: Midgard, Nordfeld) with a box on each spawn map and map mp lit, drawn into el
+// ---- the client's world maps (data/minimaps.js WORLDMAPS: Midgard, Midgard North, Nordfeld) with a box on each spawn map and map mp lit, drawn into el
 // (the Map planner's, the Maps tab's). It turns to the world mp is on when mp changes; the buttons over it turn to another. Floors of one
 // dungeon share a box, so clicking it lists them, like the game's world map, and pick(map) gets the one clicked; a dungeon with one floor
 // picks it straight away. With all ({pick, d}, the Maps tab's) the list starts with All floors, all.pick(map) gets a floor of it, and all.d is the

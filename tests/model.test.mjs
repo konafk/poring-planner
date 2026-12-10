@@ -3828,6 +3828,16 @@ t("Brewing and Cooking simulators: typed numbers over the character's, saved per
   assert.deepEqual(JSON.parse(run2(`JSON.stringify(state.craftSim)`)), { brew: { dex: 70, pp: 10 }, cook: { mastery: 0, kit: 13 } });
 });
 
+t("world maps: Lutie, its field and the Toy Factory are on the client's Midgard North, Lutie a town; Karu and Undersea Cave 4F on Midgard", () => {
+  assert.equal(run("WORLDMAPS.map(w=>w.name).join()"), "Midgard,Midgard North,Nordfeld");
+  assert.equal(run("['xmas','xma_f01','xma_d01','xma_d02'].map(m=>WORLDMAPS[worldOf(m)]?.name).join()"), "Midgard North,Midgard North,Midgard North,Midgard North");
+  assert.equal(run("TOWNS.xmas+' '+isTown('xmas')"), "Lutie, the Snow Village true");
+  assert.equal(run("dunOf('xma_d02').floors.map(f=>f[0]).join()"), "xma_d01,xma_d02");
+  assert.equal(run("['bea_d01','iz_d03','iz_d04'].map(m=>WORLDMAPS[worldOf(m)]?.name).join()"), "Midgard,Midgard,Midgard");
+  // no picture name with a space in it
+  assert.equal(run("WORLDMAPS.filter(w=>/\\s/.test(w.file)).length"), 0);
+});
+
 t("Maps tab: All floors adds up a dungeon's spawn counts from SPAWN, by level, and an unknown count stays unknown", () => {
   const d = "dunOf('alde_dun01')";
   assert.equal(run(`${d}.n`), "Clock Tower Dungeon");
@@ -4043,8 +4053,8 @@ t("refine calculator: the official rates, the chain's tries and pieces destroyed
 });
 
 t("a monster's world map opens on the world with the most of its spawns", () => {
-  const most = rows => run(`worldMost(${JSON.stringify(rows)})`);
-  assert.equal(most([["nrd_fild01", 50], ["prt_d02", 20], ["pay_f08", 8]]), 1);   // Nordfeld has more spawns, though Midgard has more maps
+  const most = rows => run(`worldMost(${JSON.stringify(rows)})`), nordfeld = +run(`WORLDMAPS.findIndex(w=>w.name==="Nordfeld")`);
+  assert.equal(most([["nrd_fild01", 50], ["prt_d02", 20], ["pay_f08", 8]]), nordfeld);   // Nordfeld has more spawns, though Midgard has more maps
   assert.equal(most([["nrd_fild01", 50], ["prt_d02", 60]]), 0);
   assert.equal(most([["nrd_fild01", null], ["prt_d02", 1]]), 0);                   // no count from the client adds none
   assert.equal(most([["nrd_fild01", null], ["prt_d02", null], ["pay_f08", null]]), 0);   // with no counts at all, the most maps
