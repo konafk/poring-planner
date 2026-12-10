@@ -32,7 +32,7 @@ for (const f of sheets) { assert.ok(assetFiles().includes(f), `${f} isn't deploy
 const mapsSrc = readFileSync(new URL("../data/minimaps.js", import.meta.url), "utf8");
 const minimaps = Object.keys(JSON.parse(mapsSrc.match(/MINIMAPS=(\{.*\});/)[1])).map(k => `img/maps/${k}.png`);
 assert.ok(minimaps.length > 100, `only ${minimaps.length} map pictures`);
-// and the world maps (Midgard, Nordfeld)
+// and the world maps (Midgard, Midgard North, Nordfeld)
 const worlds = JSON.parse(mapsSrc.match(/WORLDMAPS=(\[.*\]);/)[1]);
 assert.ok(worlds.length >= 2 && Object.keys(worlds[0].maps).length > 50, `only ${worlds.length} world maps, ${Object.keys(worlds[0].maps).length} maps on the first`);
 for (const f of [...minimaps, ...worlds.map(w => w.file)]) assert.ok(assetFiles().includes(f), `${f} isn't deployed`);
