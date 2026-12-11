@@ -10,7 +10,7 @@ The numbers are estimates. Skill values and formulas follow the sources below an
 - The names cards give gear in the equipment window ("Healing" for Vitata Card): the game client's card name tables (`data\cardprefixnametable_enus.txt`, `data\cardpostfixnametable.txt`), and [divine-pride.net](https://www.divine-pride.net/database/item/4053) for cards the client doesn't have
 - Gear and card descriptions (in-game text) and quests: [roz.prontera.info](https://roz.prontera.info); which monsters drop them, drop rates and MVP / mini boss: the same community database
 - Item icons, card pictures and monster pictures: the game client's images, as [divine-pride.net](https://www.divine-pride.net) serves them per item or monster id
-- Skill icons: the game client's skill icons, as [roz.prontera.info](https://roz.prontera.info) serves them for each skill in its skill planner
+- Skill icons: the game client's, every skill's icon (`tools/export_client.py`); [roz.prontera.info](https://roz.prontera.info)'s copies, from its skill planner, are the fallback
 - Crafting recipes (Recipes tab): the community database's recipe list and its Alchemy Lab guide (Mixture, Counteragent, Dyestuffs); the Old Pharmacist's potions and Marienne's fruit juices from the official client's Tip Box (`System/tipbox_enUS.lub`, Item Creation), and the Forging notes (anvils, hammers, Blacksmith ranking) from its Manufacturing Classes guides
 - Random options (affixes) per gear type, pool and slot, with their min–max: the community database's affix simulator
 - Costume enchant stones and their sets: the stones' item descriptions (Global client text)
