@@ -2982,6 +2982,22 @@ t("ignore DEF / MDEF of one race, size, element or boss / normal only lowers tha
   near(run(`effDef(${mob})`), 0);                                      // at most 100%
 });
 
+t("Your numbers: total abilities, the ones for some monsters or skills, the window's settings kept", () => {
+  run(`{state.job="Knight";state.chars={};const c=C();c.mode="build";const b=buildOf(c);b.base={str:50,agi:30,vit:10,int:1,dex:30,luk:1};
+    const id=n=>EQUIP.find(x=>x.name===n).id;b.gear={weapon:{id:id("Pike"),cards:[4035,4035]},shoes:{id:470466,refine:7}};SKFX=skillEffects(C());applyBuild();applyConsumables()}`);
+  const tot = Object.fromEntries(JSON.parse(run("JSON.stringify(abilTotals(BUILD_LAST.acc))")).map(x => [x.l, x]));
+  assert.equal(tot.FLEE.v, 15); assert.equal(tot.HIT.v, 10);           // Hill Patrol Boots at +7
+  assert.equal(tot.MaxHP.v, 200); assert.equal(tot.MaxSP.v, 75);
+  assert.equal(tot["ASPD %"].v, 5); assert.equal(tot["ASPD %"].good, true);  // After-attack delay −5% counts as ASPD +5%
+  const cond = JSON.parse(run("JSON.stringify(abilCond(BUILD_LAST.acc))")).map(x => x.t);
+  assert.ok(cond.includes("Physical damage vs Demi-Human +40%"), cond.join(" | ")); // two Hydra Cards
+  assert.deepEqual(JSON.parse(run("JSON.stringify(abilTotals(null))")), []);
+  // the window: floating or not, where it was dragged, which sections are open
+  const nw = s => JSON.parse(load({ numWin: s })("JSON.stringify(state.numWin)"));
+  assert.deepEqual(nw(undefined), { on: false, x: null, y: null, secs: { abil: true, cond: true, off: false, farm: true } });
+  assert.deepEqual(nw({ on: true, x: "40", y: "x", secs: { abil: false, off: "yes" } }), { on: true, x: 40, y: null, secs: { abil: false, cond: true, off: false, farm: true } });
+});
+
 t("other gear sets: up to 3 worked out next to your gear without touching it, swapped in and out; older saves move over", () => {
   run(`state.job="Knight";state.chars={};state.calcMobId=1002;const c=C();c.mode="build";const b=buildOf(c);b.base={str:50,agi:30,vit:10,int:1,dex:30,luk:1};
     const id=n=>EQUIP.find(x=>x.name===n).id;b.gear={weapon:{id:id("Pike")}};b.check={hp:9999};

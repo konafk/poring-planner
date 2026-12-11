@@ -38,6 +38,7 @@ Plain scripts that `index.html` loads in this order. They share one global scope
 | `ref.js` | The EXP tables and Formulas tabs, and the Character tab's Compare gear. |
 | `gear-db.js` | The Equipment and Cards tabs (filters, effects text) and the Equip dialog that puts gear or a card in a gear set. |
 | `storage.js` | The Character tab's Storage: pieces and gear sets kept for every character of the account (`state.storage`, cleaned in `state.js`), the Store button on each gear row, Put on into the gear the table is editing, and the floating window (`state.storeFloat`: Float, drag, Close, Open storage). |
+| `numbers.js` | The Character tab's Your numbers: Total abilities (Build from gear's sums, `BUILD_LAST.acc`), the bonuses that count only for some skills or monsters, the lines not added up, then the farming tiles `render.js` fills in; each section opens and closes, and Float puts it over the page (`state.numWin`, cleaned in `state.js`) |
 | `recipes.js` | The Recipes tab (with the Jellostones and Expedition upgrades from `data/memorial.js`), and the recipes that make or use each item (the details popup lists them). |
 | `info.js` | The details popup for a monster, item, piece of gear or card, opened from any name with `data-info="mob:<id>"` or `"item:<id>"`. |
 | `memorial.js` | The Memorial dungeons tab: the Jellostone tracker and its estimate, the Expedition upgrades, the memorial dungeons and their gear's enchants. |

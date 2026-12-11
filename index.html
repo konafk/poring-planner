@@ -437,7 +437,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
   </div>
   <aside class="charAside">
     <nav class="secNav" aria-label="Character sections"><a href="#charCard" data-sec="charCard">Character</a><a href="#buildPanel" data-sec="buildPanel">Gear</a><a href="#statPanel" data-sec="statPanel">Stats</a><a href="#eqPanel" data-sec="eqPanel">Equipment stats</a><a href="#atkPanel" data-sec="atkPanel">Attack</a><a href="#cardRow" data-sec="cardRow">Cards</a><a href="#sagePanel" data-sec="sagePanel">Sage</a><a href="#weightPanel" data-sec="weightPanel">Weight</a><a href="#skillCard" data-sec="skillCard">Skills</a><a href="#recCard" data-sec="recCard">Consumables</a><a href="#gearCmpCard" data-sec="gearCmpCard">Gear sets</a><a href="#backupCard" data-sec="backupCard">Backup</a></nav>
-    <div class="sumCard" aria-label="Your numbers"><div class="secHead">Your numbers</div><div class="calc" id="charTiles"></div></div>
+    <div class="sumCard" id="numWin" aria-label="Your numbers"><div class="secHead numHead"><span>Your numbers</span><button type="button" class="small" id="numFloat" aria-pressed="false" title="Float: the window stays over the page as you scroll; drag it by its title">Float</button></div><section class="numSec" data-numsec="abil"><button type="button" class="numSum" aria-expanded="true"><span>Total abilities</span><span class="note numN"></span></button><div class="numBody"><div class="numGrid" id="numAbil"></div></div></section><section class="numSec" data-numsec="cond"><button type="button" class="numSum" aria-expanded="true"><span>Only some skills or monsters</span><span class="note numN"></span></button><div class="numBody"><div class="numList" id="numCond"></div></div></section><section class="numSec" data-numsec="off"><button type="button" class="numSum" aria-expanded="true"><span>Not added up</span><span class="note numN"></span></button><div class="numBody"><div class="numList" id="numOff"></div></div></section><section class="numSec" data-numsec="farm"><button type="button" class="numSum" aria-expanded="true"><span>Farming</span><span class="note numN"></span></button><div class="numBody"><div class="calc" id="charTiles"></div></div></section><button type="button" class="small numMore" id="numMore" title="All your numbers in a window over the page" aria-label="All numbers">More</button></div>
   </aside>
   </div>
 
@@ -1061,6 +1061,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
 <script src="js/ref.js"></script>
 <script src="js/gear-db.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/numbers.js"></script>
 <script src="js/recipes.js"></script>
 <script src="js/craftsim.js"></script>
 <script src="js/info.js"></script>

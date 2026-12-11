@@ -635,6 +635,22 @@ table.formulas td.chg{background:var(--accent-soft)}
 .sumCard .tile .s{font-size:12px}
 /* what you farm for (kill time, EXP, zeny) first, then the attack's own numbers under a line */
 .sumCard .tile.out{border-color:var(--line-strong)}
+/* Your numbers' sections (js/numbers.js): a header that opens and closes each, then Total abilities in a grid of name and value */
+.numHead{display:flex;align-items:center;gap:8px}.numHead>span{flex:1}.numHead button{font-size:11px;padding:2px 8px}
+.numSec+.numSec{border-top:1px solid var(--line)}
+.numSum{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;padding:8px 4px;font:inherit;font-size:12px;font-weight:600;color:var(--fg);cursor:pointer;text-align:left}
+.numSum::before{content:"";width:6px;height:6px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px 3px 2px;transition:transform .12s}
+.numSec.shut .numSum::before{transform:rotate(-45deg);margin-bottom:0}
+.numSec.shut>.numBody{display:none}.numSec>.numBody{padding:0 4px 10px}
+.numGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));column-gap:14px;row-gap:2px;font-size:12px}
+.numRow{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted var(--line)}.numRow span{color:var(--muted)}.numRow b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.numList{display:flex;flex-direction:column;gap:2px;font-size:12px}
+.numMore{display:none}
+/* floating: over the page, dragged by its title; a sheet along the bottom on phones */
+.sumCard.floating{position:fixed;z-index:32;transition:none;width:min(440px,calc(100vw - 32px));max-height:min(78vh,760px);overflow:auto;box-shadow:var(--shadow-pop);border-color:var(--line-strong)}
+.sumCard.floating .numHead{cursor:move;touch-action:none;user-select:none;position:sticky;top:-10px;z-index:1;background:var(--surface);margin:-10px -10px 0;padding:10px 14px 8px}
+.sumCard.floating .calc{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:700px){.sumCard.floating{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:70vh}.sumCard.floating .numHead{cursor:default}}
 .sumCard .tile.out+.tile.det{margin-top:6px}
 .charMain :is(#charCard,#buildPanel,#statPanel,#eqPanel,#atkPanel,#cardRow,#sagePanel,#weightPanel,#skillCard,#recCard,#gearCmpCard,#backupCard){scroll-margin-top:72px}
 /* every other tab's section links (js/start.js pageNav): a column beside the cards on wide screens */
@@ -653,16 +669,20 @@ table.formulas td.chg{background:var(--accent-soft)}
   .secNav::-webkit-scrollbar{display:none}
   .secNav .secHead{display:none}
   .secNav a{flex:none;white-space:nowrap;padding:5px 11px}
-  .sumCard{order:2;position:sticky;bottom:12px;z-index:4;padding:6px;border-radius:calc(14px*var(--sq));box-shadow:var(--shadow-pop);
+  .sumCard:not(.floating){order:2;position:sticky;bottom:12px;z-index:4;padding:6px;border-radius:calc(14px*var(--sq));box-shadow:var(--shadow-pop);
     background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-  .sumCard .secHead,.sumCard .tile .s{display:none}
+  .sumCard:not(.floating) .secHead,.sumCard:not(.floating) .tile .s{display:none}
   /* the dock shows only the outcome; a message (no monster yet) spans it with its line showing */
-  .sumCard .tile.det{display:none}
-  .sumCard .tile.out:not(.wide)~.tile.aspdT{display:block} /* and your ASPD, once there are numbers */
-  .sumCard .tile.wide{grid-column:1/-1}.sumCard .tile.wide .s{display:block;font-size:12px}
-  .sumCard .calc{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px} /* its 4 or 5 tiles in one row */
-  .sumCard .tile{padding:7px 10px}
-  .sumCard .tile .v{font-size:1rem}
+  .sumCard:not(.floating) .tile.det{display:none}
+  .sumCard:not(.floating) .tile.out:not(.wide)~.tile.aspdT{display:block} /* and your ASPD, once there are numbers */
+  .sumCard:not(.floating) .tile.wide{grid-column:1/-1}.sumCard:not(.floating) .tile.wide .s{display:block;font-size:12px}
+  .sumCard:not(.floating) .calc{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px} /* its 4 or 5 tiles in one row */
+  .sumCard:not(.floating) .tile{padding:7px 10px}
+  .sumCard:not(.floating) .tile .v{font-size:1rem}
+  /* the dock: only the farming numbers and a button for the whole window */
+  .sumCard:not(.floating) .numSec:not([data-numsec=farm]),.sumCard:not(.floating) .numSum{display:none}.sumCard:not(.floating) .numSec{border:0}
+  .sumCard:not(.floating) .numSec.shut>.numBody{display:block}.sumCard:not(.floating) .numBody{padding:0}
+  .sumCard:not(.floating){display:flex;align-items:center;gap:6px}.sumCard:not(.floating) .numSec{flex:1;min-width:0}.sumCard:not(.floating) .numMore{display:block;flex:none;padding:4px 7px;font-size:11px}
   .charMain :is(#charCard,#buildPanel,#statPanel,#eqPanel,#atkPanel,#cardRow,#sagePanel,#weightPanel,#skillCard,#recCard,#gearCmpCard,#backupCard){scroll-margin-top:108px}
   .pageNav{order:0}
   .hasPageNav>[data-tab],.hasPageNav .card{scroll-margin-top:108px}
