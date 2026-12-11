@@ -2254,6 +2254,14 @@ t("in-game gear names fill the item and its cards: card prefixes and suffixes, D
   assert.deepEqual(JSON.parse(run("JSON.stringify(C().bx.taken.race)")), { "Demi-Human": -10 });
 });
 
+t("every monster in a drop list has a picture: its own, or the one whose sprite it shares", () => {
+  assert.equal(run("mobPicId(2606)"), 1015);   // Furious Zombie: the client draws it as a Zombie
+  assert.equal(run("mobPicId(1015)"), 1015);
+  assert.equal(run("mobIcon(1078).includes(' none')"), false);   // Red Plant, drawn from the client
+  // only monsters the client doesn't have yet (Glast Heim's) go without
+  assert.ok(+run("[...new Set(Object.values(ITEM_INFO).flatMap(x=>(x.d||[]).map(r=>r[0])))].filter(m=>mobIcon(m).includes(' none')).length") <= 10);
+});
+
 t("cards carry the name they give their gear: affix before or after the item name", () => {
   const card = id => JSON.parse(run(`JSON.stringify((({affix,affixPos})=>({affix,affixPos}))(BUILD.item(${id})))`));
   assert.deepEqual(card(4035), { affix: "Bloody", affixPos: "prefix" });          // Hydra

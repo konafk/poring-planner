@@ -502,8 +502,10 @@ function iconHtml(kind,id,scale=1,cls=""){
 const hasIcon=(k,id)=>[k,k+"Db"].some(x=>ICON_AT[x]&&ICON_AT[x][id]!=null);
 const itemIcon=(id,scale=1,cls="")=>hasIcon("card",id)?iconHtml("card",id,scale/2,cls)
   :iconHtml(hasIcon("gear",id)?"gear":"item",id,scale,cls);
-// a monster by id: its sprite at half size (as tall as an icon); scale 2 draws it full size (48 x 48)
-const mobIcon=(id,scale=1,cls="")=>iconHtml("mob",id,scale/2,cls);
+// a monster by id: its sprite at half size (as tall as an icon); scale 2 draws it full size (48 x 48). One with no picture of its own
+// has the one whose sprite it shares (CLIENT.mobPic: Furious Zombie, which the client draws as a Zombie, has the Zombie's)
+const mobPicId=id=>{const p=!hasIcon("mob",id)&&typeof CLIENT!=="undefined"&&CLIENT.mobPic&&CLIENT.mobPic[id];return p||id};
+const mobIcon=(id,scale=1,cls="")=>iconHtml("mob",mobPicId(id),scale/2,cls);
 function renderGearTable(){const c=C(),b=gearSet(c),mem=memOf(c);GEAR_LISTS={};let lists="";
   const rows=BUILD.SLOTS.map(s=>{const g0=b.gear[s.k]||{},items=gearChoices(s.k),cards=cardChoices(s.k,g0.id&&BUILD.item(g0.id));GEAR_LISTS["g_"+s.k]=pickList(items);GEAR_LISTS["c_"+s.k]=pickList(cards);
     lists+=`<datalist id="gl_${s.k}">${[...GEAR_LISTS["g_"+s.k]].map(([n,id])=>`<option value="${esc(n)}"${mem[id]?` label="remembered: ${esc(memTxt(mem[id]))}"`:""}>`).join("")}</datalist><datalist id="cl_${s.k}">${[...GEAR_LISTS["c_"+s.k]].map(([n,id])=>{const p=cardName({id});return `<option value="${esc(n)}"${p?` label="${esc((BUILD.item(id)||{}).affixPos==="suffix"?"… "+p:p+" …")}"`:""}>`}).join("")}</datalist>`;
