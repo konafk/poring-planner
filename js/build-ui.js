@@ -852,9 +852,9 @@ ROOTQ("[data-cmode]").forEach(x=>x.addEventListener("click",()=>{const c=C(),to=
 // the status points left at this Base Lv under it, and the numbers the window shows beside the stats
 const STAT_NAME=k=>k[0].toUpperCase()+k.slice(1);
 function renderStatWin(c){const el=$("statWin"),b=buildOf(c),r=BUILD_LAST,lv=num(c.baseLv)||1,f=r&&r.fields;
-  if(!el.firstChild)el.innerHTML=`<div class="ewHead">Status</div><div class="swBody"><div class="swStats">${BUILD.STAT6.map(k=>`<span class="swK">${STAT_NAME(k)}</span>
-    <span class="swIn"><button type="button" data-bsd="${k}" data-d="-1" aria-label="Lower base ${k.toUpperCase()}" title="Shift: 10">−</button><input data-bs="${k}" type="number" min="1" max="99" aria-label="Base ${k.toUpperCase()}"><button type="button" data-bsd="${k}" data-d="1" aria-label="Raise base ${k.toUpperCase()}" title="Shift: 10">+</button></span>
-    <span class="swAdd" data-bsadd="${k}"></span><span class="swCost" data-bscost="${k}"></span>`).join("")}</div><dl class="swDer"></dl></div><div class="swFoot"></div>`;
+  if(!el.firstChild)el.innerHTML=`<div class="ewHead">Status</div><div class="swBody"><div class="swStats">${BUILD.STAT6.map(k=>`<span class="swK" data-swk="${k}">${STAT_NAME(k)}</span>
+    <span class="swIn" data-swk="${k}"><button type="button" data-bsd="${k}" data-d="-1" aria-label="Lower base ${k.toUpperCase()}" title="Shift: 10">−</button><input data-bs="${k}" type="number" min="1" max="99" aria-label="Base ${k.toUpperCase()}"><button type="button" data-bsd="${k}" data-d="1" aria-label="Raise base ${k.toUpperCase()}" title="Shift: 10">+</button></span>
+    <span class="swAdd" data-swk="${k}" data-bsadd="${k}"></span><span class="swCost" data-swk="${k}" data-bscost="${k}"></span>`).join("")}</div><dl class="swDer"></dl></div><div class="swNext" aria-live="polite"></div><div class="swFoot"></div>`;
   let spent=0;BUILD.STAT6.forEach(k=>{const v=Math.max(1,num(b.base[k])||1),x=el.querySelector(`[data-bs="${k}"]`);spent+=BUILD.statSpent(v);
     if(document.activeElement!==x)x.value=b.base[k]??"";
     const jb=r?r.jobBonus[k]:0,add=r?r.total[k]-Math.max(1,num(b.base[k])||1):0,a=el.querySelector(`[data-bsadd="${k}"]`);
@@ -867,7 +867,31 @@ function renderStatWin(c){const el=$("statWin"),b=buildOf(c),r=BUILD_LAST,lv=num
     ["Hit",f&&String(f.hitTxt).split("+").reduce((a,x)=>a+num(x),0)],["Flee",f&&two(f.fleeTxt)],["Critical",f&&f.crit],["Aspd",f&&(f.aspd??"–")]];
   el.querySelector(".swDer").innerHTML=der.map(([k,v])=>`<dt>${k}</dt><dd>${v??"–"}</dd>`).join("");
   const tot=BUILD.statPoints(lv),left=tot-spent;
-  el.querySelector(".swFoot").innerHTML=`<span>Status Point</span><b class="${left<0?"bad":""}">${left}</b><span class="note">${left<0?`${-left} over`:"left"} of ${tot} at Base Lv ${lv}</span>`}
+  el.querySelector(".swFoot").innerHTML=`<span>Status Point</span><b class="${left<0?"bad":""}">${left}</b><span class="note">${left<0?`${-left} over`:"left"} of ${tot} at Base Lv ${lv}</span>`;
+  STAT_NEXT.left=left;statNextShow()}
+// what one more point of a stat gives: hover a stat's row (or focus its box or buttons) and the line under the window lists every number
+// that changes, from ATK to EXP / min against the monster you picked (the gear-set comparison's numbers, gearStats in ref.js), worked
+// out on a copy of the character (withSnap). Worked out a moment after the window redraws, so typing a stat doesn't wait on it
+const STAT_NEXT={k:null,left:0,t:0};
+// Both copies leave out the values typed under Check against the game: a typed Max HP would hide what VIT adds
+function statNextDiff(c,k){const cp=()=>{const y=JSON.parse(JSON.stringify(c));delete buildOf(y).check;return y},w=cp(),x=cp(),b=buildOf(x),v=Math.max(1,num(b.base[k])||1);
+  if(v>=99)return null;b.base[k]=v+1;
+  const one=y=>withSnap(y,()=>{const o=gearStats(),r=BUILD_LAST;if(r){o.def=sumStat(cf("defTxt"));o.mdef=r.status.softMdef+r.hardMdef}return o});
+  const a=one(w),z=one(x);
+  return [...GEAR_CMP.slice(0,8),["def","DEF",1],["mdef","MDEF",1],...GEAR_CMP.slice(8)].map(([key,label,up,d,where])=>{const p=a[key],q=z[key];
+    if(p==null||q==null||!isFinite(p)||!isFinite(q))return null;const dv=q-p;if(Math.abs(dv)<(d?Math.pow(10,-d)/2:0.5))return null;
+    return {key,label:where==="map"?`${label} on the map`:label,dv,d:d||0,good:up?dv>0:dv<0}}).filter(Boolean)}
+function statNextShow(){const el=$("statWin"),box=el&&el.querySelector(".swNext");if(!box)return;const c=C(),k=STAT_NEXT.k;
+  if(!k||c.mode!=="build"){box.innerHTML=`<span class="note">Hover a stat to see what one more point gives.</span>`;return}
+  const v=Math.max(1,num(buildOf(c).base[k])||1),K=k.toUpperCase();
+  if(v>=99){box.innerHTML=`<span class="note">${K} is at 99.</span>`;return}
+  box.innerHTML=`<b>${K} ${v} → ${v+1}</b> <span class="note">working it out…</span>`;clearTimeout(STAT_NEXT.t);
+  STAT_NEXT.t=setTimeout(()=>{if(STAT_NEXT.k!==k)return;const cost=BUILD.raiseCost(v),ds=statNextDiff(C(),k)||[];
+    box.innerHTML=`<b>${K} ${v} → ${v+1}</b> <span class="note">${cost} point${cost>1?"s":""}${STAT_NEXT.left<cost?`, ${STAT_NEXT.left<0?"none":STAT_NEXT.left} left`:""}</span>: `+
+      (ds.length?ds.map(x=>`<span class="${x.good?"good":"bad"}">${esc(x.label)} ${x.dv>0?"+":"−"}${cmpFmt(Math.abs(x.dv),x.d)}</span>`).join(" · "):`<span class="note">nothing it shows changes</span>`)},120)}
+const statNextAt=e=>{const x=e.target.closest("[data-swk]");if(x&&x.dataset.swk!==STAT_NEXT.k){STAT_NEXT.k=x.dataset.swk;statNextShow()}};
+$("statWin").addEventListener("mouseover",statNextAt);$("statWin").addEventListener("focusin",statNextAt);
+$("statWin").addEventListener("mouseleave",()=>{if(!$("statWin").contains(document.activeElement)){STAT_NEXT.k=null;statNextShow()}});
 const setBase=(k,v)=>{buildOf(C()).base[k]=Math.min(99,Math.max(1,v));save();renderAll()};
 $("statWin").addEventListener("input",e=>{const x=e.target.closest("[data-bs]");if(x)setBase(x.dataset.bs,num(x.value)||1)});
 $("statWin").addEventListener("click",e=>{const x=e.target.closest("[data-bsd]");if(!x)return;const k=x.dataset.bsd;
