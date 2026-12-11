@@ -118,7 +118,7 @@ Under Attack details you see what a use costs, the zeny and weight per hour agai
 
 A Merchant, Blacksmith or Alchemist with Overcharge learned gets more from NPCs. That raises the loot value per kill and the NPC price that a market price replaces (7, 9, 11 … 23, 24% for Lv 1–10).
 
-**Buy with Discount** on the HP & SP recovery items title row in the Consumables card (on by default, saved for the whole account) takes it that a Merchant on the account with Discount Lv 10 buys for every character: −24% on the ASPD potion, skill items and Custom HP / SP items, and the Discount price for HP and SP items. Untick it to use NPC prices. The character's own Discount level isn't used.
+**Buy with Discount**, on the Items list's title row (under HP & SP recovery items in the Consumables card), (on by default, saved for the whole account) takes it that a Merchant on the account with Discount Lv 10 buys for every character: −24% on the ASPD potion, skill items and Custom HP / SP items, and the Discount price for HP and SP items. Untick it to use NPC prices. The character's own Discount level isn't used.
 
 ## HP and SP items
 
