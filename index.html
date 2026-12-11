@@ -182,11 +182,6 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <div class="scroll"><table id="storeTable"><thead><tr><th>Item</th><th>Note</th><th></th></tr></thead><tbody></tbody></table></div>
         <div class="note" id="storeEmpty"></div>
       </details>
-      <details class="card sub" id="checkPanel">
-        <summary title="Type your status window's totals to see where the build is off"><b>Check against the game</b></summary>
-        <div class="note">ATK/DEF: both parts added · FLEE without "+N" · ✓ = match, a number = how far off. Max HP/SP typed here replace the computed ones.</div>
-        <div class="form c4" id="checkGrid"></div>
-      </details>
       <div class="note" id="buildNote"></div>
     </details>
     <details class="card sub" id="statPanel" open>
@@ -230,96 +225,106 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
       <div class="bar"><button type="button" class="small" id="eqAdd">+ Add a line</button><button type="button" class="small" id="eqFill">Fill from gear</button><span class="note hint">Skip flat stat lines; your status window has them.</span></div>
       <div class="note" id="eqFillNote"></div>
     </details>
-    <details class="card sub" id="atkPanel">
-      <summary><b>Attack details</b> <span class="note" id="atkSummary"></span></summary>
-      <div class="form c4">
-        <label>Type<select id="aType"><option value="phys">Physical</option><option value="magic">Magic</option><option value="auto">Basic attacks</option><option value="spellfist">Spell Fist (Sage)</option></select></label>
-        <label>Damage % per hit<input id="aPct" type="number" step="1"></label>
-        <label>Hits per use<input id="aHits" type="number" step="1" min="1"></label>
-        <label>Element<select id="aElem"></select></label>
-        <label>Cast time (s)<input id="aCast" type="number" step="0.1" min="0"></label>
-        <label>Delay after (s)<input id="aDelay" type="number" step="0.1" min="0"></label>
-        <label>SP per use<input id="aSp" type="number" step="1" min="0"></label>
-        <label>Monsters hit per use<input id="aTargets" type="number" step="0.5" min="1"></label>
-        <label class="priceIn">Zeny per use<input id="aZeny" type="number" step="100" min="0" placeholder="0"></label>
-        <label id="cartWrap" hidden>Cart weight<input id="cartW" type="number" step="100" min="0" max="8000" placeholder="0 – 8000"></label>
-        <label id="weaponWWrap" hidden title="Axe Boomerang adds the axe's weight to its damage %. Build mode reads it from the Weapon row">Weapon weight<input id="weaponW" type="number" step="1" min="0" placeholder="weight"></label>
-        <label id="shieldWrap" hidden title="Shield Boomerang and Rapid Smiting add the shield's weight + 4 × its refine to their damage %. Build mode reads them from the Shield row">Shield weight / refine<span class="bar"><input class="fill" id="shieldW" type="number" step="1" min="0" placeholder="weight" aria-label="Shield weight"><input class="w-xs" id="shieldRef" type="number" step="1" min="0" max="20" placeholder="+0" aria-label="Shield refine"></span></label>
-      </div>
-      <div class="note" id="useInfo"></div>
-      <div class="form cfill" id="bonusRow">
-        <label>Extra damage %<input id="dmgBonus" type="number" step="1"></label>
-        <label title="ATK % from gear. The status window's ATK leaves it out. It scales weapon and equipment ATK next to race / size / element cards, not multiplied with them">ATK %<input id="atkPct" type="number" step="1" placeholder="0"></label>
-        <label title="MATK % from gear. The status window's MATK leaves it out (it shows only the flat MATK). It multiplies your whole MATK">MATK %<input id="matkPct" type="number" step="1" placeholder="0"></label>
-        <label title="+% damage to monsters whose name contains this text. Boulder Dwarf Captain / Squad Leader Cards are already counted by build mode and the Equipment stats 'monster group' line">+% vs monster name<span class="bar"><input class="fill" id="nameSel" list="mobList" placeholder="e.g. Orc"><select id="nameType" aria-label="Damage type"><option value="phys">Phys</option><option value="magic">Magic</option><option value="both">Both</option></select><input class="w-sm" id="namePct" type="number" step="1"></span></label>
-      </div>
-      <div class="form c5">
-        <label>Mastery ATK<input id="mastery" type="number" step="1" placeholder="0"></label>
-        <label>Melee / ranged dmg %<input id="rangePct" type="number" step="1" placeholder="0"></label>
-        <label>Skill dmg %<input id="skillPct" type="number" step="1" placeholder="0"></label>
-        <label>CRIT<input id="crit" type="number" step="0.1" placeholder="0"></label>
-        <label>Crit dmg %<input id="critDmg" type="number" step="1" placeholder="0"></label>
-      </div>
-      <div class="bar note" id="acRow"><span title="Cards, weapons and scrolls that cast a spell on attack: every job can use them, Mages too">Auto-cast spell (card / weapon / scroll):</span>
-        <label class="bar"><input type="checkbox" id="acOn"> on</label>
-        <select id="acSpell" aria-label="Auto-cast spell"></select>
-        <label class="bar">Lv <input class="w-xs" id="acLv" type="number" min="1" max="10"></label>
-        <label class="bar"><input class="w-sm" id="acPct" type="number" step="0.5" min="0" max="100">% per basic attack</label>
-        <span id="acInfo"></span>
-      </div>
-      <div class="cdList note" id="cardRow">
-        <div class="cdHead"><b>Cards any job can slot</b></div>
-        <div class="cdItem" title="Vitata Card gives Heal Lv1, which you cast yourself: each cast costs SP (plus the card's SP cost) and time you aren't attacking. In build mode it's on when the card is in your gear, and the SP cost comes from there"><label class="bar"><input type="checkbox" data-cd="vitata"> <b>Vitata</b></label><span class="cdOpts">SP cost +<input class="w-xs" data-cd="spBonus" type="number">% · Heal: <input class="w-xs" data-cd="healSp" type="number"> SP → <input class="w-sm" data-cd="healHp" type="number"> HP</span></div>
-        <div class="cdItem" title="Side Winder Card: basic attacks hit twice this often (right hand only). With Double Attack learned and a dagger, the higher of the two chances counts (Double Attack Lv10: 70%); the card works with any weapon"><label class="bar"><input type="checkbox" data-cd="daSF"> <b>Side Winder</b></label><span class="cdOpts"><input class="w-xs" data-cd="daPct" type="number">% chance</span></div>
-        <div class="cdItem" title="Creamy Card gives Teleport Lv1, so Where to farm (by zeny) can teleport past monsters you skip (without it, or the Teleport skill, it walks: Fly Wings cost too much). Its 10 SP a cast isn't counted"><label class="bar"><input type="checkbox" data-cd="creamy"> <b>Creamy</b></label></div>
-        <div class="cdItem" title="Phen Card: casts can't be interrupted, variable cast +25%. Without it (or Bloody Butterfly) a hit that lands while you cast interrupts it and you start again. Build mode reads it from your gear"><label class="bar"><input type="checkbox" data-cd="phen"> <b>Phen</b></label></div>
-        <div class="cdItem" title="Bloody Butterfly Card: casts can't be interrupted, variable cast +30%. Build mode reads it from your gear"><label class="bar"><input type="checkbox" data-cd="bbfly"> <b>Bloody Butterfly</b></label></div>
-        <div id="cardInfo"></div>
-      </div>
-      <div class="cdList note" id="hpCardRow">
-        <div class="cdHead"><b>Cards that give HP back</b> <span class="muted hint">in build mode Hunter Fly and HP Recovery +% cards (Muka, Zombie, Wooden Golem, Merman) follow your gear; in status window mode tick Hunter Fly and add an &quot;HP recovery&quot; line under Equipment stats</span></div>
-        <div class="cdItem" title="Hunter Fly Card: physical attacks (basic attacks, Spell Fist, physical skills) have a chance to restore HP every second for 5 s"><label class="bar"><input type="checkbox" data-cd="hfOn"> <b>Hunter Fly</b></label><span class="cdOpts"><input class="w-xs" data-cd="hfPct" type="number">% chance · <input class="w-sm" data-cd="hfHp" type="number"> HP/s · <input class="w-2xs" data-cd="hfN" type="number" min="1" max="4" step="1" title="Copies in your weapons (1–4). Each copy rolls on every physical attack; the restore doesn't add up"> cards</span></div>
-        <div id="hpCardInfo"></div>
-      </div>
-      <div class="cdList note" id="spCardRow">
-        <div class="cdHead"><b>Cards that give SP back</b> <span class="muted hint">in build mode every card here and SP Recovery +% cards (Eggyra, Sohee, Merman) follow your gear; in status window mode tick them and add an &quot;SP recovery&quot; line under Equipment stats</span></div>
-        <div class="cdItem" title="Dracula Card: physical and magic attacks have a chance to restore SP every second for 7 s"><label class="bar"><input type="checkbox" data-cd="dracOn"> <b>Dracula</b></label><span class="cdOpts"><input class="w-xs" data-cd="dracPct" type="number">% chance · <input class="w-xs" data-cd="dracSp" type="number"> SP/s · <input class="w-2xs" data-cd="dracN" type="number" min="1" max="4" step="1" title="Copies in your weapons (1–4). Each copy rolls on every attack; the restore doesn't add up"> cards</span></div>
-        <div class="cdItem" id="dpWrap" title="Dark Priest Card, when a Sage wears it: 1 SP each time a physical attack hits (Spell Fist's physical hit too)"><label class="bar"><input type="checkbox" data-cd="dpOn"> <b>Dark Priest</b></label></div>
-        <div class="cdItem" title="Weapon cards: 5 SP when a melee physical attack kills a monster of that race. Not counted with Spell Fist or a bow, instrument or whip"><b>+5 SP per melee kill</b><span id="killSpBoxes" class="bar"></span></div>
-        <div id="spCardInfo"></div>
-      </div>
-      <div class="bar note" id="ecRow"><span title="The Mage quest skill: Wizards and Sages have it too">Energy Coat (Mage, Wizard, Sage):</span>
-        <label class="bar" title="Cuts damage taken by 6–30% and costs 1–3% of Max SP per hit taken; the fuller your SP, the bigger both"><input type="checkbox" data-ec="on"> on</label>
-        <label class="bar" title="When regen can't keep your SP up, SP items hold it around this level (sets the damage cut); without items your SP runs low">with SP items, SP kept at <input class="w-xs" data-ec="spPct" type="number" min="1" max="100">%</label>
-        <span id="ecInfo"></span>
-      </div>
-      <div class="bar note"><span>Taking damage:</span>
-        <label class="bar" title="Blank (auto): VIT/5 + Max HP/200, with HP Recovery +% gear. Increase HP Recovery (Skills card), Hunter Fly and consumables that restore HP over time are added on their own, so type only the natural regen tick">HP regen per 6s <input class="w-md" id="hpRegen6" type="number" placeholder="auto"></label>
-        <span class="muted" id="hpInfo"></span>
-        <label class="bar" title="Aggressive monsters, and ones that join in when their kind is attacked, gang up on you. Each one swings at you, and from 3 at once your FLEE drops 10% and your DEF 5% for each one past 2. Other monsters always count as 1">Possible rampage <input class="w-sm" id="crowd" type="number" min="1" step="0.5" placeholder="2"> monsters</label>
-        <span class="muted" id="crowdInfo"></span>
-        <span class="muted hint full">Possible rampage: how many monsters can hit you at once. From 3, FLEE and DEF drop.</span>
-      </div>
-      <details class="note">
-        <summary>Advanced: monster attack timing</summary>
-        <div class="bar mt">
-          <label class="bar">monster swing every <input class="w-sm" id="mobInterval" type="number" step="0.1" placeholder="1.5">s</label>
-          <label class="bar">× <input class="w-sm" id="hitScale" type="number" step="0.01" min="0" placeholder="0.3"> of swings reach you</label>
+    <!-- Advanced: what most never need to touch, folded at first. Attack details (damage %, cast, delay…, the Attack picker fills it
+         in) and, in Build from gear, Check against the game -->
+    <details class="card sub" id="advPanel">
+      <summary title="Attack details and, in Build from gear, Check against the game"><b>Advanced</b> <span class="note">attack details, check against the game</span></summary>
+      <details class="card sub" id="atkPanel">
+        <summary><b>Attack details</b> <span class="note" id="atkSummary"></span></summary>
+        <div class="form c4">
+          <label>Type<select id="aType"><option value="phys">Physical</option><option value="magic">Magic</option><option value="auto">Basic attacks</option><option value="spellfist">Spell Fist (Sage)</option></select></label>
+          <label>Damage % per hit<input id="aPct" type="number" step="1"></label>
+          <label>Hits per use<input id="aHits" type="number" step="1" min="1"></label>
+          <label>Element<select id="aElem"></select></label>
+          <label>Cast time (s)<input id="aCast" type="number" step="0.1" min="0"></label>
+          <label>Delay after (s)<input id="aDelay" type="number" step="0.1" min="0"></label>
+          <label>SP per use<input id="aSp" type="number" step="1" min="0"></label>
+          <label>Monsters hit per use<input id="aTargets" type="number" step="0.5" min="1"></label>
+          <label class="priceIn">Zeny per use<input id="aZeny" type="number" step="100" min="0" placeholder="0"></label>
+          <label id="cartWrap" hidden>Cart weight<input id="cartW" type="number" step="100" min="0" max="8000" placeholder="0 – 8000"></label>
+          <label id="weaponWWrap" hidden title="Axe Boomerang adds the axe's weight to its damage %. Build mode reads it from the Weapon row">Weapon weight<input id="weaponW" type="number" step="1" min="0" placeholder="weight"></label>
+          <label id="shieldWrap" hidden title="Shield Boomerang and Rapid Smiting add the shield's weight + 4 × its refine to their damage %. Build mode reads them from the Shield row">Shield weight / refine<span class="bar"><input class="fill" id="shieldW" type="number" step="1" min="0" placeholder="weight" aria-label="Shield weight"><input class="w-xs" id="shieldRef" type="number" step="1" min="0" max="20" placeholder="+0" aria-label="Shield refine"></span></label>
         </div>
-        <div class="mt hint">Change only if your HP loss doesn't match.</div>
+        <div class="note" id="useInfo"></div>
+        <div class="form cfill" id="bonusRow">
+          <label>Extra damage %<input id="dmgBonus" type="number" step="1"></label>
+          <label title="ATK % from gear. The status window's ATK leaves it out. It scales weapon and equipment ATK next to race / size / element cards, not multiplied with them">ATK %<input id="atkPct" type="number" step="1" placeholder="0"></label>
+          <label title="MATK % from gear. The status window's MATK leaves it out (it shows only the flat MATK). It multiplies your whole MATK">MATK %<input id="matkPct" type="number" step="1" placeholder="0"></label>
+          <label title="+% damage to monsters whose name contains this text. Boulder Dwarf Captain / Squad Leader Cards are already counted by build mode and the Equipment stats 'monster group' line">+% vs monster name<span class="bar"><input class="fill" id="nameSel" list="mobList" placeholder="e.g. Orc"><select id="nameType" aria-label="Damage type"><option value="phys">Phys</option><option value="magic">Magic</option><option value="both">Both</option></select><input class="w-sm" id="namePct" type="number" step="1"></span></label>
+        </div>
+        <div class="form c5">
+          <label>Mastery ATK<input id="mastery" type="number" step="1" placeholder="0"></label>
+          <label>Melee / ranged dmg %<input id="rangePct" type="number" step="1" placeholder="0"></label>
+          <label>Skill dmg %<input id="skillPct" type="number" step="1" placeholder="0"></label>
+          <label>CRIT<input id="crit" type="number" step="0.1" placeholder="0"></label>
+          <label>Crit dmg %<input id="critDmg" type="number" step="1" placeholder="0"></label>
+        </div>
+        <div class="bar note" id="acRow"><span title="Cards, weapons and scrolls that cast a spell on attack: every job can use them, Mages too">Auto-cast spell (card / weapon / scroll):</span>
+          <label class="bar"><input type="checkbox" id="acOn"> on</label>
+          <select id="acSpell" aria-label="Auto-cast spell"></select>
+          <label class="bar">Lv <input class="w-xs" id="acLv" type="number" min="1" max="10"></label>
+          <label class="bar"><input class="w-sm" id="acPct" type="number" step="0.5" min="0" max="100">% per basic attack</label>
+          <span id="acInfo"></span>
+        </div>
+        <div class="cdList note" id="cardRow">
+          <div class="cdHead"><b>Cards any job can slot</b></div>
+          <div class="cdItem" title="Vitata Card gives Heal Lv1, which you cast yourself: each cast costs SP (plus the card's SP cost) and time you aren't attacking. In build mode it's on when the card is in your gear, and the SP cost comes from there"><label class="bar"><input type="checkbox" data-cd="vitata"> <b>Vitata</b></label><span class="cdOpts">SP cost +<input class="w-xs" data-cd="spBonus" type="number">% · Heal: <input class="w-xs" data-cd="healSp" type="number"> SP → <input class="w-sm" data-cd="healHp" type="number"> HP</span></div>
+          <div class="cdItem" title="Side Winder Card: basic attacks hit twice this often (right hand only). With Double Attack learned and a dagger, the higher of the two chances counts (Double Attack Lv10: 70%); the card works with any weapon"><label class="bar"><input type="checkbox" data-cd="daSF"> <b>Side Winder</b></label><span class="cdOpts"><input class="w-xs" data-cd="daPct" type="number">% chance</span></div>
+          <div class="cdItem" title="Creamy Card gives Teleport Lv1, so Where to farm (by zeny) can teleport past monsters you skip (without it, or the Teleport skill, it walks: Fly Wings cost too much). Its 10 SP a cast isn't counted"><label class="bar"><input type="checkbox" data-cd="creamy"> <b>Creamy</b></label></div>
+          <div class="cdItem" title="Phen Card: casts can't be interrupted, variable cast +25%. Without it (or Bloody Butterfly) a hit that lands while you cast interrupts it and you start again. Build mode reads it from your gear"><label class="bar"><input type="checkbox" data-cd="phen"> <b>Phen</b></label></div>
+          <div class="cdItem" title="Bloody Butterfly Card: casts can't be interrupted, variable cast +30%. Build mode reads it from your gear"><label class="bar"><input type="checkbox" data-cd="bbfly"> <b>Bloody Butterfly</b></label></div>
+          <div id="cardInfo"></div>
+        </div>
+        <div class="cdList note" id="hpCardRow">
+          <div class="cdHead"><b>Cards that give HP back</b> <span class="muted hint">in build mode Hunter Fly and HP Recovery +% cards (Muka, Zombie, Wooden Golem, Merman) follow your gear; in status window mode tick Hunter Fly and add an &quot;HP recovery&quot; line under Equipment stats</span></div>
+          <div class="cdItem" title="Hunter Fly Card: physical attacks (basic attacks, Spell Fist, physical skills) have a chance to restore HP every second for 5 s"><label class="bar"><input type="checkbox" data-cd="hfOn"> <b>Hunter Fly</b></label><span class="cdOpts"><input class="w-xs" data-cd="hfPct" type="number">% chance · <input class="w-sm" data-cd="hfHp" type="number"> HP/s · <input class="w-2xs" data-cd="hfN" type="number" min="1" max="4" step="1" title="Copies in your weapons (1–4). Each copy rolls on every physical attack; the restore doesn't add up"> cards</span></div>
+          <div id="hpCardInfo"></div>
+        </div>
+        <div class="cdList note" id="spCardRow">
+          <div class="cdHead"><b>Cards that give SP back</b> <span class="muted hint">in build mode every card here and SP Recovery +% cards (Eggyra, Sohee, Merman) follow your gear; in status window mode tick them and add an &quot;SP recovery&quot; line under Equipment stats</span></div>
+          <div class="cdItem" title="Dracula Card: physical and magic attacks have a chance to restore SP every second for 7 s"><label class="bar"><input type="checkbox" data-cd="dracOn"> <b>Dracula</b></label><span class="cdOpts"><input class="w-xs" data-cd="dracPct" type="number">% chance · <input class="w-xs" data-cd="dracSp" type="number"> SP/s · <input class="w-2xs" data-cd="dracN" type="number" min="1" max="4" step="1" title="Copies in your weapons (1–4). Each copy rolls on every attack; the restore doesn't add up"> cards</span></div>
+          <div class="cdItem" id="dpWrap" title="Dark Priest Card, when a Sage wears it: 1 SP each time a physical attack hits (Spell Fist's physical hit too)"><label class="bar"><input type="checkbox" data-cd="dpOn"> <b>Dark Priest</b></label></div>
+          <div class="cdItem" title="Weapon cards: 5 SP when a melee physical attack kills a monster of that race. Not counted with Spell Fist or a bow, instrument or whip"><b>+5 SP per melee kill</b><span id="killSpBoxes" class="bar"></span></div>
+          <div id="spCardInfo"></div>
+        </div>
+        <div class="bar note" id="ecRow"><span title="The Mage quest skill: Wizards and Sages have it too">Energy Coat (Mage, Wizard, Sage):</span>
+          <label class="bar" title="Cuts damage taken by 6–30% and costs 1–3% of Max SP per hit taken; the fuller your SP, the bigger both"><input type="checkbox" data-ec="on"> on</label>
+          <label class="bar" title="When regen can't keep your SP up, SP items hold it around this level (sets the damage cut); without items your SP runs low">with SP items, SP kept at <input class="w-xs" data-ec="spPct" type="number" min="1" max="100">%</label>
+          <span id="ecInfo"></span>
+        </div>
+        <div class="bar note"><span>Taking damage:</span>
+          <label class="bar" title="Blank (auto): VIT/5 + Max HP/200, with HP Recovery +% gear. Increase HP Recovery (Skills card), Hunter Fly and consumables that restore HP over time are added on their own, so type only the natural regen tick">HP regen per 6s <input class="w-md" id="hpRegen6" type="number" placeholder="auto"></label>
+          <span class="muted" id="hpInfo"></span>
+          <label class="bar" title="Aggressive monsters, and ones that join in when their kind is attacked, gang up on you. Each one swings at you, and from 3 at once your FLEE drops 10% and your DEF 5% for each one past 2. Other monsters always count as 1">Possible rampage <input class="w-sm" id="crowd" type="number" min="1" step="0.5" placeholder="2"> monsters</label>
+          <span class="muted" id="crowdInfo"></span>
+          <span class="muted hint full">Possible rampage: how many monsters can hit you at once. From 3, FLEE and DEF drop.</span>
+        </div>
+        <details class="note">
+          <summary>Advanced: monster attack timing</summary>
+          <div class="bar mt">
+            <label class="bar">monster swing every <input class="w-sm" id="mobInterval" type="number" step="0.1" placeholder="1.5">s</label>
+            <label class="bar">× <input class="w-sm" id="hitScale" type="number" step="0.01" min="0" placeholder="0.3"> of swings reach you</label>
+          </div>
+          <div class="mt hint">Change only if your HP loss doesn't match.</div>
+        </details>
+        <div class="form c4">
+          <label>Fixed share of cast %<input id="fixedShare" type="number" step="1" min="0" max="100" placeholder="0"></label>
+          <label>Variable cast −%<input id="vctPct" type="number" step="1" placeholder="0"></label>
+          <label>Fixed cast −%<input id="fctPct" type="number" step="1" placeholder="0"></label>
+          <label>After-cast delay −%<input id="acdPct" type="number" step="1" placeholder="0"></label>
+          <label>Fixed cast −seconds<input id="fctSec" type="number" step="0.1" placeholder="0"></label>
+          <label>vs normal monsters %<input id="normalPct" type="number" step="1" placeholder="0"></label>
+          <label>My attack element %<input id="myElPct" type="number" step="1" placeholder="0" title="Gear like +20% Fire magic damage, when your attack is that element"></label>
+          <label>Ignore DEF / MDEF %<span class="bar"><input class="fill" id="ignDef" type="number" step="1" placeholder="DEF"><input class="fill" id="ignMdef" type="number" step="1" placeholder="MDEF"></span></label>
+        </div>
+        <div class="note hint">Presets are max level. Fixed share of cast = the part DEX/INT can't cut (usually 20%).</div>
+        <div class="note hint">Area skills split time across targets. Full formulas: Formulas tab.</div>
       </details>
-      <div class="form c4">
-        <label>Fixed share of cast %<input id="fixedShare" type="number" step="1" min="0" max="100" placeholder="0"></label>
-        <label>Variable cast −%<input id="vctPct" type="number" step="1" placeholder="0"></label>
-        <label>Fixed cast −%<input id="fctPct" type="number" step="1" placeholder="0"></label>
-        <label>After-cast delay −%<input id="acdPct" type="number" step="1" placeholder="0"></label>
-        <label>Fixed cast −seconds<input id="fctSec" type="number" step="0.1" placeholder="0"></label>
-        <label>vs normal monsters %<input id="normalPct" type="number" step="1" placeholder="0"></label>
-        <label>My attack element %<input id="myElPct" type="number" step="1" placeholder="0" title="Gear like +20% Fire magic damage, when your attack is that element"></label>
-        <label>Ignore DEF / MDEF %<span class="bar"><input class="fill" id="ignDef" type="number" step="1" placeholder="DEF"><input class="fill" id="ignMdef" type="number" step="1" placeholder="MDEF"></span></label>
-      </div>
-      <div class="note hint">Presets are max level. Fixed share of cast = the part DEX/INT can't cut (usually 20%).</div>
-      <div class="note hint">Area skills split time across targets. Full formulas: Formulas tab.</div>
+      <details class="card sub" id="checkPanel">
+        <summary title="Type your status window's totals to see where the build is off"><b>Check against the game</b></summary>
+        <div class="note">ATK/DEF: both parts added · FLEE without "+N" · ✓ = match, a number = how far off. Max HP/SP typed here replace the computed ones.</div>
+        <div class="form c4" id="checkGrid"></div>
+      </details>
     </details>
     <details class="card sub" id="sagePanel" open>
       <summary title="Used by the Spell Fist and Hindsight attacks; Foresight by attacks with a cast time"><b>Sage options</b></summary>
@@ -436,7 +441,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
   </section>
   </div>
   <aside class="charAside">
-    <nav class="secNav" aria-label="Character sections"><a href="#charCard" data-sec="charCard">Character</a><a href="#buildPanel" data-sec="buildPanel">Gear</a><a href="#statPanel" data-sec="statPanel">Stats</a><a href="#eqPanel" data-sec="eqPanel">Equipment stats</a><a href="#atkPanel" data-sec="atkPanel">Attack</a><a href="#cardRow" data-sec="cardRow">Cards</a><a href="#sagePanel" data-sec="sagePanel">Sage</a><a href="#weightPanel" data-sec="weightPanel">Weight</a><a href="#skillCard" data-sec="skillCard">Skills</a><a href="#recCard" data-sec="recCard">Consumables</a><a href="#gearCmpCard" data-sec="gearCmpCard">Gear sets</a><a href="#backupCard" data-sec="backupCard">Backup</a></nav>
+    <nav class="secNav" aria-label="Character sections"><a href="#charCard" data-sec="charCard">Character</a><a href="#buildPanel" data-sec="buildPanel">Gear</a><a href="#statPanel" data-sec="statPanel">Stats</a><a href="#eqPanel" data-sec="eqPanel">Equipment stats</a><a href="#advPanel" data-sec="advPanel">Advanced</a><a href="#cardRow" data-sec="cardRow">Cards</a><a href="#sagePanel" data-sec="sagePanel">Sage</a><a href="#weightPanel" data-sec="weightPanel">Weight</a><a href="#skillCard" data-sec="skillCard">Skills</a><a href="#recCard" data-sec="recCard">Consumables</a><a href="#gearCmpCard" data-sec="gearCmpCard">Gear sets</a><a href="#backupCard" data-sec="backupCard">Backup</a></nav>
     <div class="sumCard" id="numWin" aria-label="Your numbers"><div class="secHead numHead"><span>Your numbers</span><button type="button" class="small" id="numFloat" aria-pressed="false" title="Float: the window stays over the page as you scroll; drag it by its title">Float</button></div><section class="numSec" data-numsec="abil"><button type="button" class="numSum" aria-expanded="true"><span>Total abilities</span><span class="note numN"></span></button><div class="numBody"><div class="numGrid" id="numAbil"></div></div></section><section class="numSec" data-numsec="cond"><button type="button" class="numSum" aria-expanded="true"><span>Only some skills or monsters</span><span class="note numN"></span></button><div class="numBody"><div class="numList" id="numCond"></div></div></section><section class="numSec" data-numsec="off"><button type="button" class="numSum" aria-expanded="true"><span>Not added up</span><span class="note numN"></span></button><div class="numBody"><div class="numList" id="numOff"></div></div></section><section class="numSec" data-numsec="farm"><button type="button" class="numSum" aria-expanded="true"><span>Farming</span><span class="note numN"></span></button><div class="numBody"><div class="calc" id="charTiles"></div></div></section><button type="button" class="small numMore" id="numMore" title="All your numbers in a window over the page" aria-label="All numbers">More</button></div>
   </aside>
   </div>
