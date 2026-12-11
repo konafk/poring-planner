@@ -444,6 +444,22 @@ td .map{cursor:default}
 #gearTable .opt input,#specialTable .opt input{width:72px;flex:none}
 /* a Job Essence's effect wraps to the width of its list instead of stretching the table */
 #gearTable .essFx{white-space:normal;width:0;min-width:100%;text-align:left}
+/* Storage (storage.js): Store under each gear row's slot name, the stored pieces and sets with a note and Put on */
+#gearTable .rowActs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}#gearTable .rowActs button{padding:2px 8px;font-size:12px;white-space:nowrap}#gearTable .refBox{display:inline-flex;align-items:center;gap:3px;flex:none;color:var(--muted);font-size:13px}
+/* Float: Storage over the page, dragged by its title; a phone shows it along the bottom */
+#buildPanel #storeFold.floating{position:fixed;z-index:31;transition:none;width:min(640px,calc(100vw - 32px));max-height:min(70vh,640px);overflow:auto;margin:0;padding:0 16px 16px;background:var(--surface);border:1px solid var(--line-strong);border-radius:calc(12px*var(--sq));box-shadow:var(--shadow-pop)}
+#buildPanel #storeFold.floating>summary{cursor:move;touch-action:none;user-select:none;position:sticky;top:0;z-index:1;background:var(--surface);padding:13px 0 8px}
+@media (max-width:700px){#buildPanel #storeFold.floating{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:60vh}#buildPanel #storeFold.floating>summary{cursor:default}}
+#storeFold>summary .storeClose{margin-left:auto;align-self:center}
+.storeSeg{flex-wrap:wrap}.storeSeg button{white-space:nowrap;padding:4px 10px}
+.storeTop{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+#storeMineWrap{display:inline-flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer;font-weight:400}
+#storeTable td{vertical-align:middle;font-family:var(--body);text-align:left}#storeTable th{text-align:left}
+#storeTable .itemBox{display:flex;align-items:center;gap:8px;min-width:240px}
+#storeTable input{padding:4px 8px;font-size:13px;width:100%;min-width:140px}
+#storeTable .storeDet{display:flex;flex-direction:column;gap:3px;margin-top:4px;font-size:12px;color:var(--muted);white-space:normal;max-width:520px}#storeTable .storeCard{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}#storeTable .storeCardName{display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:var(--fg)}#storeTable .storeFx{white-space:normal}#storeTable .storeOpts{display:flex;flex-wrap:wrap;gap:4px}#storeTable .storeActs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+#storeTable tr.muted td:first-child{opacity:.6}
+#storeTable .storeSet{max-width:520px;white-space:normal}
 #enchTable td.name,#enchFxHead{text-align:left}
 #enchTable .enchFx{white-space:normal;min-width:320px}
 #gearTable .cards{display:flex;gap:6px;min-width:180px}
@@ -462,9 +478,16 @@ td .map{cursor:default}
 :is(#gearTable,#specialTable) .fxLine{margin:4px 0 0 30px;font-size:12px;white-space:normal}
 #gearTable .cards>.fxLine{margin-top:-4px}
 #buildPanel.fxOff .fxLine{display:none}
+/* a refine bonus under a gear row: reached, the next to reach, or further off */
+#storeTable .storeRefOf{color:var(--muted)}
+/* the item sets the gear being edited completes, under the Equipment table */
+#gearSets{margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;display:flex;flex-direction:column;gap:4px}#gearSets[hidden]{display:none}#gearSets .gearSet{color:var(--muted)}#gearSets .gearSet b{color:var(--fg);font-weight:600}
+:is(.fxLine,.storeRef,#gearSets) .ref-on{color:var(--good);font-weight:500}:is(.fxLine,.storeRef,#gearSets) .ref-next{color:var(--warn)}:is(.fxLine,.storeRef,#gearSets) .ref-off{opacity:.6}#storeTable .storeSetFx b{font-weight:600}
 /* in the Equipment header row, on the right; a click on it flips the switch, not the fold */
 .fxToggle{display:inline-flex;flex-direction:row;align-items:center;align-self:center;gap:8px;margin-left:auto;cursor:pointer;user-select:none;font-weight:400}
 .fxToggle:hover{color:var(--fg)}
+/* buttons in a section's title (Equipment: Take off all, Open storage) */
+.sumActs{display:inline-flex;flex-wrap:wrap;gap:6px;align-self:center;margin-left:auto}.sumActs+.fxToggle{margin-left:10px}
 /* options on a panel's title row, on the right (Consumables: Buy with Discount) */
 .sumOpts{display:inline-flex;flex-wrap:wrap;align-items:center;align-self:center;gap:4px 12px;margin-left:auto;font-weight:400}
 .sumOpts>span:empty{display:none}
@@ -505,6 +528,15 @@ input.switch[type=checkbox]:focus-visible{box-shadow:0 0 0 3px var(--accent-soft
 /* the refine box sits 8px after the item box (the item cell's padding only), not 24px off in a column of its own */
 #gearTable tr>:nth-child(3){margin-left:-8px;padding-left:0;padding-right:0}
 @media (max-width:520px){:is(#gearTable,#specialTable) :is(thead,tbody) tr{grid-template-columns:88px minmax(0,1fr) 72px}#specialTable :is(thead,tbody) tr{grid-template-columns:88px minmax(0,1fr)}}
+/* the gear table's refine box is in the item box (after the item, before Store / Take off): its Refine column is hidden */
+#gearTable :is(thead,tbody) tr{grid-template-columns:128px minmax(0,440px)}#gearTable tr>:nth-child(3){display:none}
+#gearTable .itemBox>.item{flex:1;min-width:0}
+@media (max-width:520px){#gearTable :is(thead,tbody) tr{grid-template-columns:88px minmax(0,1fr)}}
+/* a wide window: cards and affixes in a column of their own, next to the item (narrower ones keep them under it) */
+@media (min-width:1000px){#gearTable :is(thead,tbody) tr{grid-template-columns:120px minmax(240px,440px) minmax(220px,1fr)}
+  #gearTable tbody tr>:first-child{grid-column:1;grid-row:1/span 3}#gearTable tbody tr>:nth-child(2){grid-column:2;grid-row:1/span 3}
+  #gearTable tr>:nth-child(4){grid-column:3;grid-row:1;padding-top:8px}#gearTable tr>:nth-child(5){grid-column:3;grid-row:2;padding-top:0}
+  #gearTable thead th:nth-child(4){display:block}#gearTable td>.opts{padding-left:0}}
 #buildPanel.altedit :is(#gearTable,#specialTable){background:var(--accent-soft)}
 /* card tick boxes: one card per line, its numbers only while ticked */
 .cdList{display:flex;flex-direction:column;gap:6px;margin:4px 0;padding:12px 14px;border:1px solid var(--line);border-radius:calc(10px*var(--sq));background:var(--surface)}

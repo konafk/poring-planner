@@ -3045,6 +3045,100 @@ t("remembered gear: swapping a part out and back keeps its refine, cards and aff
   assert.equal(run("'mem' in charSnap().build"), false);
 });
 
+t("storage: pieces and sets kept for every character, put back on as stored", () => {
+  run(`{state.storage={items:[],sets:[]};state.job="Knight";state.chars={};const c=C();c.mode="build";const b=buildOf(c);const id=n=>EQUIP.find(x=>x.name===n).id;
+    globalThis.PIKE=id("Pike");globalThis.ZWEI=id("Zweihander");globalThis.CARD=CARDS.find(x=>(x.slot||[]).includes("weapon")).id;
+    b.gear={weapon:{id:PIKE,refine:7,cards:[CARD,null],opts:[{k:BUILD.OPTIONS[0].k,v:5}]}}}`);
+  const w = () => JSON.parse(run("JSON.stringify(buildOf(C()).gear.weapon)"));
+  assert.equal(run("storeAdd(buildOf(C()).gear.weapon)"), "added");
+  assert.equal(run("storeAdd(buildOf(C()).gear.weapon)"), "same");                                // the same piece again: kept once
+  assert.deepEqual(JSON.parse(run("JSON.stringify(storage().items[0].cards)")), [run("CARD")]);   // the empty box at the end doesn't count
+  run("buildOf(C()).gear.weapon.refine=9"); assert.equal(run("storeAdd(buildOf(C()).gear.weapon)"), "added");   // +9: another piece
+  assert.equal(run("storage().items.length"), 2); assert.equal(run("storage().items[0].refine"), 9);           // newest first
+  // put the +7 back on over a Zweihander: the Zweihander comes off remembered, the Pike is as stored
+  run("gearPut(C(),buildOf(C()).gear.weapon,ZWEI);buildOf(C()).gear.weapon.refine=3");
+  run("storePut(C(),-1,['weapon'],storage().items[1])");
+  assert.equal(w().id, run("PIKE")); assert.equal(w().refine, 7); assert.deepEqual(w().cards, [run("CARD")]); assert.equal(w().opts.length, 1);
+  assert.equal(run("memOf(C())[ZWEI].refine"), 3);
+  // the same item worn is replaced by the stored one
+  run("storePut(C(),-1,['weapon'],storage().items[0])"); assert.equal(w().refine, 9);
+  // another character of the account sees the same storage; a job that can't wear it gets no places
+  run("state.job='Wizard'"); assert.equal(run("storage().items.length"), 2); assert.equal(run("storePlaces(storage().items[0]).length"), 0);
+  run("state.job='Knight'"); assert.deepEqual(JSON.parse(run("JSON.stringify(storePlaces(storage().items[0]))")), [["weapon"]]);
+  // a stored set: put on as your gear; pieces your job can't wear stay off
+  assert.equal(run("storeSetAdd(buildOf(C()),'  MVP  ')"), true); assert.equal(run("storage().sets[0].name"), "MVP"); assert.equal(run("storage().sets[0].job"), "Knight");
+  run("buildOf(C()).gear={}"); assert.deepEqual(JSON.parse(run("JSON.stringify(storePutSet(C(),-1,storage().sets[0]))")), []); assert.equal(w().refine, 9);
+  run("state.job='Wizard';buildOf(C()).mode='build'"); const off = JSON.parse(run("JSON.stringify(storePutSet(C(),-1,storage().sets[0]))"));
+  assert.deepEqual(off, ["Pike"]); assert.equal(run("'weapon' in buildOf(C()).gear"), false);
+  // storeAll: every piece once (a multi-slot headgear's rows count once), never the arrows
+  run("state.job='Knight';storage().items=[]");
+  assert.deepEqual(JSON.parse(run("JSON.stringify(storeAll({weapon:{id:PIKE,refine:1},ammo:{id:PIKE},headTop:{id:ZWEI},headMid:{id:ZWEI}}))")), { added: 2, same: 0, full: 0 });
+  assert.equal(run("'storage' in charSnap()"), false);                                           // share links don't carry it
+  // a save's storage is cleaned when the page loads: bad pieces and sets go, notes are trimmed text
+  const two = load({ job: "Knight", storage: { items: [{ id: 1201, refine: "7", cards: [4001, "x"], note: "  for MVPs  " }, { id: "x" }, null],
+    sets: [{ name: "Farm", gear: { weapon: { id: 1201 } }, job: "Nope" }, { gear: [] }] } });
+  assert.deepEqual(JSON.parse(two("JSON.stringify(state.storage.items)")), [{ id: 1201, refine: 7, cards: [4001, null], opts: [], note: "for MVPs", t: 0 }]);
+  assert.equal(two("state.storage.sets.length"), 1); assert.equal(two("'job' in state.storage.sets[0]"), false);
+});
+
+t("refine bonuses under a gear row: reached, the next one, the rest", () => {
+  // Hill Patrol Boots: FLEE +15, HIT +10 at +7
+  const st = r => JSON.parse(run(`JSON.stringify(refFx(BUILD.item(470466),${r}).map(x=>x.st))`));
+  assert.deepEqual(st(6), ["", "next"]); assert.deepEqual(st(7), ["", "on"]); assert.deepEqual(st(12), ["", "on"]);
+  // several steps: the lowest one not reached is next, the ones after it are off
+  const it = run("JSON.stringify(EQUIP.find(x=>(x.g||[]).filter(g=>g.r!=null).length>1).id)");
+  const rs = JSON.parse(run(`JSON.stringify(BUILD.item(${it}).g.map(g=>g.r).filter(r=>r!=null))`)), lo = Math.min(...rs);
+  const marks = JSON.parse(run(`JSON.stringify(refFx(BUILD.item(${it}),0).filter(x=>x.st).map(x=>x.st))`));
+  assert.equal(marks.filter(x => x === "next").length, rs.filter(r => r === lo).length); assert.equal(marks.filter(x => x === "off").length, rs.filter(r => r !== lo).length);
+  assert.match(run("refFxLine(BUILD.item(470466),7)"), /class="ref-on"[^>]*>at \+7: FLEE \+15, HIT \+10</);
+  assert.equal(run("refFxLine(null,0)"), "");
+  // Storage lists only the refine bonuses, marked at the stored piece's refine
+  assert.match(run("storeDet({id:470466,refine:6,cards:[],opts:[]})"), /class="storeRef"><span class="ref-next"[^>]*>at \+7: FLEE \+15, HIT \+10<\/span><\/div>/);
+  assert.doesNotMatch(run("storeDet({id:470466,refine:7,cards:[],opts:[]})"), /MaxSP/);
+  assert.equal(run("storeDet({id:BUILD.item(470466)&&EQUIP.find(x=>!(x.g||[]).some(g=>g.r!=null)).id,refine:5,cards:[],opts:[]})"), "");
+});
+
+t("stored sets: each piece's refine bonuses, and the item sets they complete with a combined refine marked", () => {
+  // Expedition Set (Physical): manteau, armor, ring, boots; ATK +20, and at combined refine +21 cast and attack delay -5%
+  const gear = r => JSON.stringify({ garment: { id: 20868, refine: r }, armor: { id: 15221, refine: 7 }, acc1: { id: 28540, refine: 0 }, shoes: { id: 22151, refine: 7 } });
+  const done = r => JSON.parse(run(`JSON.stringify(setsDone(${gear(r)}).map(d=>[d.st.slug,d.sum]))`));
+  assert.deepEqual(done(6), [["expedition-physical-set", 20]]);
+  assert.match(run(`storeSetFx({gear:${gear(6)}})`), /<b>Expedition Set \(Physical\)<\/b>: ATK \+20 · <span class="ref-next"[^>]*>combined refine \+21:/);
+  assert.match(run(`storeSetFx({gear:${gear(7)}})`), /<span class="ref-on" title="Counted: the pieces' refines add up to \+21">combined refine \+21:/);
+  // a piece missing: no set
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(setsDone({garment:{id:20868,refine:7},armor:{id:15221,refine:7}}))`)), []);
+  // a piece's own refine bonus is listed by name
+  assert.match(run(`storeSetFx({gear:{shoes:{id:470466,refine:7}}})`), /storeRefOf">\+7 Hill Patrol Boots:<\/span> <span class="ref-on"/);
+  assert.equal(run(`storeSetFx({gear:{}})`), "");
+  // under the Equipment table: the sets the gear being edited completes, hidden when none
+  run(`globalThis.gsGet=document.getElementById;globalThis.gsEl={};document.getElementById=id=>id==="gearSets"?gsEl:gsGet(id)`);
+  run(`renderGearSets({gear:${gear(7)}})`);
+  assert.equal(run(`gsEl.hidden`), false);
+  assert.match(run(`gsEl.innerHTML`), /<b title="Expedition Manteau\n[^"]*">Expedition Set \(Physical\)<\/b>: ATK \+20 · <span class="ref-on"/);
+  // under a stored piece: the sets it belongs to, its pieces on hover, with the set's bonuses
+  assert.match(run(`storeDet({id:22151,refine:7,cards:[],opts:[]})`), /<div class="storeRef storeSetFx"><b title="Expedition Manteau\n[^"]*">Expedition Set \(Physical\)<\/b> \(4 pieces\): ATK \+20 · combined refine \+21:/);
+  assert.doesNotMatch(run(`storeDet({id:470466,refine:7,cards:[],opts:[]})`), /storeSetFx/);
+  assert.equal(run(`JSON.stringify(setsWith(0,[]))`), "[]");
+  run(`renderGearSets({gear:{}})`);
+  assert.equal(run(`gsEl.hidden`), true);
+  run(`document.getElementById=gsGet`);
+});
+
+t("take off: a row or every row, remembered; a multi-slot headgear leaves every row it fills", () => {
+  run(`{state.job="Knight";state.chars={};const c=C();c.mode="build";const id=n=>EQUIP.find(x=>x.name===n).id;globalThis.PIKE=id("Pike");
+    const hat=EQUIP.find(x=>(x.slot||[]).includes("head_upper")&&(x.slot||[]).includes("head_middle"));globalThis.HAT=hat.id;
+    buildOf(c).gear={weapon:{id:PIKE,refine:7},headTop:{id:HAT,refine:2},headMid:{id:HAT,refine:2},acc1:{id:2601},acc2:{id:2601}}}`);
+  run("gearOff(C(),buildOf(C()),'headMid')");
+  assert.equal(run("'headTop' in buildOf(C()).gear || 'headMid' in buildOf(C()).gear"), false); assert.equal(run("memOf(C())[HAT].refine"), 2);
+  run("gearOff(C(),buildOf(C()),'shield')");                                                     // an empty row: nothing happens
+  assert.equal(run("gearOffAll(C(),buildOf(C()))"), 3);                                          // the Pike and both rings
+  assert.equal(run("Object.keys(buildOf(C()).gear).length"), 0); assert.equal(run("memOf(C())[PIKE].refine"), 7);
+  // where Storage floats is kept per account: whole pixels, or null for the corner
+  const f = load({ job: "Knight", storeFloat: { on: true, x: "12.4", y: "x" } });
+  assert.deepEqual(JSON.parse(f("JSON.stringify(state.storeFloat)")), { on: true, shut: false, x: 12, y: null });
+  assert.deepEqual(JSON.parse(load()("JSON.stringify(state.storeFloat)")), { on: false, shut: false, x: null, y: null });
+});
+
 t("named gear sets: renaming, the name going with the gear on Swap, and saved loadouts from older saves coming in as sets", () => {
   run(`{state.job="Knight";state.chars={};const c=C();c.mode="build";const id=n=>EQUIP.find(x=>x.name===n).id;
     globalThis.PIKE=id("Pike");globalThis.ZWEI=id("Zweihander");buildOf(c).gear={weapon:{id:PIKE,refine:7}}}`);
