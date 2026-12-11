@@ -424,8 +424,12 @@ function gearFx(it){return it&&typeof fxOf==="function"?fxOf(it).join(" · "):""
 function refFx(it,refine){const gs=(it&&it.g||[]).map(g=>[g,typeof fxGroup==="function"?fxGroup(g):""]).filter(([,t])=>t);if(!gs.length)return [];
   const r=num(refine),next=Math.min(...gs.map(([g])=>g.r).filter(x=>x!=null&&x>r));
   return gs.map(([g,t])=>({t,st:g.r==null?"":r>=g.r?"on":g.r===next?"next":"off",r:g.r}))}
+// one marked effect: green reached, orange next, faded further off; hovering says what it needs
+const refFxSpan=(x,refine)=>x.st?`<span class="ref-${x.st}" title="${x.st==="on"?`Counted: the item is +${num(refine)}`:`Needs +${x.r}: ${x.r-num(refine)} more refine${x.r-num(refine)>1?"s":""}`}">${esc(x.t)}</span>`:esc(x.t);
 function refFxLine(it,refine){const fx=refFx(it,refine);if(!fx.length)return "";
-  return `<div class="note fxLine" data-reffx>${fx.map(x=>x.st?`<span class="ref-${x.st}" title="${x.st==="on"?`Counted: the item is +${num(refine)}`:`Needs +${x.r}: ${x.r-num(refine)} more refine${x.r-num(refine)>1?"s":""}`}">${esc(x.t)}</span>`:esc(x.t)).join(" · ")}</div>`}
+  return `<div class="note fxLine" data-reffx>${fx.map(x=>refFxSpan(x,refine)).join(" · ")}</div>`}
+// only the refine bonuses, marked (Storage lists them under a stored piece); "" for an item with none
+const refBonusHtml=(it,refine)=>refFx(it,refine).filter(x=>x.st).map(x=>refFxSpan(x,refine)).join(" · ");
 const shFx=x=>stoneFx({b:(x.g||[]).flatMap(g=>g.b||[])});
 const eggFx=x=>[x.b.length?stoneFx({b:x.b}):"",x.off||""].filter(Boolean).join(", ");
 function renderStones(){const b=gearSet(),sel=b.stones||{},ring=(b.special||{}).ring,sh=(b.special||{}).shield,cos=(b.special||{}).costume||{},all=typeof STONES!=="undefined"?STONES:[],eggs=typeof TAMING_EGGS!=="undefined"?TAMING_EGGS:[];costumeLists();

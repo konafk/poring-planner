@@ -479,7 +479,7 @@ td .map{cursor:default}
 #gearTable .cards>.fxLine{margin-top:-4px}
 #buildPanel.fxOff .fxLine{display:none}
 /* a refine bonus under a gear row: reached, the next to reach, or further off */
-.fxLine .ref-on{color:var(--good);font-weight:500}.fxLine .ref-next{color:var(--warn)}.fxLine .ref-off{opacity:.6}
+:is(.fxLine,.storeRef) .ref-on{color:var(--good);font-weight:500}:is(.fxLine,.storeRef) .ref-next{color:var(--warn)}:is(.fxLine,.storeRef) .ref-off{opacity:.6}
 /* in the Equipment header row, on the right; a click on it flips the switch, not the fold */
 .fxToggle{display:inline-flex;flex-direction:row;align-items:center;align-self:center;gap:8px;margin-left:auto;cursor:pointer;user-select:none;font-weight:400}
 .fxToggle:hover{color:var(--fg)}

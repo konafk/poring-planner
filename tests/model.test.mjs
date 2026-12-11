@@ -3092,6 +3092,10 @@ t("refine bonuses under a gear row: reached, the next one, the rest", () => {
   assert.equal(marks.filter(x => x === "next").length, rs.filter(r => r === lo).length); assert.equal(marks.filter(x => x === "off").length, rs.filter(r => r !== lo).length);
   assert.match(run("refFxLine(BUILD.item(470466),7)"), /class="ref-on"[^>]*>at \+7: FLEE \+15, HIT \+10</);
   assert.equal(run("refFxLine(null,0)"), "");
+  // Storage lists only the refine bonuses, marked at the stored piece's refine
+  assert.match(run("storeDet({id:470466,refine:6,cards:[],opts:[]})"), /class="storeRef"><span class="ref-next"[^>]*>at \+7: FLEE \+15, HIT \+10<\/span><\/div>/);
+  assert.doesNotMatch(run("storeDet({id:470466,refine:7,cards:[],opts:[]})"), /MaxSP/);
+  assert.equal(run("storeDet({id:BUILD.item(470466)&&EQUIP.find(x=>!(x.g||[]).some(g=>g.r!=null)).id,refine:5,cards:[],opts:[]})"), "");
 });
 
 t("take off: a row or every row, remembered; a multi-slot headgear leaves every row it fills", () => {

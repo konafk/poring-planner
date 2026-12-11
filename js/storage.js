@@ -41,12 +41,12 @@ function storePutSet(c,i,x){const s=setAt(c,i),off=[];memAll(c,s.gear);Object.as
 // "Weapon: +7 Pike · Armor: Formal Suit …" for a stored set
 const storeSetTxt=x=>BUILD.SLOTS.filter((s,j,a)=>{const g=(x.gear||{})[s.k];return g&&g.id&&BUILD.item(g.id)&&!(s.k.startsWith("head")&&a.slice(0,j).some(t=>((x.gear||{})[t.k]||{}).id===g.id))}).map(s=>gameName(x.gear[s.k]));
 let STORE_CAT="all",STORE_MINE=true;
-// under a stored piece: each card with its picture and effect (gearFx; the same card twice once, "×2"), then each affix with its value
+// under a stored piece: its refine bonuses marked at its refine (refBonusHtml), each card with its picture and effect (gearFx; the same card twice once, "×2"), then each affix with its value
 // ("MaxHP +100", the Market's wording, optTxt)
-function storeDet(x){const n=new Map();(x.cards||[]).filter(id=>id&&BUILD.item(id)).forEach(id=>n.set(id,(n.get(id)||0)+1));
+function storeDet(x){const n=new Map(),rb=refBonusHtml(BUILD.item(x.id),x.refine);(x.cards||[]).filter(id=>id&&BUILD.item(id)).forEach(id=>n.set(id,(n.get(id)||0)+1));
   const cards=[...n].map(([id,k])=>{const c=BUILD.item(id),fx=gearFx(c);return `<div class="storeCard"><span class="storeCardName" data-info="item:${id}">${iconHtml("card",id,.5)}${esc(c.name)}${k>1?` ×${k}`:""}</span>${fx?`<span class="storeFx">${esc(fx)}</span>`:""}</div>`});
   const opts=BUILD.optRows(x.opts).map(o=>`<span class="pill">${esc(optTxt(o))}</span>`).concat(x.optsText?[`<span class="pill" title="Typed before the affix lists">${esc(x.optsText)}</span>`]:[]);
-  return cards.length||opts.length?`<div class="storeDet">${cards.join("")}${opts.length?`<div class="storeOpts">${opts.join("")}</div>`:""}</div>`:""}
+  return rb||cards.length||opts.length?`<div class="storeDet">${rb?`<div class="storeRef">${rb}</div>`:""}${cards.join("")}${opts.length?`<div class="storeOpts">${opts.join("")}</div>`:""}</div>`:""}
 function renderStorage(c=C()){const el=$("storeFold");if(!el)return;const st=storage(),i=altIdx(c),into=setLabel(i);
   const items=st.items.map((x,k)=>({x,k,it:BUILD.item(x.id)})).filter(r=>r.it),cnt={all:items.length,sets:st.sets.length};items.forEach(r=>{const q=storeCat(r.it);cnt[q]=(cnt[q]||0)+1});
   $("storeSeg").innerHTML=STORE_CATS.map(([k,l])=>`<button type="button" role="radio" data-scat="${k}" aria-checked="${k===STORE_CAT}">${l}${cnt[k]?` <span class="muted">${cnt[k]}</span>`:""}</button>`).join("");
