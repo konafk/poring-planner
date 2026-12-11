@@ -45,8 +45,10 @@ the client isn't, so what the client says goes in a file of its own that only th
   data\\num2cardillustnametable.txt gives each card id its picture's name, data\\texture\\유저인터페이스\\cardbmp\\<name>.bmp,
   300 x 400, shrunk), and gear and item icons (System\\itemInfo_data.lub gives each item its identifiedResourceName,
   data\\texture\\유저인터페이스\\item\\<name>.bmp, 24 x 24, magenta see-through), and monster pictures (each spawned monster's
-  standing sprite, data\\sprite\\몬스터\\<sprite>.spr / .act with the sprite name from navi_mob.lub, drawn as tools/export_sprites.py
-  draws a body and fitted to MOB_W x MOB_H). Anything the client has no picture for keeps the database's.
+  standing sprite, data\\sprite\\몬스터\\<sprite>.spr / .act, or data\\sprite\\npc\\ for a few, with the sprite name from navi_mob.lub,
+  drawn as tools/export_sprites.py draws a body and fitted to MOB_W x MOB_H: the planner's monsters and every other one the client
+  spawns, for the drop lists, but the enhanced versions, which take their base's on the page). Anything the client has no picture
+  for keeps the database's.
 
     python tools/export_client.py --client tools/cache/patchclient --keep-art   # the weekly Refresh data workflow
 
@@ -168,6 +170,7 @@ NO_DROPS = {470465: [25327]}
 ELEMENTS = ["Neutral", "Water", "Earth", "Fire", "Wind", "Poison", "Holy", "Shadow", "Ghost", "Undead"]
 RACES = ["Formless", "Undead", "Brute", "Plant", "Insect", "Fish", "Demon", "Demi-Human", "Angel", "Dragon"]
 MOB_SPR = "data\\sprite\\몬스터\\"
+NPC_SPR = "data\\sprite\\npc\\"
 HD = 2  # card and monster pictures are stored at twice the size the page shows them; the sheet's hd says so (js/build-ui.js iconHtml)
 
 
@@ -545,6 +548,16 @@ def art_sheet(kind, want, drawn, W, H, cols, hd, before=None):
     return {"file": file, "v": v, "w": W, "h": H, "cols": cols, "ids": got, **({"hd": hd} if hd > 1 else {})}
 
 
+def mob_sprites(grf):
+    """{monster id: sprite name}, from the client's npcidentity.lub (JT_ name -> id) and jobname.lub (JT_ name -> sprite): every
+    monster it knows, spawned or not. An enhanced version's is its base's (2717 Furious Penomena is penomena). {} without them."""
+    at = "data\\luafiles514\\lua files\\datainfo\\"
+    if not (grf.has(at + "npcidentity.lub") and grf.has(at + "jobname.lub")):
+        return {}
+    ident, names = load_lua(grf.read(at + "npcidentity.lub"))["jobtbl"], load_lua(grf.read(at + "jobname.lub"))["JobNameTable"]
+    return {i: str(names.get("jobtbl." + k, k[3:])).lower() for k, i in ident.items() if isinstance(i, int)}
+
+
 def monsters(grf, path):
     """{monster id: {name, lv, el, elv, size, race, sprite, spawn: {map key: count}}} from navi_mob.lub, for every monster it spawns on
     a map in data/maps.js (the most on one normal channel). Rows: [map, uid, 300 / 301, count << 16 | id, name code, sprite, level,
@@ -662,18 +675,50 @@ def main():
     mobs = [{"id": i, **{k: x for k, x in spawned[i].items() if k not in ("sprite", "spawn")}, **({"boss": True} if i in CLIENT_BOSSES else {}),
              "spawn": sorted(([k, n] for k, n in spawned[i]["spawn"].items()), key=lambda x: -x[1])}
             for i in sorted(CLIENT_MOBS - set(ours)) if i in spawned]
-    drawn = {}
-    for i in ours + [m["id"] for m in mobs]:
-        base = MOB_SPR + (spawned[i]["sprite"] or "").lower() if i in spawned else ""
-        if base and grf.has(base + ".spr") and grf.has(base + ".act"):
-            img, _ = draw(grf.read(base + ".spr"), grf.read(base + ".act"))
-            if img:
-                w, h, px, _, _ = crop(img)
-                # the size the page shows it (fitted to MOB_W x MOB_H, never enlarged), drawn at HD times that
-                k = min(1, MOB_W / w, MOB_H / h)
-                drawn[i] = scaled((w, h, px), max(1, round(w * k * HD)), max(1, round(h * k * HD)))
-    art["mob"] = art_sheet("mob", ours + [m["id"] for m in mobs], drawn, MOB_W, MOB_H, MOB_COLS, HD, before.get("mob"))
-    wanted["mob"] = len(ours) + len(mobs)
+    sprites = mob_sprites(grf)
+    # the ID table's sprite first (it names an enhanced version's base, worm_tail for C3_WORM_TAIL, which the client doesn't ship), then
+    # the spawn table's without its C1_ to C5_
+    sprite = lambda i: sprites.get(i) or (re.sub(r"^c\d_", "", spawned[i]["sprite"].lower()) if i in spawned and spawned[i]["sprite"] else None)
+
+    def picture(i):
+        # a sprite is under the monster folder, or for some (Peco Peco Egg, Thief Bugs) the NPC one
+        s = sprite(i)
+        base = next((f + s for f in (MOB_SPR, NPC_SPR) if grf.has(f + s + ".spr") and grf.has(f + s + ".act")), "") if s else ""
+        img = base and draw(grf.read(base + ".spr"), grf.read(base + ".act"))[0]
+        if img:
+            w, h, px, _, _ = crop(img)
+            # the size the page shows it (fitted to MOB_W x MOB_H, never enlarged), drawn at HD times that
+            k = min(1, MOB_W / w, MOB_H / h)
+            return scaled((w, h, px), max(1, round(w * k * HD)), max(1, round(h * k * HD)))
+    pic_ids = ours + [m["id"] for m in mobs]
+    drawn = {i: p for i in pic_ids if (p := picture(i))}
+    # every other monster the page shows, in a drop list or spawned: one whose sprite another has (an enhanced version: the client draws
+    # Furious Zombie, C4_ZOMBIE, as a Zombie) takes that one's picture (mobPic, js/build-ui.js mobPicId); else its own sprite is drawn
+    # (Red Plant, Knight Porings); else an enhanced one the client doesn't know takes its base's by name ("Elusive Wicked Nymph")
+    icons = open(os.path.join(DATA, "icons.js"), encoding="utf-8").read()
+    db_pics = set(json.JSONDecoder().raw_decode(icons, icons.index("{", icons.index("const ICON_SHEETS=")))[0]["mob"]["ids"])
+    db_pics |= set((before.get("mob") or {}).get("ids") or [])  # --keep-art: the pictures the sheet already has
+    # data/iteminfo.js's drop rows: [monster id, name, level, "mvp" | "mini" | "normal", drop %]
+    shown = {int(i): json.loads(f'"{n}"') for i, n in re.findall(r'\[(\d+),"((?:[^"\\]|\\.)*)",\d+,"(?:mvp|mini|normal)"',
+                                                                  open(os.path.join(DATA, "iteminfo.js"), encoding="utf-8").read())}
+    shown.update({m: "" for l in DROPS.values() for m in l if m not in shown})
+    shown.update({i: m["name"] for i, m in spawned.items()})
+    named = {json.loads(f'"{n}"').lower(): int(i) for i, n in re.findall(r'\[(\d+),\s*"((?:[^"\\]|\\.)*)"', src[src.index("const MOBS="):src.index("].map(")])}
+    has_pic = lambda i: i in drawn or i in db_pics
+    owner = {sprite(i): i for i in reversed(pic_ids) if has_pic(i) and sprite(i)}
+    mob_pic = {}
+    for i in sorted(set(shown) - set(pic_ids)):
+        s = sprite(i)
+        if s and s in owner:
+            mob_pic[i] = owner[s]
+        elif i in (before.get("mob") or {}).get("ids", []):  # --keep-art: drawn before, from the installed client
+            pic_ids.append(i); owner[s] = i
+        elif p := picture(i):
+            drawn[i] = p; pic_ids.append(i); owner[s] = i
+        elif (b := named.get(re.sub(r"^(?:Furious|Swift|Solid|Elusive|Ringleader) | Ringleader$", "", shown[i] or "").lower())) and has_pic(b):
+            mob_pic[i] = b
+    art["mob"] = art_sheet("mob", pic_ids, drawn, MOB_W, MOB_H, MOB_COLS, HD, before.get("mob"))
+    wanted["mob"] = len(pic_ids)
     # every monster the client spawns: [name, level], for the monster list's levels and the drop lists (the database's are often another
     # server's: Baphomet Lv 105 for the client's 81, Extra Joker 126 for 105)
     mob_lv = {i: [m["name"], m["lv"]] for i, m in sorted(spawned.items())}
@@ -688,7 +733,7 @@ def main():
     # the names of what they make and use, as the client has them, for the Recipes tab (data/recipes.js's RECIPE_ITEMN lacks some)
     recipe_names = {i: (info[i].get("identifiedDisplayName") or "").replace("’", "'") for r in recipes for i in [r["id"], *(m[0] for m in r["mats"])]
                     if i in info}
-    out = {"text": text, "fix": fix, "lines": extra, "gear": gear, "cards": new_cards, "items": items, "mobs": mobs, "mobLv": mob_lv, "mobVar": mob_var, "boxes": boxes, "upgrades": ups,
+    out = {"text": text, "fix": fix, "lines": extra, "gear": gear, "cards": new_cards, "items": items, "mobs": mobs, "mobLv": mob_lv, "mobVar": mob_var, "mobPic": mob_pic, "boxes": boxes, "upgrades": ups,
            "recipes": recipes, "recipeNames": recipe_names, "drops": DROPS, "dropAffixes": DROP_AFFIXES, "dropKind": DROP_KIND, "noDrops": NO_DROPS, "art": art}
     with open(os.path.join(DATA, "client.js"), "w", encoding="utf-8", newline="\n") as f:
         f.write("// The game client's own item data (tools/export_client.py, from the installed Global client), laid over the community database's\n"
@@ -697,7 +742,8 @@ def main():
                 "// items: other items no data file has, [name, category, in-game text]; mobs: monsters the database doesn't have yet (no HP or\n"
                 "// EXP in the client); art: the client's card pictures, gear and item icons and monster pictures (sheets like data/icons.js's);\n"
                 "// mobLv: every monster the client spawns, [name, level], for the monster list's levels and the drop lists; mobVar: which monsters are an\n"
-                "// enhanced or boss version of another, [kind, base id], read into MOB_VARIANT (\"Boss Bathory\") for their tags; boxes: what's in a\n"
+                "// enhanced or boss version of another, [kind, base id], read into MOB_VARIANT (\"Boss Bathory\") for their tags; mobPic: monster id ->\n"
+                "// the monster whose picture it has (an enhanced version: its base's), for the drop lists; boxes: what's in a\n"
                 "// box, [\"all\" | \"pick\", [[item id, count, refine, hours]]] (js/info.js shows it); upgrades: items that add affixes, item id ->\n"
                 "// the gear it takes (the Affixes tab); recipes: the headgear\n"
                 "// NPCs craft, as data/recipes.js's NPC rows (js/recipes.js adds them); drops: item id -> monsters, seen in game with no known rate;\n"
