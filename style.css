@@ -445,7 +445,7 @@ td .map{cursor:default}
 /* a Job Essence's effect wraps to the width of its list instead of stretching the table */
 #gearTable .essFx{white-space:normal;width:0;min-width:100%;text-align:left}
 /* Storage (storage.js): Store under each gear row's slot name, the stored pieces and sets with a note and Put on */
-#gearTable .rowActs{display:flex;flex:none;gap:4px}#gearTable .rowActs button{padding:3px 8px;font-size:12px;white-space:nowrap}
+#gearTable .rowActs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}#gearTable .rowActs button{padding:2px 8px;font-size:12px;white-space:nowrap}#gearTable .refBox{display:inline-flex;align-items:center;gap:3px;flex:none;color:var(--muted);font-size:13px}
 /* Float: Storage over the page, dragged by its title; a phone shows it along the bottom */
 #buildPanel #storeFold.floating{position:fixed;z-index:31;transition:none;width:min(640px,calc(100vw - 32px));max-height:min(70vh,640px);overflow:auto;margin:0;padding:0 16px 16px;background:var(--surface);border:1px solid var(--line-strong);border-radius:calc(12px*var(--sq));box-shadow:var(--shadow-pop)}
 #buildPanel #storeFold.floating>summary{cursor:move;touch-action:none;user-select:none;position:sticky;top:0;z-index:1;background:var(--surface);padding:13px 0 8px}
@@ -525,7 +525,7 @@ input.switch[type=checkbox]:focus-visible{box-shadow:0 0 0 3px var(--accent-soft
 @media (max-width:520px){:is(#gearTable,#specialTable) :is(thead,tbody) tr{grid-template-columns:88px minmax(0,1fr) 72px}#specialTable :is(thead,tbody) tr{grid-template-columns:88px minmax(0,1fr)}}
 /* the gear table's refine box is in the item box (after the item, before Store / Take off): its Refine column is hidden */
 #gearTable :is(thead,tbody) tr{grid-template-columns:128px minmax(0,440px)}#gearTable tr>:nth-child(3){display:none}
-#gearTable .itemBox>.item{flex:1;min-width:0}#gearTable .itemBox>.ref{flex:none}
+#gearTable .itemBox>.item{flex:1;min-width:0}
 @media (max-width:520px){#gearTable :is(thead,tbody) tr{grid-template-columns:88px minmax(0,1fr)}}
 /* a wide window: cards and affixes in a column of their own, next to the item (narrower ones keep them under it) */
 @media (min-width:1000px){#gearTable :is(thead,tbody) tr{grid-template-columns:120px minmax(240px,440px) minmax(220px,1fr)}
