@@ -326,8 +326,8 @@ const BUILD=(()=>{
     return {fields,acc:A,shield,jobBonus:jb,total:tot,status:S,hardMdef:gearMdef+A.mdef,worn:worn.map(w=>({name:w.it.name,slot:w.slot,refine:w.r,cards:w.cards.map(c=>c.name)})),unmodelled:A.unmodelled}}
 
   // the equipment window names gear by its cards: "+7 Double Healing Shining Clip" is a +7 Shining Clip with two Vitata Cards.
-  // Each card adds its name (affix in data/cards.js) before the item's, or after it (affixPos "suffix": the names starting with
-  // "of ", "Boots of Health"); 2-4 copies of one card show as Double / Triple / Quadruple. Long names are cut off ("Hard Nordfeld
+  // Each card adds its name (affix in data/cards.js, the client's in data/client.js) before the item's, or after it (affixPos
+  // "suffix": the names starting with "of ", "Boots of Health", and a few the client lists, "Hellborn"); 2-4 copies of one card show as Double / Triple / Quadruple. Long names are cut off ("Hard Nordfeld
   // Soldier..."), so the item name may be only its start. Card names typed the usual way work too ("+9 Shining Clip Vitata Card").
   const TIMES={double:2,triple:3,quadruple:4};
   const normName=s=>String(s||"").toLowerCase().replace(/[’‘`]/g,"'").replace(/(\.\.\.|…)\s*$/,"").replace(/\s+/g," ").trim();

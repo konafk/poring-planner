@@ -9,7 +9,7 @@ the client isn't, so what the client says goes in a file of its own that only th
 - text: every piece of gear's and card's in-game description (System\\iteminfo_enUS.lub), without the Type / DEF / Weight ... block,
   the rules and spacers, lines joined with spaces like the database's. The database's copies often stop before the refine lines.
 - fix: where the client's name (unless another item already has it), card slots (System\\itemInfo_data.lub slotCount), required level, DEF, ATK, MATK, weapon level or weight
-  differ from the database's.
+  differ from the database's, and a card's affix / affixPos (the name it gives the gear it's in, affixes()) where it differs from data/cards.js's.
 - lines: bonus lines an item's client text has that its database lines don't (missing(): flat stat lines, mostly), added to it.
 - cards: cards the database doesn't have yet (the Gatchaman event cards), as data/cards.js rows (card_row()).
 - gear: gear the database doesn't have yet, built from the client: slot from its Type / Position ("Helm" is headgear), the numbers
@@ -251,14 +251,15 @@ CARD_SLOT = {"Weapon": "weapon", "Armor": "armor", "Shield": "shield", "Garment"
 
 def affixes(grf):
     """{card id: [the name it gives gear, "prefix" | "suffix"]}, from the client's cardprefixnametable_enus.txt (cardpostfixnametable.txt
-    lists the ones that go after the item's name). Only for cards the database doesn't have: for the rest the tables don't say clearly
-    enough how the game builds the name (Crab Card's "of Cancer" listed as a prefix, Cookie Card's bare "Chance"), so data/cards.js's stay."""
+    lists the ones that go after the item's name: Hellborn, Under-Cast, Kung Fu Panda and most "of ..." names). Every card takes these
+    over data/cards.js's (divine-pride's names are often another server's: A-Ji & Geffen Card's "Happy" is "Azi" on Global). Five
+    "of ..." names aren't in the postfix table (Zombie Card's "of Health", Crab Card's "of Cancer"); they go after the name too."""
     post = {int(l.split("#")[0]) for l in grf.read("data\\cardpostfixnametable.txt").decode("utf-8", "replace").splitlines() if l.split("#")[0].isdigit()}
     out = {}
     for line in grf.read("data\\cardprefixnametable_enus.txt").decode("utf-8", "replace").splitlines():
         c = line.split("#")
         if len(c) > 1 and c[0].isdigit() and c[1]:
-            out[int(c[0])] = [c[1], "suffix" if int(c[0]) in post else "prefix"]
+            out[int(c[0])] = [c[1], "suffix" if int(c[0]) in post or c[1].startswith("of ") else "prefix"]
     return out
 
 
@@ -605,6 +606,9 @@ def main():
             m = p["Stat"].get(4) if isinstance(p, dict) and p.get("Type") == "Mweapon" and isinstance(p.get("Stat"), dict) else 0
             if m and not x.get("matk") and "matk" not in f and in_text(ls, "matk", m):
                 f["matk"] = m
+        a = affix.get(x["id"]) if x["id"] not in eq_ids else None
+        if a and (a[0], a[1]) != (x.get("affix"), x.get("affixPos")):
+            f["affix"], f["affixPos"] = a
         if f:
             fix[x["id"]] = f
         add = missing(t, x)
