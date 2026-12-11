@@ -3023,6 +3023,23 @@ t("gear editor: what refining adds, a set still missing pieces, Winter Snowflake
   assert.deepEqual(gs({ normal: "<b>", special: 3, storeOpen: "yes" }), { normal: "weapon", special: "upper", storeOpen: false });
 });
 
+t("one more stat point: what it changes, against the monster picked, without touching the character", () => {
+  run(`{state.job="Knight";state.chars={};state.calcMobId=1002;const c=C();c.mode="build";const b=buildOf(c);b.base={str:50,agi:30,vit:11,int:1,dex:30,luk:99};
+    b.gear={weapon:{id:EQUIP.find(x=>x.name==="Pike").id}};b.check={hp:9999};SKFX=skillEffects(C());applyBuild();applyConsumables()}`);
+  const mine = run("JSON.stringify(gearStats())"), before = run("JSON.stringify(C())");   // gearStats fills in a few defaults first
+  const d = k => Object.fromEntries(JSON.parse(run(`JSON.stringify(statNextDiff(C(),"${k}"))`)).map(x => [x.key, x]));
+  const str = d("str");
+  assert.ok(str.atk.dv > 0 && str.atk.good, JSON.stringify(str.atk));
+  assert.ok(str.dmg && str.dmg.dv > 0, "damage per hit goes up against Poring");
+  assert.equal(str.flee, undefined);                                    // nothing STR doesn't change
+  const vit = d("vit");
+  assert.ok(vit.hp && vit.hp.dv > 0, "Max HP shows even with an in-game Max HP typed");
+  assert.ok(vit.def && vit.def.dv > 0);                              // soft DEF is VIT / 2, so 11 → 12 adds one
+  assert.equal(run(`statNextDiff(C(),"luk")`), null);                  // at 99
+  assert.equal(run("JSON.stringify(C())"), before);                    // the character is untouched
+  assert.equal(run("JSON.stringify(gearStats())"), mine);
+});
+
 t("other gear sets: up to 3 worked out next to your gear without touching it, swapped in and out; older saves move over", () => {
   run(`state.job="Knight";state.chars={};state.calcMobId=1002;const c=C();c.mode="build";const b=buildOf(c);b.base={str:50,agi:30,vit:10,int:1,dex:30,luk:1};
     const id=n=>EQUIP.find(x=>x.name===n).id;b.gear={weapon:{id:id("Pike")}};b.check={hp:9999};
