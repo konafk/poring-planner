@@ -14,17 +14,19 @@ or garment attaches: the client draws each so its anchor is on the body's). The 
 Bodies and hair keep palette indices (a grey sheet, grey level = index) so the page colours them with any clothes or hair colour, and
 their sheets go in the data file as data: URLs (the page reads their pixels, refused for an image from a file opened from disk);
 headgear and garments are drawn in their own colours, from RGBA PNGs beside. One file a piece, loaded when the preview first shows it:
-data/looks/<kind>/<key>.js, which calls LOOKS_ADD("<kind>/<key>", {...}), and img/looks/<kind>/<key>.png for headgear and garments.
+data/looks/<kind>/<key>.js, which calls LOOKS_ADD("<kind>/<key>", {...}), and for headgear and garments its sheet,
+img/looks/<kind>/<hash of its contents>.png: many pieces share one (a garment's pictures are the same on most jobs, a headgear's on both
+genders), so each is stored once.
 Keys: body <job>-<m|f> (<job>+-<m|f> for the transcendent look, <job>~ / <job>+~ riding the Halter Lead's mount), hair <style>-<m|f>, head <view>-<m|f>, robe <view>-<job>-<m|f>.
 Writes data/looks/index.js too (LOOK_FILES: which keys exist). Standard library only.
 """
-import base64, hashlib, json, os, struct, sys, zlib
+import base64, hashlib, json, os, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import export_sprites  # noqa: E402
 from export_sprites import ROOT, BODIES, SEX, ONE_SEX, spr_read, png_gray, pack  # noqa: E402
 from export_minimaps import DesGrf  # noqa: E402
-from export_costume_sprites import png_rgba, LUA, ACC, ROBE  # noqa: E402
+from export_costume_sprites import png_rgba, robe_spr, LUA, ACC, ROBE  # noqa: E402
 from lua51 import run, call  # noqa: E402
 
 # the client's action types, by the keys js/lookanim.js's LOOK_ACTS names them with ("attack" is the first of the three attack
@@ -81,12 +83,14 @@ def act_read(b):
     return acts
 
 
-def export(grf, path, indexed, out_js, out_png, key):
-    """Write one piece (path: its SPR/ACT without the extension) as data/looks/<key>.js (+ img/looks/<key>.png); its size, or None."""
-    if not grf.has(path + ".spr") or not grf.has(path + ".act"):
+def export(grf, path, indexed, out_js, png_dir, key, spr=None, pngs=None):
+    """Write one piece (path: its SPR/ACT without the extension; spr: its SPR, if not beside it) as data/looks/<key>.js (+ its sheet in
+    png_dir, named by its contents, and added to the set pngs); its size, or None (the size counts a sheet only the first time)."""
+    spr = spr or path + ".spr"
+    if not grf.has(spr) or not grf.has(path + ".act"):
         return None
     try:
-        imgs, npal = spr_read(grf.read(path + ".spr")); acts = act_read(grf.read(path + ".act"))
+        imgs, npal = spr_read(grf.read(spr)); acts = act_read(grf.read(path + ".act"))
     except Exception:
         return None
     # the images the kept actions use, renumbered onto the sheet; bodies and hair keep only their palette images, as indices
@@ -114,9 +118,18 @@ def export(grf, path, indexed, out_js, out_png, key):
     if indexed:
         piece["sheet"] = "data:image/png;base64," + base64.b64encode(data).decode()
     else:
-        os.makedirs(os.path.dirname(out_png), exist_ok=True)
-        open(out_png, "wb").write(data)
-        piece["sheet"] = os.path.relpath(out_png, ROOT).replace(os.sep, "/") + "?v=" + f"{zlib.crc32(data) & 0xFFFFFFFF:08x}"
+        # the same pictures go on many pieces (a garment's on most jobs, a headgear's on both genders): one file for each, named by its
+        # contents, so a new picture is a new name and an old one isn't read from a cache
+        out_png = os.path.join(png_dir, hashlib.sha1(data).hexdigest()[:16] + ".png")
+        new = pngs is not None and out_png not in pngs
+        if pngs is not None:
+            pngs.add(out_png)
+        if not os.path.exists(out_png):
+            os.makedirs(png_dir, exist_ok=True)
+            open(out_png, "wb").write(data)
+        piece["sheet"] = os.path.relpath(out_png, ROOT).replace(os.sep, "/")
+        if not new:
+            data = b""
     os.makedirs(os.path.dirname(out_js), exist_ok=True)
     js = "LOOKS_ADD(" + json.dumps(key) + "," + json.dumps(piece, separators=(",", ":")) + ");\n"
     open(out_js, "w", encoding="utf-8", newline="\n").write(js)
@@ -130,7 +143,8 @@ def main():
     grf = DesGrf(os.path.join(client, "data.grf"))
     export_sprites.SHEET_W = 512
     js = lambda kind, key: os.path.join(ROOT, "data", "looks", kind, key + ".js")
-    png = lambda kind, key: os.path.join(ROOT, "img", "looks", kind, key + ".png")
+    png = lambda kind: os.path.join(ROOT, "img", "looks", kind)
+    pngs = {"head": set(), "robe": set()}  # the sheets each kind's pieces use
     index_path = os.path.join(ROOT, "data", "looks", "index.js")
     files = {"body": [], "hair": [], "head": [], "robe": []}
     if only and os.path.exists(index_path):          # keep the other kinds' lists
@@ -138,8 +152,8 @@ def main():
         files.update(json.JSONDecoder().raw_decode(s, s.index("{", s.index("const LOOK_FILES=")))[0])
     sizes = {}
 
-    def put(kind, key, path, indexed):
-        n = export(grf, path, indexed, js(kind, key), png(kind, key), kind + "/" + key)
+    def put(kind, key, path, indexed, spr=None):
+        n = export(grf, path, indexed, js(kind, key), png(kind), kind + "/" + key, spr, pngs.get(kind))
         if n:
             files[kind].append(key); sizes[kind] = sizes.get(kind, 0) + n
 
@@ -173,7 +187,14 @@ def main():
                 for key, job, body, _ in BODIES:
                     for sx, ko in SEX.items():
                         if ONE_SEX.get(job, sx) == sx:
-                            put("robe", f"{view}-{key}-{sx}", f"{ROBE}{name}\\{ko}\\{body}_{ko}", False)
+                            path = f"{ROBE}{name}\\{ko}\\{body}_{ko}"
+                            put("robe", f"{view}-{key}-{sx}", path, False, robe_spr(grf, name, path))
+    # the sheets no piece uses any more (and the ones from before they were named by their contents)
+    for kind, used in pngs.items():
+        if only in (None, kind) and os.path.isdir(png(kind)):
+            for f in os.listdir(png(kind)):
+                if os.path.join(png(kind), f) not in used:
+                    os.remove(os.path.join(png(kind), f))
     with open(index_path, "w", encoding="utf-8", newline="\n") as f:
         f.write("// The Stylist's animated looks (tools/export_look_frames.py, from the game client): the pieces exported, by kind (body: <job>-<m|f>,\n"
                 "// \"<job>+\" the transcendent look, \"<job>~\" / \"<job>+~\" riding the Halter Lead's mount; hair: <style>-<m|f>; head: <headgear view>-<m|f>; robe: <garment view>-<job>-<m|f>). Each is\n"

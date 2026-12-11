@@ -9,7 +9,7 @@ data/client.js's gear (those named "[Costume] ..." are costumes too) (normal gea
 System\\itemInfo_data.lub. A headgear's view is an accessory: data.grf's accessoryid.lub and accname.lub (compiled Lua, read with
 tools/lua51.py) name its sprite, data\\sprite\\악세사리\\<남|여>\\<남|여><name>.spr/.act, one per gender. A garment's view is a robe:
 spriterobeid.lub and spriterobename.lub name its folder, data\\sprite\\로브\\<name>\\<남|여>\\<body>_<남|여>.spr/.act, one per job (and
-transcendent look) and gender; spriterobename_f.lub's IsTopLayer says which robes the client draws over the headgear too when it draws
+transcendent look) and gender (the newer ones have only the .act there, and one <name>\\<name>.spr they all share); spriterobename_f.lub's IsTopLayer says which robes the client draws over the headgear too when it draws
 them in front (from the back; facing you, its spreditinfo layer tables put every garment behind the body).
 Each is drawn as the game draws it standing and facing you (action 0, frame 0), in its own colours, like tools/export_sprites.py's
 bodies: a headgear placed from the body's head anchor (as hair is), a garment from the feet, moved by the body's anchor less its own.
@@ -17,7 +17,7 @@ Many entries are DES-encoded; export_minimaps' DesGrf reads them.
 
 Writes data/costumelooks.js (COSTUME_LOOKS: items {item id: ["h" | "r", view]}, gear {item id: [slots]} for the normal gear among them,
 the headgear sheet with each view's [x, y, w, h on the
-sheet, left, top from the head anchor] per gender, and per body (job, "<job>+" for the transcendent look, "<job>~" riding the Halter
+sheet, left, top from the head anchor] per gender (all 0 for one that draws nothing facing you: a ponytail behind the head), and per body (job, "<job>+" for the transcendent look, "<job>~" riding the Halter
 Lead's mount, "<job>+~" both: export_sprites.BODIES) a garment sheet with each
 robe's [x, y, w, h, left, top from the feet] per gender, plus the robes on the client's top layer), img/costume-head.png and
 img/costume-robe-<job>.png (RGBA, packed in rows). Standard library only.
@@ -34,6 +34,12 @@ from lua51 import run, call  # noqa: E402
 LUA = "data\\luafiles514\\lua files\\datainfo\\"
 ACC = "data\\sprite\\악세사리\\"
 ROBE = "data\\sprite\\로브\\"
+
+
+def robe_spr(grf, name, path):
+    """The SPR for a garment's ACT at path (no extension): its own beside it, or for the newer garments (Wings of Raguel, the collab
+    bags) the one SPR all the garment's ACTs share, data\\sprite\\로브\\<name>\\<name>.spr."""
+    return path + ".spr" if grf.has(path + ".spr") else f"{ROBE}{name}\\{name}.spr"
 
 
 def png_rgba(w, h, px):
@@ -82,15 +88,17 @@ def main():
     s = open(os.path.join(ROOT, "data", "sprites.js"), encoding="utf-8").read()
     sprites = json.JSONDecoder().raw_decode(s, s.index("{", s.index("const JOB_SPRITES=")))[0]
 
-    def drawn(path):
-        """The sprite at path (no extension) standing, cropped, and its anchor; None if the client has no such sprite."""
-        if not grf.has(path + ".spr") or not grf.has(path + ".act"):
+    def drawn(path, spr=None):
+        """The sprite at path (no extension; spr: its SPR, if not beside it) standing, cropped, and its anchor; None if the client has
+        no such sprite, "blank" if it has one that draws nothing standing and facing you."""
+        spr = spr or path + ".spr"
+        if not grf.has(spr) or not grf.has(path + ".act"):
             return None
         try:
-            img, anchor = draw(grf.read(path + ".spr"), grf.read(path + ".act"))
+            img, anchor = draw(grf.read(spr), grf.read(path + ".act"))
         except Exception:
             return None
-        return (crop(img), anchor) if img and img[0] and img[1] else None
+        return (crop(img), anchor) if img and img[0] and img[1] else "blank"
 
     items, heads, robes, missing = {}, {}, {}, []
     for i, slots in sorted({**costumes, **gear}.items()):
@@ -113,13 +121,17 @@ def main():
             r = drawn(f"{ACC}{ko}\\{ko}{name}")
             if not r:
                 missing.append(f"{ko}{name}"); continue
+            # behind the head (Low Ponytails), an effect starting blank (Ifrit's Breath) or seen only sitting (Pool, Sunbeds): nothing
+            # here, an empty cell, but the Stylist offers it and its turning preview (tools/export_look_frames.py) draws it
+            if r == "blank":
+                head_at.setdefault(view, {})[sx] = None; continue
             (w, h, px, L, T), a = r
             a = a or (0, 0)
             images.append((w, h, px)); head_at.setdefault(view, {})[sx] = (len(images) - 1, L - a[0], T - a[1])
     export_sprites.SHEET_W = 1024
     at, v, size = write_sheet(images, os.path.join(ROOT, "img", "costume-head.png"))
-    head = {"file": "img/costume-head.png", "v": v, "at": {str(view): {sx: [*at[k], images[k][0], images[k][1], l, t] for sx, (k, l, t) in g2.items()}
-                                                         for view, g2 in head_at.items()}}
+    cell = lambda e: [0, 0, 0, 0, 0, 0] if e is None else [*at[e[0]], images[e[0]][0], images[e[0]][1], e[1], e[2]]
+    head = {"file": "img/costume-head.png", "v": v, "at": {str(view): {sx: cell(e) for sx, e in g2.items()} for view, g2 in head_at.items()}}
     print(f"headgear: {len(head_at)} views, {len(images)} sprites, sheet {export_sprites.SHEET_W} wide, {size // 1024} KB")
 
     # garments: per body (each job, and each 2nd job's transcendent look) and gender
@@ -132,9 +144,10 @@ def main():
             for sx, ko in SEX.items():
                 if ONE_SEX.get(job, sx) != sx:
                     continue
-                r = drawn(f"{ROBE}{name}\\{ko}\\{body}_{ko}")
+                path = f"{ROBE}{name}\\{ko}\\{body}_{ko}"
+                r = drawn(path, robe_spr(grf, name, path))
                 bj = sprites[kind].get(job, {}).get(sx)
-                if not r or not bj:
+                if not isinstance(r, tuple) or not bj:
                     continue
                 (w, h, px, L, T), a = r
                 dx, dy = (bj[6] - a[0], bj[7] - a[1]) if a else (0, 0)

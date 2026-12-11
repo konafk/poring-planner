@@ -3392,6 +3392,17 @@ t("Stylist costumes: worn by slot, drawn on the look from the client's sheets", 
   // the lists: costumes with a look in the client, by name; one with no look for this body is greyed out, not hidden
   assert.ok(app("STY_COS.cos.upper.length") > 300 && app("STY_COS.cos.garment.length") > 40);
   assert.equal(app(`STY_COS.cos.upper.every((id,i,a)=>!i||styCosName(a[i-1]).localeCompare(styCosName(id))<=0)`), true);
+  // the newer garments (Wings of Raguel, view 56), one SPR every job's ACT shares: drawn on every body, still and turning
+  assert.equal(app(`JSON.stringify(COSTUME_LOOKS.items[20578])`), JSON.stringify(["r", 56]));
+  assert.equal(app(`Object.values(COSTUME_LOOKS.robe.bodies).every(b=>b.at[56])`), true);
+  assert.equal(app(`["56-Knight-m","56-Knight+-f","56-Novice~-m"].every(k=>LOOK_FILES.robe.includes(k))`), true);
+  // a headgear that draws nothing facing you (the Low Ponytail, behind the head): offered, adds nothing to the still look, and its
+  // turning preview has it
+  assert.equal(app(`JSON.stringify(COSTUME_LOOKS.head.at[1617])`), JSON.stringify({ m: [0, 0, 0, 0, 0, 0], f: [0, 0, 0, 0, 0, 0] }));
+  const pony = app(`stySlotsOf("cos",31345)[0]`);
+  assert.equal(app(`STY_COS.cos.${pony}.includes("31345")&&styCosOk(31345,{sex:"m",key:"Knight"})`), true);
+  assert.doesNotMatch(app(`lookCanvas("Knight",{sex:"m",hair:1,color:0,dye:0,cos:{${pony}:31345}})`), /data-acc/);
+  assert.equal(app(`LOOK_FILES.head.includes("1617-m")`), true);
 });
 
 t("Stylist animation: every frame of a look, drawn by anchors", () => {
@@ -3406,6 +3417,15 @@ t("Stylist animation: every frame of a look, drawn by anchors", () => {
   assert.ok(["stand", "walk", "sit", "attack"].every(k => p.act[k]) && Object.keys(p.act).every(k => keys.includes(k)));
   assert.ok(Object.values(p.act).every(dirs => dirs.length === 8 && dirs.every(d => d.f.length > 0 && d.d > 0)));
   assert.ok(p.act.walk[0].f.length > 1 && p.act.walk[0].f.every(([ls, a]) => ls.length && a.length === 2 && ls.every(l => l.length === 6 && p.img[l[0]])));
+  // headgear and garments: each picture sheet stored once, named by its contents, and shared by the pieces with the same pictures (a
+  // garment's on most jobs, a headgear's on both genders); every sheet a piece names is there, and none is left over
+  const sheetOf = (k, x) => { const s = readFileSync(new URL(`data/looks/${k}/${x}.js`, root), "utf8"); return JSON.parse(s.slice(s.indexOf(",") + 1, s.lastIndexOf(")"))).sheet };
+  for (const k of ["head", "robe"]) {
+    const used = new Set(JSON.parse(run(`JSON.stringify(LOOK_FILES.${k})`)).map(x => sheetOf(k, x)));
+    assert.ok([...used].every(f => new RegExp(`^img/looks/${k}/[0-9a-f]{16}\\.png$`).test(f)), k);
+    assert.deepEqual(readdirSync(new URL(`img/looks/${k}/`, root)).map(f => `img/looks/${k}/${f}`).sort(), [...used].sort(), k);
+  }
+  assert.equal(sheetOf("robe", "56-Knight-m"), sheetOf("robe", "56-Wizard-f"));   // Wings of Raguel: one SPR for every job
   // drawn on a canvas stand-in: the body, then the hair attached by anchors; walking moves through the frames with the time
   const drawn = run(`(()=>{LOOKS["body/Knight-m"]={...${JSON.stringify(p)},im:{naturalWidth:1,naturalHeight:1}};
     LOOKS["hair/1-m"]={img:[[0,0,10,10]],act:Object.fromEntries(LOOK_ACTS.map(([a])=>[a,Array.from({length:8},()=>({d:4,f:[[[[0,0,0,0,1,1]],[0,-70]]]}))])),im:{}};

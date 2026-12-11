@@ -596,7 +596,8 @@ function lookCanvas(job,L,trans){const S=typeof JOB_SPRITES!=="undefined"&&JOB_S
   // what it wears (wornOf): headgear on the head anchor, the garment from the feet on this body's garment sheet, behind the body: the
   // look stands facing you, which the client always draws with the garment behind (its spreditinfo layer tables)
   const CL=typeof COSTUME_LOOKS!=="undefined"&&COSTUME_LOOKS,w=wornOf(L),rk=lb.key;
-  const acc=w.head.map(v=>(CL.head.at[v]||{})[sex]).filter(Boolean),rs=w.robe&&CL.robe.bodies[rk],ra=rs&&(rs.at[w.robe]||{})[sex];
+  // a headgear that draws nothing facing you (a ponytail behind the head: all 0) adds nothing; turning in the preview shows it
+  const acc=w.head.map(v=>(CL.head.at[v]||{})[sex]).filter(a=>a&&a[2]),rs=w.robe&&CL.robe.bodies[rk],ra=rs&&(rs.at[w.robe]||{})[sex];
   // body and head go into one canvas at the sprites' own size, which the page then scales: as separate boxes each rounded to the
   // screen's pixels on its own, so at some zooms the head sat a pixel off the body
   const parts=[[...b.slice(0,4),b[4],b[5]],...h?[[...h.slice(0,4),b[6]+h[4],b[7]+h[5]]]:[],...acc.map(a=>[...a.slice(0,4),b[6]+a[4],b[7]+a[5]]),...ra?[ra]:[]];
