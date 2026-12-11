@@ -430,13 +430,24 @@ function refFxLine(it,refine){const fx=refFx(it,refine);if(!fx.length)return "";
   return `<div class="note fxLine" data-reffx>${fx.map(x=>refFxSpan(x,refine)).join(" · ")}</div>`}
 // the item sets a gear row set completes, as the build counts them (build.js): a piece is a worn item or a card in one, a multi-slot
 // headgear counts once, a shield beside a two-handed weapon doesn't count; sum = the item pieces' refines ("combined refine +21")
-function setsDone(gear){gear=gear||{};const two=twoHandOn(gear),worn=[];
+function setsWorn(gear){gear=gear||{};const two=twoHandOn(gear),worn=[];
   BUILD.SLOTS.forEach(s=>{const g=gear[s.k],it=g&&BUILD.item(g.id);if(!it||(s.k==="shield"&&two))return;
     if(s.k.startsWith("head")&&worn.some(w=>w.it===it&&w.slot.startsWith("head")))return;
     worn.push({it,r:num(g.refine),slot:s.k,cards:(g.cards||[]).map(id=>BUILD.item(id)).filter(Boolean)})});
   const at=p=>worn.find(w=>w.it.slug===p||w.cards.some(c=>c.slug===p));
-  return (typeof SETS!=="undefined"?SETS:[]).map(st=>{const ps=st.pieces.map(at);if(ps.some(p=>!p))return null;
-    return {st,sum:ps.reduce((a,w,i)=>a+(w.it.slug===st.pieces[i]?w.r:0),0)}}).filter(Boolean)}
+  // every set with a piece worn: have = how many of its pieces are, missing = the pieces' names that aren't
+  return (typeof SETS!=="undefined"?SETS:[]).map(st=>{const ps=st.pieces.map(at);if(!ps.some(Boolean))return null;
+    return {st,done:ps.every(Boolean),have:ps.filter(Boolean).length,missing:setPieceNames(st).filter((n,i)=>!ps[i]),
+      sum:ps.reduce((a,w,i)=>a+(w&&w.it.slug===st.pieces[i]?w.r:0),0)}}).filter(Boolean)}
+const setsDone=gear=>setsWorn(gear).filter(d=>d.done);
+// under a gear row: each item set its item or one of its cards belongs to. A complete one gives its bonuses (a combined refine
+// marked); one still missing pieces is faded with how many it has, and hovering names what's missing
+function rowSetLine(gear,k){const g=(gear||{})[k],it=g&&BUILD.item(g.id);if(!it)return "";
+  const mine=new Set([it.slug,...(g.cards||[]).map(id=>(BUILD.item(id)||{}).slug).filter(Boolean)]);
+  const ds=setsWorn(gear).filter(d=>d.st.pieces.some(p=>mine.has(p)));if(!ds.length)return "";
+  return `<div class="note fxLine rowSets" data-setfx>${ds.map(d=>{const fx=d.done?setFxHtml(d):(d.st.g||[]).map(x=>typeof fxGroup==="function"?esc(fxGroup(x)):"").filter(Boolean).join(" · ");
+    return d.done?`<span class="setOn"><b title="${esc(setPieceNames(d.st).join("\n"))}">${esc(d.st.name)}</b>${fx?`: ${fx}`:""}</span>`
+      :`<span class="ref-off" title="${esc(`Missing: ${d.missing.join(", ")}`)}"><b>${esc(d.st.name)}</b> ${d.have}/${d.st.pieces.length}${fx?`: ${fx}`:""}</span>`}).join("<br>")}</div>`}
 // a done set's bonuses: a "combined refine +21" one marked like a refine bonus, against the pieces' summed refine
 function setFxHtml(d){const gs=(d.st.g||[]).map(g=>[g,typeof fxGroup==="function"?fxGroup(g):""]).filter(([,t])=>t);
   const next=Math.min(...gs.map(([g])=>g.rs).filter(x=>x!=null&&x>d.sum));
@@ -551,7 +562,7 @@ function renderGearTable(){const c=C(),b=gearSet(c),mem=memOf(c);GEAR_LISTS={};l
     const both=s.k==="shield"&&twoHandOn(b.gear),w2=both&&BUILD.item(b.gear.weapon.id),off=both&&!it;
     // Store keeps the piece in Storage (storage.js) with its refine, cards and affixes; Take off empties the row (gearOff). Both sit under the slot's name
     const store=g.id?`<span class="rowActs">${it&&s.k!=="ammo"?`<button type="button" class="small" data-store="${s.k}" title="Keep it in Storage with its refine, cards and affixes, for any character">Store</button>`:""}<button type="button" class="small" data-off="${s.k}" title="Take it off: it keeps its refine, cards and affixes for when you put it on again">Take off</button></span>`:"";
-    return `<tr data-slot="${s.k}"${both?' class="bothHands"':""}><td>${s.k==="shield"&&state.job==="Assassin"?"Shield / left hand":s.label}${both?`<div class="note">${it?"not counted: ":""}${esc(w2.name)} takes both hands</div>`:""}${store}</td><td><div class="itemBox">${iconHtml("gear",it&&it.id)}${refinable?`<span class="refBox" title="Refine (+0 to +20)"><span aria-hidden="true">+</span><input class="ref" type="number" min="0" max="20" value="${num(g.refine)}" aria-label="Refine"></span>`:""}<input class="item" list="gl_${s.k}" placeholder="${off?"two-handed weapon":items.length?"none":"no items for this job"}" title="${off?esc(`${w2.name} is two-handed: take it off to use a shield${state.job==="Assassin"?" or a left-hand weapon":""}`):"The item, or its name from the equipment window (+7 Healing Shining Clip) or with its cards (+7 Shining Clip Vitata): sets the refine and cards too"}" value="${esc(it?labelOf(it,items):"")}"${off?" disabled":""}></div>${refFxLine(it,g.refine)}</td>
+    return `<tr data-slot="${s.k}"${both?' class="bothHands"':""}><td>${s.k==="shield"&&state.job==="Assassin"?"Shield / left hand":s.label}${both?`<div class="note">${it?"not counted: ":""}${esc(w2.name)} takes both hands</div>`:""}${store}</td><td><div class="itemBox">${iconHtml("gear",it&&it.id)}${refinable?`<span class="refBox" title="Refine (+0 to +20)"><span aria-hidden="true">+</span><input class="ref" type="number" min="0" max="20" value="${num(g.refine)}" aria-label="Refine"></span>`:""}<input class="item" list="gl_${s.k}" placeholder="${off?"two-handed weapon":items.length?"none":"no items for this job"}" title="${off?esc(`${w2.name} is two-handed: take it off to use a shield${state.job==="Assassin"?" or a left-hand weapon":""}`):"The item, or its name from the equipment window (+7 Healing Shining Clip) or with its cards (+7 Shining Clip Vitata): sets the refine and cards too"}" value="${esc(it?labelOf(it,items):"")}"${off?" disabled":""}></div>${refFxLine(it,g.refine)}${rowSetLine(b.gear,s.k)}</td>
       <td></td><td><div class="cards">${cardBoxes}</div></td>
       <td>${it?optBoxes(s.k,g,it):""}</td></tr>`}).join("");
   $("gearTable").tBodies[0].innerHTML=rows;$("gearLists").innerHTML=lists;renderGearSets(b);renderStones();
@@ -915,7 +926,9 @@ $("gearTable").addEventListener("input",e=>{if(e.target.dataset.optv!=null){cons
   if(!e.target.classList.contains("ref"))return;const k=e.target.closest("tr").dataset.slot;const g=gearSet().gear[k];if(!g)return;
   g.refine=Math.max(0,Math.min(20,num(e.target.value)));save();renderAll();
   // the row's refine bonuses follow the refine typed, without redrawing the table (the box keeps focus)
-  const fl=e.target.closest("tr").querySelector("[data-reffx]"),it=BUILD.item(g.id);if(fl)fl.outerHTML=refFxLine(it,g.refine);renderGearSets(gearSet(C()))});
+  const fl=e.target.closest("tr").querySelector("[data-reffx]"),it=BUILD.item(g.id);if(fl)fl.outerHTML=refFxLine(it,g.refine);const gs=gearSet(C());renderGearSets(gs);
+  // a combined refine changes every row's set line
+  document.querySelectorAll("#gearTable tr[data-slot]").forEach(tr=>{const o=tr.querySelector("[data-setfx]");if(o)o.outerHTML=rowSetLine(gs.gear,tr.dataset.slot)})});
 // ---- other gear sets: + Add set adds one and Remove set takes it away; the gear table edits set i after "Set i" is picked. Your gear
 // stays what the page works with, and Compare gear (Character tab, ref.js) works them all out side by side. "Swap" makes a set your gear (and yours
 // that set), so you can switch back ----

@@ -3115,6 +3115,12 @@ t("stored sets: each piece's refine bonuses, and the item sets they complete wit
   run(`renderGearSets({gear:${gear(7)}})`);
   assert.equal(run(`gsEl.hidden`), false);
   assert.match(run(`gsEl.innerHTML`), /<b title="Expedition Manteau\n[^"]*">Expedition Set \(Physical\)<\/b>: ATK \+20 · <span class="ref-on"/);
+  // under a gear row: its sets, complete with bonuses, or faded with the pieces it has and the missing ones on hover
+  assert.match(run(`rowSetLine(${gear(7)},"shoes")`), /<span class="setOn"><b title="[^"]*">Expedition Set \(Physical\)<\/b>: ATK \+20 · <span class="ref-on"/);
+  const part = run(`rowSetLine({garment:{id:20868,refine:7},shoes:{id:22151,refine:7}},"shoes")`);
+  assert.match(part, /<span class="ref-off" title="Missing: Expedition's Armor, Expedition Ring"><b>Expedition Set \(Physical\)<\/b> 2\/4: ATK \+20/);
+  assert.equal(run(`rowSetLine({shoes:{id:470466,refine:7}},"shoes")`), "");
+  assert.equal(run(`rowSetLine({},"shoes")`), "");
   run(`renderGearSets({gear:{}})`);
   assert.equal(run(`gsEl.hidden`), true);
   run(`document.getElementById=gsGet`);
