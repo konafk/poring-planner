@@ -523,6 +523,10 @@ input.switch[type=checkbox]:focus-visible{box-shadow:0 0 0 3px var(--accent-soft
 /* the refine box sits 8px after the item box (the item cell's padding only), not 24px off in a column of its own */
 #gearTable tr>:nth-child(3){margin-left:-8px;padding-left:0;padding-right:0}
 @media (max-width:520px){:is(#gearTable,#specialTable) :is(thead,tbody) tr{grid-template-columns:88px minmax(0,1fr) 72px}#specialTable :is(thead,tbody) tr{grid-template-columns:88px minmax(0,1fr)}}
+/* the gear table's refine box is in the item box (after the item, before Store / Take off): its Refine column is hidden */
+#gearTable :is(thead,tbody) tr{grid-template-columns:128px minmax(0,440px)}#gearTable tr>:nth-child(3){display:none}
+#gearTable .itemBox>.item{flex:1;min-width:0}#gearTable .itemBox>.ref{flex:none}
+@media (max-width:520px){#gearTable :is(thead,tbody) tr{grid-template-columns:88px minmax(0,1fr)}}
 #buildPanel.altedit :is(#gearTable,#specialTable){background:var(--accent-soft)}
 /* card tick boxes: one card per line, its numbers only while ticked */
 .cdList{display:flex;flex-direction:column;gap:6px;margin:4px 0;padding:12px 14px;border:1px solid var(--line);border-radius:calc(10px*var(--sq));background:var(--surface)}
