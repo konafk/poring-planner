@@ -3199,12 +3199,15 @@ t("Equipment and Cards tabs: each item's cell in the icon and card picture sheet
 });
 
 t("Skill tree: each skill's icon cell, by slug", () => {
-  const S = JSON.parse(run("JSON.stringify(ICON_SHEETS.skill)")), slugs = JSON.parse(run("JSON.stringify([...new Set(Object.values(SKILLS).flat().flatMap(t=>t.skills.map(s=>s.slug)))])"));
+  // the database's sheet (roz.prontera.info's copies of the client's icons) under the client's, which has only what it lacks
+  const S = JSON.parse(run("JSON.stringify(ICON_SHEETS.skillDb)")), slugs = JSON.parse(run("JSON.stringify([...new Set(Object.values(SKILLS).flat().flatMap(t=>t.skills.map(s=>s.slug)))])"));
   assert.equal(new Set(S.ids).size, S.ids.length, "skill ids repeat");
-  // every skill has one but Skilled Special Singer, which roz.prontera.info has no picture for
-  assert.deepEqual(slugs.filter(s => !S.ids.includes(s)), ["skilled-special-singer"]);
+  // every skill has one: Skilled Special Singer, which roz.prontera.info has no picture for, from the client
+  assert.deepEqual(slugs.filter(s => !JSON.parse(run(`hasIcon("skill",${JSON.stringify(s)})`))), []);
+  assert.deepEqual(JSON.parse(run("JSON.stringify(ICON_SHEETS.skill.ids)")), ["skilled-special-singer"]);
+  assert.ok(run(`iconHtml("skill","skilled-special-singer")`).includes(`class="ico ico-skill" aria-hidden="true" style="background-position:-0px -0px"`));
   const i = S.ids.indexOf("bash");
-  assert.ok(run(`iconHtml("skill","bash")`).includes(`class="ico ico-skill" aria-hidden="true" style="background-position:-${i % S.cols * S.w}px -${Math.floor(i / S.cols) * S.h}px"`));
+  assert.ok(run(`iconHtml("skill","bash")`).includes(`class="ico ico-skillDb" aria-hidden="true" style="background-position:-${i % S.cols * S.w}px -${Math.floor(i / S.cols) * S.h}px"`));
 });
 
 t("Skill tree: quest skills cost no points and are tagged", () => {

@@ -45,10 +45,11 @@ the client isn't, so what the client says goes in a file of its own that only th
   data\\num2cardillustnametable.txt gives each card id its picture's name, data\\texture\\유저인터페이스\\cardbmp\\<name>.bmp,
   300 x 400, shrunk), and gear and item icons (System\\itemInfo_data.lub gives each item its identifiedResourceName,
   data\\texture\\유저인터페이스\\item\\<name>.bmp, 24 x 24, magenta see-through), and monster pictures (each spawned monster's
-  standing sprite, data\\sprite\\몬스터\\<sprite>.spr / .act, or data\\sprite\\npc\\ for a few, with the sprite name from navi_mob.lub,
-  drawn as tools/export_sprites.py draws a body and fitted to MOB_W x MOB_H: the planner's monsters and every other one the client
-  spawns, for the drop lists, but the enhanced versions, which take their base's on the page). Anything the client has no picture
-  for keeps the database's.
+  standing sprite, data\\sprite\\몬스터\\<sprite>.spr / .act, or data\\sprite\\npc\\ for a few, with the sprite name from the client's
+  npcidentity.lub / jobname.lub, else navi_mob.lub, drawn as tools/export_sprites.py draws a body and fitted to MOB_W x MOB_H: the
+  planner's monsters and every other one in a drop list or spawned; one whose sprite another has takes that one's picture, mobPic),
+  and skill icons the database's sheet lacks (skill_icon_names(): Skilled Special Singer, data\\texture\\유저인터페이스\\item\\
+  skid_cg_specialsinger.bmp). Anything the client has no picture for keeps the database's.
 
     python tools/export_client.py --client tools/cache/patchclient --keep-art   # the weekly Refresh data workflow
 
@@ -61,7 +62,7 @@ import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from export_spawns import DATA, lua_data  # noqa: E402
 from export_icons import (ROOT, CARD_W, CARD_H, CARD_COLS, GEAR_W, GEAR_H, GEAR_COLS, ITEM_COLS, MOB_W, MOB_H, MOB_COLS,  # noqa: E402
-                          ids, keys, pairs, shrink, sheet, fit)
+                          SKILL_W, SKILL_H, SKILL_COLS, ids, keys, pairs, shrink, sheet, fit)
 from export_itemtext import clean  # noqa: E402
 from lua_tables import load as load_lua  # noqa: E402
 from check_client import EQUIP_PROPS, MOB_BOSSES, in_text, zero_name  # noqa: E402
@@ -171,6 +172,7 @@ ELEMENTS = ["Neutral", "Water", "Earth", "Fire", "Wind", "Poison", "Holy", "Shad
 RACES = ["Formless", "Undead", "Brute", "Plant", "Insect", "Fish", "Demon", "Demi-Human", "Angel", "Dragon"]
 MOB_SPR = "data\\sprite\\몬스터\\"
 NPC_SPR = "data\\sprite\\npc\\"
+UI_ITEM = "data\\texture\\유저인터페이스\\item\\"
 HD = 2  # card and monster pictures are stored at twice the size the page shows them; the sheet's hd says so (js/build-ui.js iconHtml)
 
 
@@ -548,6 +550,29 @@ def art_sheet(kind, want, drawn, W, H, cols, hd, before=None):
     return {"file": file, "v": v, "w": W, "h": H, "cols": cols, "ids": got, **({"hd": hd} if hd > 1 else {})}
 
 
+def skill_trees():
+    """data/skills.js's SKILLS: job -> its skill trees."""
+    src = open(os.path.join(DATA, "skills.js"), encoding="utf-8").read()
+    return json.JSONDecoder().raw_decode(src, src.index("{", src.index("const SKILLS=")))[0]
+
+
+def skill_icon_names(grf, skills):
+    """{slug: the client's icon name (data\\texture\\유저인터페이스\\item\\<name>.bmp)} for {slug: skill name}: the skill found by its English
+    name in skillinfolist_enus.lub, the icon named after its SKID ("sm_bash"), or with "skid_" before it for some ("skid_cg_specialsinger")."""
+    at = "data\\luafiles514\\lua files\\skillinfoz\\"
+    ids = lua_data(grf.read(at + "skillid.lub"), "utf-8", lenient=True)
+    info = lua_data(grf.read(at + "skillinfolist_enus.lub"), "utf-8", lenient=True, env=ids)["SkillInfoList_string"]
+    skid = {i: k.lower() for k, i in ids["SKID"].items()}
+    by_name = {}
+    for i, v in info.items():
+        if isinstance(i, int) and isinstance(v, dict) and v.get("SkillName") and i in skid:
+            by_name.setdefault(v["SkillName"].replace("’", "'").lower(), []).append(skid[i])
+    out = {}
+    for slug, name in skills.items():
+        out[slug] = next((n for k in by_name.get(name.lower(), []) for n in (k, "skid_" + k) if grf.has(f"{UI_ITEM}{n}.bmp")), None)
+    return out
+
+
 def mob_sprites(grf):
     """{monster id: sprite name}, from the client's npcidentity.lub (JT_ name -> id) and jobname.lub (JT_ name -> sprite): every
     monster it knows, spawned or not. An enhanced version's is its base's (2717 Furious Penomena is penomena). {} without them."""
@@ -663,6 +688,14 @@ def main():
         drawn = {i: shrink(p, W * k, H * k) if card else p for i, p in pics.items() if card or p[0] <= 32 and p[1] <= 32}
         art[kind] = art_sheet(kind, want, drawn, W, H, cols, k, before.get(kind))
         wanted[kind] = len(want)
+    # skill icons the database's sheet doesn't have (Skilled Special Singer): the rest are the client's already, as roz.prontera.info serves them
+    icons = open(os.path.join(DATA, "icons.js"), encoding="utf-8").read()
+    have = set(json.JSONDecoder().raw_decode(icons, icons.index("{", icons.index("const ICON_SHEETS=")))[0]["skill"]["ids"])
+    skills = {s["slug"]: s["name"] for trees in skill_trees().values() for t in trees for s in t["skills"] if s["slug"] not in have}
+    if skills:
+        pics = pictures(grf, skill_icon_names(grf, skills), "item")
+        art["skill"] = art_sheet("skill", list(skills), pics, SKILL_W, SKILL_H, SKILL_COLS, 1, before.get("skill"))
+        wanted["skill"] = len(skills)
     # a new item with no icon in the client isn't out on Global yet (Fei-Chai Egg, Tai-zi Egg): left out
     boxes = box_contents(grf)
     in_box = {r[0] for b, (_, l) in boxes.items() if b in art["item"]["ids"] for r in l}

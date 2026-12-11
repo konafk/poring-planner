@@ -919,7 +919,8 @@ details.more>.form{display:grid}
 .ico{display:inline-block;flex:none;background-repeat:no-repeat;vertical-align:middle}
 .ico-gear{width:24px;height:24px;background-image:var(--ico-gear)}
 .ico-item{width:24px;height:24px;background-image:var(--ico-item)}
-.ico-skill{width:24px;height:24px;background-image:var(--ico-skill)}
+.ico-skill,.ico-skillDb{width:24px;height:24px;background-image:var(--ico-skill)}
+.ico-skillDb{background-image:var(--ico-skillDb)}
 /* an icon in a line of text: it doesn't make the line taller */
 .ico.il{margin:-5px 5px -4px 0}
 .ico-card,.ico-cardDb{width:36px;height:48px;background-image:var(--ico-card);border-radius:calc(3px*var(--sq))}
