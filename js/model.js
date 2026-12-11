@@ -364,8 +364,9 @@ const spNeedPerSec=()=>isSF()?sgUpkeep()+defSP()+hsFullSP()*hsSustain():skillSPP
 const regenPerSec=(m=SG_MOB||calcMob())=>(spRegen8()/8+isrPer10()/10)*(1-poisonUp(m))+cardSPPerSec()+consSPPerSec();
 // items per second when auto SP items are on (covers the gap); otherwise you rest, which stretches fight time
 // the SP item is the one picked in Consumables (spItemAmt: SP it restores, spItemPrice: what it costs)
-const itemsPerSec=()=>isSF()?sgItemsPerSec():C().autoSp&&spItemAmt()>0?Math.max(0,spNeedPerSec()-regenPerSec())/spItemAmt():0;
-const restFactor=()=>{if(isSF())return 1;if(C().autoSp&&spItemAmt()>0)return 1;const need=spNeedPerSec(),r=regenPerSec();return need>r&&r>0?need/r:need>0&&r<=0?Infinity:1};
+// an SP item picked (not None) is drunk whenever the attack uses SP faster than regen brings it back; None means you rest
+const itemsPerSec=()=>isSF()?sgItemsPerSec():spItemAmt()>0?Math.max(0,spNeedPerSec()-regenPerSec())/spItemAmt():0;
+const restFactor=()=>{if(isSF())return 1;if(spItemAmt()>0)return 1;const need=spNeedPerSec(),r=regenPerSec();return need>r&&r>0?need/r:need>0&&r<=0?Infinity:1};
 const rawFight=m=>{const u=usesPerKill(m);return isFinite(u)?u*useSec()/targets():Infinity};
 // raw: rawFight(m) when the caller already has it
 const fightSec=(m,raw)=>{const f=healShare(m);return f>=1?Infinity:(raw??rawFight(m))*restFactor()/(1-f)};
@@ -484,7 +485,7 @@ const sgItemsOn=()=>!NO_ITEMS&&hsOnNow()&&spItemAmt()>0; // SP items go with Hin
 // how full your SP is: the fullest band your regen can hold after the attack's own SP, else where SP items keep it, else nearly empty
 // NO_ITEMS: worked out as if you carry no SP items (Farm without items, see susKill)
 let NO_ITEMS=false;
-const itemsOnNow=()=>isSF()?sgItemsOn():!NO_ITEMS&&!!C().autoSp&&spItemAmt()>0;
+const itemsOnNow=()=>isSF()?sgItemsOn():!NO_ITEMS&&spItemAmt()>0;
 // its hits that land on you per second: a swing every interval, times "swings reach you", less what you dodge
 // swingsOnYou: one monster's swings that reach you a second; hitsOnYou: every monster on you, less what you dodge
 const swingsOnYou=m=>!m||m.atkMin==null?0:Math.max(0,num(C().hitScale,1))/Math.max(.3,num(C().mobInterval,1.5));

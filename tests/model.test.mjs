@@ -887,7 +887,7 @@ t("Monsters & maps: the table's own filters find a monster, and an empty table s
 });
 
 t("Zeny Hunter: net zeny per hour is loot less skill and item costs, and counts monsters with no EXP", () => {
-  setup("Knight", { atkTxt: "100+300", wAtk: 0, weapon: "Two-handed spear", st: {}, autoSp: false, potOn: false, cons: [], hpRegen6: 1, recovery: { hpItem: "501", spItem: "548", overrides: {} }, a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
+  setup("Knight", { atkTxt: "100+300", wAtk: 0, weapon: "Two-handed spear", st: {}, potOn: false, cons: [], hpRegen6: 1, recovery: { hpItem: "501", spItem: "548", overrides: {} }, a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
   const mob = MOB.replace("drops:[]", "drops:[],loot:500");
   const r = run(`huntMob0(${mob},2)`), sec = run(`fightSec(${mob})`) + 2;
   near(r.zk, 500); near(r.loot, 500 * 3600 / sec);
@@ -912,7 +912,7 @@ t("Zeny Hunter: net zeny per hour is loot less skill and item costs, and counts 
 
 t("skill items: catalysts and arrows per use, your prices, support casts and ground buffs come off zeny", () => {
   const pre = (job, name) => `({...JOBS.${job}.p.find(p=>p.name.startsWith(${JSON.stringify(name)}))})`;
-  setup("Alchemist", { atkTxt: "100+300", wAtk: 0, weapon: "Two-handed axe", st: {}, autoSp: false, potOn: false, cons: [], });
+  setup("Alchemist", { atkTxt: "100+300", wAtk: 0, weapon: "Two-handed axe", st: {}, potOn: false, cons: [], });
   run(`C().a=${pre("Alchemist", "Acid Bomb")}`);
   assert.equal(run(`useItems().map(x=>consName(x.id)+" "+x.qty).join()`), "Acid Bottle 1,Bottle Grenade 1");
   near(run(`useZeny()`), 200 + 200);                                     // NPC prices from data/consumables.js
@@ -931,7 +931,7 @@ t("skill items: catalysts and arrows per use, your prices, support casts and gro
   run(`C().skills={};C().supCasts={bomb:0.5}`);
   near(run(`skillZeny(${mob})`), 550 * run(`usesPerKill(${mob})`) + 100);
   // arrows: bows fire one per basic attack and a.arrows per skill, of the attack's element; melee weapons fire none
-  setup("Archer", { atkTxt: "100+300", wAtk: 0, weapon: "Bow", wElem: "Neutral", st: {}, autoSp: false, potOn: false, cons: [] });
+  setup("Archer", { atkTxt: "100+300", wAtk: 0, weapon: "Bow", wElem: "Neutral", st: {}, potOn: false, cons: [] });
   run(`C().a={...BASIC}`);
   assert.equal(run(`useItems().map(x=>consName(x.id)+" "+x.qty).join()`), "Arrow 1");
   run(`C().wElem="Fire"`);
@@ -953,7 +953,7 @@ t("skill items: catalysts and arrows per use, your prices, support casts and gro
   run(`C().skills={mammonite:3}`);
   assert.equal(run(`levelPreset(JOBS.Merchant.p[0],C()).a.zeny`), 300);
   // Volcano: a gemstone every 60 s × Lv, per hour like the ASPD potion; it's in the map planner's net zeny / hr
-  setup("Sage", { atkTxt: "100+300", wAtk: 0, st: {}, autoSp: false, potOn: false, cons: [], sage: { hsOn: false, hsAuto: false } });
+  setup("Sage", { atkTxt: "100+300", wAtk: 0, st: {}, potOn: false, cons: [], sage: { hsOn: false, hsAuto: false } });
   run(`C().skills={volcano:5};C().buffs={volcano:true};SKFX=skillEffects(C())`);
   near(run(`fieldCostHr()`), 12 * 450);
   const m = run(`mapStats0("mjo_d03",2)`);
@@ -1043,7 +1043,7 @@ t("drop level penalty scales zeny per kill and the Zeny Hunter", () => {
   near(run(`zenyKill(${mob})`), 100 + 190 * 0.10);
   run(`state.dropBonus=0;state.prices={};state.npcPrices={}`);
   // a monster far below the character earns less in the rankings
-  setup("Knight", { atkTxt: "100+300", wAtk: 0, weapon: "Two-handed spear", st: {}, autoSp: false, potOn: false, cons: [], a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
+  setup("Knight", { atkTxt: "100+300", wAtk: 0, weapon: "Two-handed spear", st: {}, potOn: false, cons: [], a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
   const low = MOB.replace("drops:[]", "drops:[],loot:500").replace("lv:50", "lv:20");
   run(`C().baseLv=50`); const near0 = run(`huntMob0(${low},2)`);
   run(`C().baseLv=60`); const far = run(`huntMob0(${low},2)`);
@@ -1202,7 +1202,7 @@ t("auto loot: drops of a group you don't loot earn nothing", () => {
 });
 
 t("Zeny Hunter monster picks: passing monsters by drops them from the map and lengthens the walk", () => {
-  setup("Knight", { atkTxt: "100+300", wAtk: 0, weapon: "Two-handed spear", st: {}, autoSp: false, potOn: false, cons: [], a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
+  setup("Knight", { atkTxt: "100+300", wAtk: 0, weapon: "Two-handed spear", st: {}, potOn: false, cons: [], a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
   run(`state.huntOff={};state.huntAuto=false`);
   const all = run(`huntMap0("mjo_d03",2)`);
   assert.equal(all.earn.length, all.mobs.length); near(all.walk, 2);
@@ -1232,7 +1232,7 @@ t("Zeny Hunter monster picks: passing monsters by drops them from the map and le
 });
 
 t("Zeny Hunter weight: per kill from the drops you loot, per hour from the kill pace", () => {
-  setup("Knight", { atkTxt: "100+300", wAtk: 0, weapon: "Two-handed spear", st: {}, autoSp: false, potOn: false, cons: [], a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
+  setup("Knight", { atkTxt: "100+300", wAtk: 0, weapon: "Two-handed spear", st: {}, potOn: false, cons: [], a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
   run(`state.huntOff={};state.huntAuto=false;state.autoLoot={};state.dropBonus=0;C().baseLv=1;C().maxW=0`);
   const mob = "({id:-5,name:'Heavy',lv:1,hp:100,exp:10,el:'Water',elv:1,size:'S',race:'Brute',def:0,mdef:0,vit:0,int:0,atkMin:1,atkMax:2,loot:50,drops:[[909,50],[4001,1]]})";
   near(run(`weightKill(${mob})`), run(`ITEMW[909]`) * 0.5 + run(`ITEMW[4001]||0`) * 0.01);
@@ -1245,7 +1245,7 @@ t("Zeny Hunter weight: per kill from the drops you loot, per hour from the kill 
 });
 
 t("Zeny Hunter level filter: monsters outside the Lv range, or with a drop penalty, are passed by", () => {
-  setup("Knight", { atkTxt: "100+300", wAtk: 0, weapon: "Two-handed spear", st: {}, autoSp: false, potOn: false, cons: [], a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
+  setup("Knight", { atkTxt: "100+300", wAtk: 0, weapon: "Two-handed spear", st: {}, potOn: false, cons: [], a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
   run(`state.huntOff={};state.huntAuto=false;state.huntMinLv=null;state.huntMaxLv=null;state.huntNoPen=false;C().baseLv=1`);
   const all = run(`huntMap0("mjo_d03",2)`), lvs = all.mobs.map(x => x.m.lv), lo = Math.min(...lvs), hi = Math.max(...lvs);
   assert.ok(lo < hi && all.mobs.every(x => !x.lvOut));
@@ -1292,7 +1292,7 @@ t("Overcharge raises NPC sales; Buy with Discount (Lv 10 on the account) cuts NP
 });
 
 t("recovery items: cost per HP / SP, the cheapest pick and healing per hour", () => {
-  setup("Merchant", { st: {}, autoSp: false, potOn: false, cons: [] });
+  setup("Merchant", { st: {}, potOn: false, cons: [] });
   run(`state.recovery={discount:true}`);
   const per = id => run(`recItem("${id}").per`);
   near(per(501), 8 / 45); assert.equal(+per(501).toFixed(3), 0.178);       // Red Potion at the Discount price
@@ -1355,7 +1355,7 @@ t("recovery items: cost per HP / SP, the cheapest pick and healing per hour", ()
 
 t("recovery items: SP items in the SP model, Heal cost / hr and Net zeny / hr in the EXP Hunter", () => {
   const sk = { name: "x", type: "phys", pct: 300, hits: 1, el: "Neutral", cast: 0, delay: 1, sp: 40, targets: 1 };
-  setup("Merchant", { atkTxt: "100+300", wAtk: 0, st: {}, a: sk, autoSp: true, potOn: false, cons: [], spRegen: 5, maxSp: 300, hpRegen6: 1 });
+  setup("Merchant", { atkTxt: "100+300", wAtk: 0, st: {}, a: sk, potOn: false, cons: [], spRegen: 5, maxSp: 300, hpRegen6: 1 });
   run(`state.recovery={discount:true};state.skipMobs=[];REC().spItem="548";REC().hpItem="501"`);   // Cheese, Red Potion
   const mob = MOB.replace("drops:[]", "drops:[],loot:5000");
   // SP items per second cover what regen doesn't, at the Cheese's 32 SP each
@@ -1381,7 +1381,7 @@ t("recovery items: SP items in the SP model, Heal cost / hr and Net zeny / hr in
   const m3 = run(`mapStats0("prt_f08",2)`);
   assert.equal(m3.spZ, 0); assert.equal(m3.hpZ, 0); near(m3.net, m3.zph);
   run(`REC().spItem="548";REC().hpItem="501"`);
-  run(`C().autoSp=false`);                                                  // auto-use off: you rest, no SP items bought
+  run(`REC().spItem="none"`);                                               // no SP item: you rest, none bought
   const m2 = run(`mapStats0("prt_f08",2)`);
   assert.equal(m2.spZ, 0); near(m2.net, m2.zph - m2.hpZ);
 });
@@ -1397,6 +1397,10 @@ t("recovery items: saves load with defaults, older SP items carry over, bad valu
   assert.equal(app("JSON.stringify(state.sessions[0].entries)"), JSON.stringify(S[0].entries));
   assert.equal(app("JSON.stringify(state.sessions[0].pauses)"), JSON.stringify(S[0].pauses));
   assert.equal(load({ sessions: S, recovery: { discount: false } })("state.recovery.discount"), false);
+  // the "auto-use when needed" switch is gone: a save that had it off rested, so its SP item becomes None; one that had it on keeps its item
+  const sw = load({ sessions: S, chars: { Knight: { autoSp: false, recovery: { spItem: "548" } }, Wizard: { autoSp: true, recovery: { spItem: "548" } } } });
+  assert.equal(sw("state.chars.Knight.recovery.spItem+'|'+state.chars.Wizard.recovery.spItem"), "none|548");
+  assert.equal(sw("'autoSp' in state.chars.Knight||'autoSp' in state.chars.Wizard"), false);
 });
 
 t("recovery items: three accounts load, switch and keep their own settings", () => {
@@ -1752,7 +1756,7 @@ t("auto-cast spells from cards work on any job's basic attacks", () => {
 });
 
 t("elemental converter: one element picked, or the best per monster / map", () => {
-  setup("Knight", { atkTxt: "150+200", wAtk: 0, wElem: "Neutral", weapon: "Two-handed sword", hitTxt: "300", st: {}, autoSp: false, potOn: false, cons: [], converters: true, convEl: "",
+  setup("Knight", { atkTxt: "150+200", wAtk: 0, wElem: "Neutral", weapon: "Two-handed sword", hitTxt: "300", st: {}, potOn: false, cons: [], converters: true, convEl: "",
     a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
   assert.equal(run(`JSON.stringify(elOptions())`), JSON.stringify(["Neutral", "Fire", "Water", "Earth", "Wind", "Shadow", "Holy"]));   // auto: your weapon, each converter, Cursed Water, Aspersio Scroll
   const jakk = `MOBS.find(m=>m.name==="Jakk")`;
@@ -1786,7 +1790,7 @@ t("elemental converter: one element picked, or the best per monster / map", () =
 });
 
 t("Enchant Poison: an Assassin's Poison weapon, for SP rather than zeny", () => {
-  setup("Assassin", { atkTxt: "150+200", wAtk: 0, wElem: "Neutral", weapon: "Katar", hitTxt: "300", st: {}, autoSp: false, potOn: false, cons: [], converters: true, convEl: "", skills: {},
+  setup("Assassin", { atkTxt: "150+200", wAtk: 0, wElem: "Neutral", weapon: "Katar", hitTxt: "300", st: {}, potOn: false, cons: [], converters: true, convEl: "", skills: {},
     a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
   assert.ok(run(`convEls().includes("Poison")`));
   assert.ok(run(`elOptions().includes("Poison")`));
@@ -1802,7 +1806,7 @@ t("Enchant Poison: an Assassin's Poison weapon, for SP rather than zeny", () => 
 });
 
 t("Sage Endows: Fire, Water, Wind and Earth weapons for SP and a Point", () => {
-  setup("Sage", { atkTxt: "150+200", wAtk: 0, wElem: "Neutral", weapon: "Book", hitTxt: "300", st: {}, autoSp: false, potOn: false, cons: [], converters: true, convEl: "", skills: {},
+  setup("Sage", { atkTxt: "150+200", wAtk: 0, wElem: "Neutral", weapon: "Book", hitTxt: "300", st: {}, potOn: false, cons: [], converters: true, convEl: "", skills: {},
     a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
   // the Endows cast each element by default; Cursed Water and the Aspersio Scroll stay items, and no Enchant Poison
   assert.equal(run(`JSON.stringify(elOptions())`), JSON.stringify(["Neutral", "Fire", "Water", "Earth", "Wind", "Shadow", "Holy"]));
@@ -1877,7 +1881,7 @@ t("Sage Endows: Fire, Water, Wind and Earth weapons for SP and a Point", () => {
 });
 
 t("Spell Fist hits with the bolt's element: the Weapon element picker and a party Endow leave it alone", () => {
-  setup("Sage", { atkTxt: "150+200", wAtk: 0, wElem: "Neutral", weapon: "Book", matkTxt: "200+100", intTxt: "80", hitTxt: "300", st: {}, autoSp: false, potOn: false, cons: [],
+  setup("Sage", { atkTxt: "150+200", wAtk: 0, wElem: "Neutral", weapon: "Book", matkTxt: "200+100", intTxt: "80", hitTxt: "300", st: {}, potOn: false, cons: [],
     converters: true, convEl: "Water", skills: {}, preset: 0, sage: { bolts: { Fire: true, Water: false, Wind: false } } });
   run(`C().a={...JOBS.Sage.p[0]}`);
   assert.equal(run(`C().a.type`), "spellfist");
@@ -1892,7 +1896,7 @@ t("Spell Fist hits with the bolt's element: the Weapon element picker and a part
 });
 
 t("Endows from a party Sage (Buffs from others): your weapon's element, free, and +Lv% to that element's spells", () => {
-  setup("Knight", { atkTxt: "150+200", wAtk: 0, wElem: "Neutral", weapon: "Two-handed sword", hitTxt: "300", st: {}, autoSp: false, potOn: false, cons: [], converters: false, convEl: "",
+  setup("Knight", { atkTxt: "150+200", wAtk: 0, wElem: "Neutral", weapon: "Two-handed sword", hitTxt: "300", st: {}, potOn: false, cons: [], converters: false, convEl: "",
     pbuffs: {}, a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
   assert.equal(run(`atkEl()`), "Neutral");
   run(`C().pbuffs={endowWater:{on:true,lv:3}}`);
@@ -2396,7 +2400,7 @@ t("cards: a Sage's old Vitata, Hunter Fly and Side Winder settings move out of S
 });
 
 t("Energy Coat works on any Mage, Wizard or Sage attack", () => {
-  setup("Wizard", { matkTxt: "300+200", aspd: 170, defTxt: "10+10", maxSp: 1000, maxHp: 4000, hitScale: 1, mobInterval: 1.5, spRegen: 40, hpRegen6: 1, st: {}, intTxt: "", autoSp: false,
+  setup("Wizard", { matkTxt: "300+200", aspd: 170, defTxt: "10+10", maxSp: 1000, maxHp: 4000, hitScale: 1, mobInterval: 1.5, spRegen: 40, hpRegen6: 1, st: {}, intTxt: "",
     a: { name: "x", type: "magic", pct: 100, hits: 1, el: "Fire", cast: 0, delay: 1, sp: 1, targets: 1 } });
   assert.equal(run("ecOn()"), false);                                       // off for a new Wizard
   const raw = run(`defense(${MOB})`).taken, sp = run(`(()=>{SG_MOB=${MOB};try{return spNeedPerSec()}finally{SG_MOB=null}})()`);
@@ -2409,7 +2413,7 @@ t("Energy Coat works on any Mage, Wizard or Sage attack", () => {
   near(run(`(()=>{SG_MOB=${MOB};try{return spNeedPerSec()}finally{SG_MOB=null}})()`), sp + d.ecSP);
   run("C().a={...C().a,sp:60}");                                            // the skill eats the regen: SP runs low, −6%
   assert.equal(run(`defense(${MOB})`).red, 6);
-  run("C().autoSp=true;REC().spItem=\"548\";ECO().spPct=70");              // SP items (Cheese) keep it around 70%: −24%
+  run("REC().spItem=\"548\";ECO().spPct=70");              // SP items (Cheese) keep it around 70%: −24%
   assert.equal(run(`defense(${MOB})`).red, 24);
   run("state.job='Knight';state.chars={};ECO().on=true");                   // not a Mage-line job
   assert.equal(run("ecOn()"), false);
@@ -2496,7 +2500,7 @@ t("event consumables: presets and the effect lines they use", () => {
   near(run(`bonusMul(${tgt})`), bow0 * 1.05); near(run(`bonusMul(${tgt},true)`) / bow0, 1.05);
   run(`C().weapon="Dagger"`); near(run(`bonusMul(${tgt})`), bow0);
   // Ale's Blessing: HP / SP items and Heal received +20%
-  setup("Merchant", { st: {}, cons: [], autoSp: false, potOn: false });
+  setup("Merchant", { st: {}, cons: [], potOn: false });
   run(`state.recovery={discount:true}`);
   near(run(`recItem("501").avg`), 45);
   run(`C().consItems={"Ale's Blessing":true}`);
@@ -2758,7 +2762,7 @@ t("Farm without items: HP and SP out against regen, cards, Heal and Indulge, gra
   const r = run(`mapStats(${JSON.stringify(mp)},2)`);
   assert.ok(r.sus && r.sus.score >= 0 && r.sus.score <= 100 && ["good", "warnc", "bad"].includes(r.sus.cls));
   // it never changes what the rest of the page counts (SP items stay on for it)
-  run("C().autoSp=true"); const before = run(`itemsOnNow()`); run(`susMob(${MOB},2)`); assert.equal(run(`itemsOnNow()`), before);
+  run(`REC().spItem="548"`); const before = run(`itemsOnNow()`); run(`susMob(${MOB},2)`); assert.equal(run(`itemsOnNow()`), before);
 });
 
 t("a map's own count of monsters on you: every monster there, hits add up, FLEE / DEF crowd penalty; room dungeons (Labyrinth Forest 1F / 3F, Sunken Ship) start at 3", () => {

@@ -127,7 +127,7 @@ In the Consumables card: HP and SP items with what they really cost per HP / SP:
 - With **Buy with Discount** each item uses its Discount price, else the NPC price. Items NPCs don't sell (Strawberry, Blue Potion) use a player price you type; Blue Potion has none until you do and shows n/a; picked without a price, it costs nothing.
 - Edit any item's min, max, price or weight in the table (saved per job); "reset" goes back to the defaults. Sort by any column; the item in use is marked.
 - Uses, zeny and weight per hour are worked out for the session's map (Where to farm; else the monster you picked): HP items cover its HP lost / min, SP items the SP your attack uses beyond regen and cards.
-- Pick the HP and SP item per job, or leave them on None (the default) to use no item: no HP item means HP loss costs nothing (regen, cards, heals cover it), no SP item means you rest. The SP item is the one "SP items: auto-use when needed" and Sage Hindsight use; Custom (HP or SP) lets you type what one restores and costs. Older saves with their own SP item typed carry it over as Custom; one left on the old Auto (cheapest) is None now.
+- Pick the HP and SP item per job, or leave them on None (the default) to use no item: no HP item means HP loss costs nothing (regen, cards, heals cover it), no SP item means you rest. An SP item picked is drunk whenever your attack uses SP faster than regen brings it back (there's no separate switch: saves that had "auto-use when needed" off have their SP item set to None), and Sage Hindsight uses it too; Custom (HP or SP) lets you type what one restores and costs. Older saves with their own SP item typed carry it over as Custom; one left on the old Auto (cheapest) is None now.
 
 ## Weight
 

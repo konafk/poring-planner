@@ -98,6 +98,9 @@ for(const j in state.chars){let c=state.chars[j];if(!c||typeof c!=="object"){del
   if(c.gearEdit==="alt")c.gearEdit="alt0";
   // SP regen is always worked out now: a tick typed before is dropped (the model's spRegen stays only for tests)
   delete c.spRegen;
+  // "SP items: auto-use when needed" is gone: an SP item picked is drunk. A save that had it off rests, so its SP item becomes None
+  if(c.autoSp===false&&c.recovery&&typeof c.recovery==="object"&&c.recovery.spItem&&c.recovery.spItem!=="none")c.recovery.spItem="none";
+  delete c.autoSp;
   // "HP back per minute" (hpRegen) became "HP regen per 6s" (hpRegen6, blank = worked out): a typed value carries over as 10 ticks a minute
   if(c.hpRegen!=null){const v=+c.hpRegen;if(v>0&&c.hpRegen6==null)c.hpRegen6=Math.max(1,Math.round(v/10));delete c.hpRegen}
   if(c.skills!=null)c.skills=Object.fromEntries(Object.entries(numMap(c.skills)).map(([k,v])=>[k,Math.max(0,Math.round(v))]).filter(([,v])=>v>0));

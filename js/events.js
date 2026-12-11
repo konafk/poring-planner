@@ -60,7 +60,6 @@ const numK=["lwAtk","jobLv","fctSec","normalPct","myElPct","ignDef","ignMdef","m
   c[k]=e.target.value;if(k==="weapon"||k==="lw")handsUi(c);save();renderAll();if(k==="weapon")renderSkills()}));
 $("shield").addEventListener("change",e=>{const c=C(),next={...c,shield:e.target.checked};if(next.shield)next.lw="";aspdMove(c,next);
   c.shield=next.shield;c.lw=next.lw;$("lw").value=c.lw||"";save();renderAll()});
-$("autoSp").addEventListener("change",e=>{C().autoSp=e.target.checked;save();renderAll()});
 // the potion's Tool Dealer price and 30 minutes each give its zeny per hour
 const potInfo=()=>{const c=C(),z=potPrice(c);$("potInfo").textContent=!z||!c.potOn?"":(c.mode!=="build"&&statVal(c,"agi")==null?"type your AGI above to count it (value × AGI/200)":`ASPD ${aspdEff()} · ~${fmtN(potOnlyHr())} z/hr`)};
 $("potOn").addEventListener("change",e=>{C().potOn=e.target.checked;save();potInfo();renderAll()});
