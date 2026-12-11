@@ -39,7 +39,7 @@ SKILL_W, SKILL_H, SKILL_COLS = 24, 24, 32
 def ids(name, const):
     src = open(os.path.join(ROOT, "data", name), encoding="utf-8").read()
     start = src.index("[", src.index(f"const {const}="))
-    return [x["id"] for x in json.JSONDecoder().raw_decode(src, start)[0] if "id" in x]  # a few novice items have no id
+    return [x["id"] for x in json.JSONDecoder().raw_decode(src, start)[0] if "id" in x]  # export_prontera.py leaves out gear with no id; a guard
 
 
 def mob_ids():

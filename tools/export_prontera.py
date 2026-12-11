@@ -319,6 +319,11 @@ def main():
             print(f"  skip {s}: {e}", flush=True)
             skipped.append(s)
             continue
+        if row.get("id") is None:
+            # no in-game id (the [3] Novice weapons: copies of the client's with another server's numbers): can't be equipped or
+            # get an icon, and the client's own versions are listed
+            print(f"  no in-game id, left out: {row['name']}", flush=True)
+            continue
         (card_rows if i > len(slugs) else equip).append(row)
         for x in ss:
             sets[x["slug"]] = x

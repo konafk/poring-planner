@@ -664,7 +664,12 @@ def main():
         art[kind] = art_sheet(kind, want, drawn, W, H, cols, k, before.get(kind))
         wanted[kind] = len(want)
     # a new item with no icon in the client isn't out on Global yet (Fei-Chai Egg, Tai-zi Egg): left out
-    unreleased = [items.pop(i)[0] for i in list(items) if i not in art["item"]["ids"]]
+    boxes = box_contents(grf)
+    in_box = {r[0] for b, (_, l) in boxes.items() if b in art["item"]["ids"] for r in l}
+    unreleased = {i: items.pop(i)[0] for i in list(items) if i not in art["item"]["ids"]}
+    # but a box that's out names what it holds (boxNames: the [VVIP] Veteran Costume Selection Box's four costumes have no icon)
+    box_names = {i: n for i, n in unreleased.items() if i in in_box}
+    unreleased = [n for i, n in unreleased.items() if i not in in_box]
     if unreleased:
         print(f"  no icon in the client, left out: {', '.join(unreleased)}")
     # monsters: the new ones asked for, and a picture of every one the client spawns (the planner's too)
@@ -727,13 +732,12 @@ def main():
     mob_var = {i: ["Enhanced", by_sprite[re.sub(r"^C\d+_", "", m["sprite"])]] for i, m in sorted(spawned.items())
                if re.match(r"C\d+_", m["sprite"] or "") and re.sub(r"^C\d+_", "", m["sprite"]) in by_sprite}
     mob_var.update({i: ["Boss", b] for i, b in MOB_BOSSES.items()})
-    boxes = box_contents(grf)
     ups = upgrades(grf)
     recipes = npc_recipes(grf, client)
     # the names of what they make and use, as the client has them, for the Recipes tab (data/recipes.js's RECIPE_ITEMN lacks some)
     recipe_names = {i: (info[i].get("identifiedDisplayName") or "").replace("’", "'") for r in recipes for i in [r["id"], *(m[0] for m in r["mats"])]
                     if i in info}
-    out = {"text": text, "fix": fix, "lines": extra, "gear": gear, "cards": new_cards, "items": items, "mobs": mobs, "mobLv": mob_lv, "mobVar": mob_var, "mobPic": mob_pic, "boxes": boxes, "upgrades": ups,
+    out = {"text": text, "fix": fix, "lines": extra, "gear": gear, "cards": new_cards, "items": items, "mobs": mobs, "mobLv": mob_lv, "mobVar": mob_var, "mobPic": mob_pic, "boxes": boxes, "boxNames": box_names, "upgrades": ups,
            "recipes": recipes, "recipeNames": recipe_names, "drops": DROPS, "dropAffixes": DROP_AFFIXES, "dropKind": DROP_KIND, "noDrops": NO_DROPS, "art": art}
     with open(os.path.join(DATA, "client.js"), "w", encoding="utf-8", newline="\n") as f:
         f.write("// The game client's own item data (tools/export_client.py, from the installed Global client), laid over the community database's\n"
@@ -744,7 +748,8 @@ def main():
                 "// mobLv: every monster the client spawns, [name, level], for the monster list's levels and the drop lists; mobVar: which monsters are an\n"
                 "// enhanced or boss version of another, [kind, base id], read into MOB_VARIANT (\"Boss Bathory\") for their tags; mobPic: monster id ->\n"
                 "// the monster whose picture it has (an enhanced version: its base's), for the drop lists; boxes: what's in a\n"
-                "// box, [\"all\" | \"pick\", [[item id, count, refine, hours]]] (js/info.js shows it); upgrades: items that add affixes, item id ->\n"
+                "// box, [\"all\" | \"pick\", [[item id, count, refine, hours]]] (js/info.js shows it); boxNames: the names of what a box holds that's\n"
+                "// not out yet (no icon), for the box only; upgrades: items that add affixes, item id ->\n"
                 "// the gear it takes (the Affixes tab); recipes: the headgear\n"
                 "// NPCs craft, as data/recipes.js's NPC rows (js/recipes.js adds them); drops: item id -> monsters, seen in game with no known rate;\n"
                 "// dropAffixes: item id -> {monster id: how many random affixes that drop comes with}; dropKind: monster id -> its tag in the drop lists\n")

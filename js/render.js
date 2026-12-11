@@ -644,7 +644,7 @@ if(typeof JELLO!=="undefined")[...MEMORIALS.flatMap(m=>[...m.normal,...(m.hard||
 const CLIENT_ITEM=typeof CLIENT_ITEMS!=="undefined"?CLIENT_ITEMS:{};
 // drops first, then the recipe, memorial, recovery and skill item tables, then the client's catalog, for the items no monster drops
 const itemName=id=>ITEMN[id]||(typeof RECIPE_ITEMN!=="undefined"&&RECIPE_ITEMN[id])||MEM_ITEMN[id]||(RECOVERY[id]||{}).name||(CONSUM[id]||[])[0]
-  ||(CLIENT_ITEM[id]||[])[0]||"#"+id;
+  ||(CLIENT_ITEM[id]||[])[0]||(typeof CLIENT!=="undefined"&&CLIENT.boxNames&&CLIENT.boxNames[id])||"#"+id;
 // the client catalog's category for an item (data/clientitems.js): "Consumable", "Costume", "Material"…; "" when it isn't in it
 const clientCat=id=>(CLIENT_ITEM[id]||[])[1]||"";
 const CLIENT_CATS=[...new Set(Object.values(CLIENT_ITEM).map(x=>x[1]))].sort();
