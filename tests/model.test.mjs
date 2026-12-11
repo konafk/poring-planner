@@ -3081,6 +3081,19 @@ t("storage: pieces and sets kept for every character, put back on as stored", ()
   assert.equal(two("state.storage.sets.length"), 1); assert.equal(two("'job' in state.storage.sets[0]"), false);
 });
 
+t("refine bonuses under a gear row: reached, the next one, the rest", () => {
+  // Hill Patrol Boots: FLEE +15, HIT +10 at +7
+  const st = r => JSON.parse(run(`JSON.stringify(refFx(BUILD.item(470466),${r}).map(x=>x.st))`));
+  assert.deepEqual(st(6), ["", "next"]); assert.deepEqual(st(7), ["", "on"]); assert.deepEqual(st(12), ["", "on"]);
+  // several steps: the lowest one not reached is next, the ones after it are off
+  const it = run("JSON.stringify(EQUIP.find(x=>(x.g||[]).filter(g=>g.r!=null).length>1).id)");
+  const rs = JSON.parse(run(`JSON.stringify(BUILD.item(${it}).g.map(g=>g.r).filter(r=>r!=null))`)), lo = Math.min(...rs);
+  const marks = JSON.parse(run(`JSON.stringify(refFx(BUILD.item(${it}),0).filter(x=>x.st).map(x=>x.st))`));
+  assert.equal(marks.filter(x => x === "next").length, rs.filter(r => r === lo).length); assert.equal(marks.filter(x => x === "off").length, rs.filter(r => r !== lo).length);
+  assert.match(run("refFxLine(BUILD.item(470466),7)"), /class="ref-on"[^>]*>at \+7: FLEE \+15, HIT \+10</);
+  assert.equal(run("refFxLine(null,0)"), "");
+});
+
 t("take off: a row or every row, remembered; a multi-slot headgear leaves every row it fills", () => {
   run(`{state.job="Knight";state.chars={};const c=C();c.mode="build";const id=n=>EQUIP.find(x=>x.name===n).id;globalThis.PIKE=id("Pike");
     const hat=EQUIP.find(x=>(x.slot||[]).includes("head_upper")&&(x.slot||[]).includes("head_middle"));globalThis.HAT=hat.id;
