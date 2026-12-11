@@ -92,7 +92,8 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
   const us=useSec(),need=spNeedPerSec()*60,reg=regenPerSec()*60,ips=itemsPerSec(),rf=restFactor();
   {const oc=skRate("overcharge");$("mercNote").textContent=oc?`Overcharge: NPCs pay you +${oc}%`:""}
   renderUseItems();
-  {const p=recPick("sp");$("spItemUse").innerHTML=p?`<b>${esc(p.name)}</b> (${fmtSig(p.avg)} SP, ${p.price==null?"no price":fmtSig(p.price)+" z"})`:REC().spItem==="none"?'<span class="muted">no SP item (None): you rest</span>':""}
+  // with an SP item picked, how many you drink and what they cost (its name and price are in the picker); no line for None
+  $("spItemRow").hidden=!(spItemAmt()>0);
   $("itemInfo").textContent=spItemAmt()>0?(ips>0?`≈ ${(ips*60).toFixed(1)} items/min · ${fmtN(ips*3600*spItemPrice())} z/hr`:"not needed: regen covers it"):"";
   const atk=a.type==="magic"||a.type==="spellfist"?`MATK ${fmtN(matkOf())}`:`ATK ${fmtN(sumStat(c.atkTxt))}`;
   syncCardRows();
