@@ -141,7 +141,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <div class="note" id="jobBonusNote"></div>
       </details>
       <details class="card sub" id="gsetFold" open>
-        <summary title="Gear sets to compare and what you have on"><b>Gear</b></summary>
+        <summary title="Gear sets to compare, what you have on, and the slot you picked in Equipped Items to edit"><b>Equipment</b><span class="sumActs"><button type="button" class="small" id="gearOffAll" title="Take off every piece in the gear the table shows; each keeps its refine, cards and affixes. Special equipment stays on">Take off all</button><button type="button" class="small" id="storeOpen" title="Storage: gear kept for every character of this account">Open storage</button></span><label class="note fxToggle" title="The effect of each item, card, costume stone, shadow shield and pet egg, under its box (here and in Special equipment)"><input type="checkbox" class="switch" role="switch" id="fxShow"><span>Show effects</span></label></summary>
         <div class="bar gsetBar">
           <div class="seg" role="radiogroup" aria-label="Which gear the table shows" id="gsetSeg"></div>
           <button type="button" class="small" id="altAdd">+ Add set</button>
@@ -154,9 +154,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         </div>
         <div class="note" id="altNote"><span class="altTxt"></span><button type="button" id="altMore" aria-expanded="false" hidden>more</button><button type="button" class="small" id="memClear" title="Gear you take off keeps its refine, cards and affixes for when you put it on again" hidden>Forget remembered items</button></div>
         <div class="ewWrap" id="equipWin" aria-label="Equipped items"></div>
-      </details>
-      <details class="card sub" id="gearFold" open>
-        <summary title="The slot picked in Equipped Items: on Normal Equip its item, refine, cards and affixes; on Special Equip its costume and enchant stone, event equipment, shadow shield, Taming Ring egg or other special equipment"><b>Equipment</b><span class="sumActs"><button type="button" class="small" id="gearOffAll" title="Take off every piece in the gear the table shows; each keeps its refine, cards and affixes. Special equipment stays on">Take off all</button><button type="button" class="small" id="storeOpen" title="Storage: gear kept for every character of this account">Open storage</button></span><label class="note fxToggle" title="The effect of each item, card, costume stone, shadow shield and pet egg, under its box (here and in Special equipment)"><input type="checkbox" class="switch" role="switch" id="fxShow"><span>Show effects</span></label></summary>
+        <!-- the slot picked in Equipped Items: on Normal Equip its item, refine, cards and affixes; on Special Equip its costume and stone, event equipment, shadow shield, Taming Ring egg or other special equipment -->
         <div id="normalPart">
         <div class="scroll"><table id="gearTable"><thead><tr><th>Slot</th><th>Item</th><th>Refine</th><th>Cards and affixes</th><th>Affixes</th></tr></thead><tbody></tbody></table></div>
         <details class="slotStore" id="slotStore"><summary>From storage</summary><div class="slotStoreList"></div></details>
