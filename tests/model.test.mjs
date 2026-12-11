@@ -3929,6 +3929,20 @@ t("Navigation: routes from the nearest town, the Kafra teleport in front, and wh
   assert.match(rt, /title="≈[\d,]+ cells walked[^"]*">about [^<]+ on foot</);
 });
 
+t("Navigation: each NPC in a map's list has its picture from the client, by its look", () => {
+  // every NPC the Navigation places has a look (its sprite's job id); Februs, from the client's dialogue, has none
+  const rows = JSON.parse(run("JSON.stringify(Object.values(NAVI_NPCS).flat())"));
+  assert.deepEqual(rows.filter(r => r.length < 5).map(r => r[0]), ["Februs"]);
+  // each look has a picture, but the castles' guild flags (722, a 3D model in the client); no database sheet under it
+  const S = JSON.parse(run("JSON.stringify(ICON_SHEETS.npc)"));
+  assert.equal(S.file, "img/npc-client.png"); assert.equal(run(`"npcDb" in ICON_SHEETS`), false);
+  assert.deepEqual([...new Set(rows.filter(r => r.length > 4 && !S.ids.includes(r[4])).map(r => r[4]))], [722]);
+  // a Kafra Employee in Prontera's list: its dot, its picture at two thirds size (32 px), then its name; a flag gets an empty cell
+  const ls = run(`naviLists("prontera")`), k = run(`NAVI_NPCS.prontera.find(r=>r[0]==="Kafra Employee")[4]`), i = S.ids.indexOf(k);
+  assert.match(ls, new RegExp(`<li class=""><span class="naviDot npc k"></span><span class="ico ico-npc naviNpcPic" aria-hidden="true" style="width:32px;height:32px;background-size:640px \\d+px;background-position:-${i % S.cols * 32}px -${Math.floor(i / S.cols) * 32}px"></span><span>Kafra Employee <span class="note">`));
+  assert.match(ls, /<span class="ico ico-npc naviNpcPic none" aria-hidden="true" style="width:32px;height:32px;"><\/span><span>Kriemhild /);
+});
+
 t("a new visitor starts with no session and no job picked", () => {
   const app = load();
   assert.equal(app("state.sessions.length"), 0);

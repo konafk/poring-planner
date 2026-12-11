@@ -928,6 +928,7 @@ details.more>.form{display:grid}
 .ico-gearDb,.ico-itemDb{width:24px;height:24px}.ico-gearDb{background-image:var(--ico-gearDb)}.ico-itemDb{background-image:var(--ico-itemDb)}
 .ico-mob,.ico-mobDb{width:48px;height:48px;background-image:var(--ico-mob)}
 .ico-mobDb{background-image:var(--ico-mobDb)}
+.ico-npc{width:48px;height:48px;background-image:var(--ico-npc)}
 .ico.none{background:none}
 .dbName{display:flex;align-items:center;gap:8px}
 .eqDlgHead :is(.ico-card,.ico-cardDb){margin-top:-2px}
@@ -1097,6 +1098,9 @@ button.naviMark.warp:hover{transform:translate(-50%,-50%) scale(1.4)}
 .naviSteps>li:not(:last-child)::after{content:"→";margin-left:6px;color:var(--muted)}
 .naviList{list-style:none;margin:6px 0 0;padding:0;columns:2 220px;column-gap:16px}
 .naviList>li{break-inside:avoid;margin:2px 0}
+.naviNpcs .naviList>li{display:flex;align-items:center}
+.naviNpcs .naviList>li>.naviDot{flex:none}
+.naviNpcPic{margin-right:6px}
 .wmWorlds{margin-bottom:6px}
 .wmWorlds [aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .wmPic{position:relative;container-type:inline-size}

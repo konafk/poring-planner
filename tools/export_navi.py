@@ -5,7 +5,7 @@ Navigation tables (official Global client, read-only), for the Maps tab and the 
     python tools/export_navi.py --client "D:\\Games\\RagnarokZero"
 
 data.grf's data\\luafiles514\\lua files\\navigation\\ holds the tables the game's Navigation (/navi) finds its way with:
-- navi_npc.lub: every NPC, [map, id, type, sprite, name, group, x, y]. Names are keys (\\x1c<key>\\x1c) into the client's
+- navi_npc.lub: every NPC, [map, id, type, sprite (its job id: the look), name, group, x, y]. Names are keys (\\x1c<key>\\x1c) into the client's
   translation tables (data\\i18n\\sc\\*.csv: key, then each language in base64, English third)
 - navi_link.lub: every way from one map to another, [map, id, type, sprite, name, group, x, y, to map, to x, to y]. Type 200 is a
   portal you walk into, 201 an NPC that sends you (Sailor, Eden Group Teleport, Nordfeld Ambassador, channel devices), 204 a Kafra
@@ -137,7 +137,8 @@ def main():
                 continue
             seen.add((n, r[7], r[8]))
             kind = "k" if n == "Kafra Employee" else "s" if SHOP.search(n) else "w" if (code, r[7], r[8]) in sends else ""
-            lst.append([n, r[7], r[8], kind] if kind else [n, r[7], r[8]])
+            # the NPC's look (its sprite's job id: tools/export_client.py draws each one for the NPC lists' pictures)
+            lst.append([n, r[7], r[8], kind, r[4]] if isinstance(r[4], int) else [n, r[7], r[8], kind] if kind else [n, r[7], r[8]])
         lst += [[n, x, y] for m, n, x, y in EXTRA_NPCS if m == k and not any(e[0] == n for e in lst)]
         if lst:
             out_npcs[k] = sorted(lst, key=lambda x: (x[0], x[1], x[2]))
@@ -217,7 +218,8 @@ def main():
         f.write("// From the game client's Navigation tables (tools/export_navi.py), by source map code (data/maps.js, data/minimaps.js TOWNS; "
                 "other maps by in-game code). Each map's size in cells [width, height]\n")
         f.write("const NAVI_SIZE=" + j(size) + ";\n")
-        f.write("// The NPCs on each map: [name, x, y, kind] (k: Kafra Employee, s: a shop, w: sends you to another map, none: the rest)\n")
+        f.write("// The NPCs on each map: [name, x, y, kind, look] (kind k: Kafra Employee, s: a shop, w: sends you to another map, \"\": the "
+                "rest; look: the sprite's job id, its picture in data/client.js's npc sheet)\n")
         f.write("const NAVI_NPCS={" + ",\n".join(f"{j(k)}:{j(v)}" for k, v in out_npcs.items()) + "};\n")
         f.write("// Each map's ways out: [x, y, to map, the NPC's name when an NPC sends you rather than a portal]\n")
         f.write("const NAVI_WARPS={" + ",\n".join(f"{j(k)}:{j(v)}" for k, v in warps.items()) + "};\n")
