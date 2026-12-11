@@ -49,10 +49,13 @@ const storeSetTxt=x=>BUILD.SLOTS.filter((s,j,a)=>{const g=(x.gear||{})[s.k];retu
 let STORE_CAT="all",STORE_MINE=true;
 // under a stored piece: its refine bonuses marked at its refine (refBonusHtml), each card with its picture and effect (gearFx; the same card twice once, "×2"), then each affix with its value
 // ("MaxHP +100", the Market's wording, optTxt)
-function storeDet(x){const n=new Map(),rb=refBonusHtml(BUILD.item(x.id),x.refine);(x.cards||[]).filter(id=>id&&BUILD.item(id)).forEach(id=>n.set(id,(n.get(id)||0)+1));
+// under a stored piece: each item set it (or a card in it) belongs to, its pieces on hover, with the set's bonuses
+const storeItemSets=x=>setsWith(x.id,x.cards).map(st=>{const fx=(st.g||[]).map(g=>typeof fxGroup==="function"?fxGroup(g):"").filter(Boolean).join(" · ");
+  return `<div class="storeRef storeSetFx"><b title="${esc(setPieceNames(st).join("\n"))}">${esc(st.name)}</b> (${st.pieces.length} pieces)${fx?`: ${esc(fx)}`:""}</div>`}).join("");
+function storeDet(x){const n=new Map(),rb=refBonusHtml(BUILD.item(x.id),x.refine),sets=storeItemSets(x);(x.cards||[]).filter(id=>id&&BUILD.item(id)).forEach(id=>n.set(id,(n.get(id)||0)+1));
   const cards=[...n].map(([id,k])=>{const c=BUILD.item(id),fx=gearFx(c);return `<div class="storeCard"><span class="storeCardName" data-info="item:${id}">${iconHtml("card",id,.5)}${esc(c.name)}${k>1?` ×${k}`:""}</span>${fx?`<span class="storeFx">${esc(fx)}</span>`:""}</div>`});
   const opts=BUILD.optRows(x.opts).map(o=>`<span class="pill">${esc(optTxt(o))}</span>`).concat(x.optsText?[`<span class="pill" title="Typed before the affix lists">${esc(x.optsText)}</span>`]:[]);
-  return rb||cards.length||opts.length?`<div class="storeDet">${rb?`<div class="storeRef">${rb}</div>`:""}${cards.join("")}${opts.length?`<div class="storeOpts">${opts.join("")}</div>`:""}</div>`:""}
+  return rb||sets||cards.length||opts.length?`<div class="storeDet">${rb?`<div class="storeRef">${rb}</div>`:""}${cards.join("")}${opts.length?`<div class="storeOpts">${opts.join("")}</div>`:""}${sets}</div>`:""}
 function renderStorage(c=C()){const el=$("storeFold");if(!el)return;const st=storage(),i=altIdx(c),into=setLabel(i);
   const items=st.items.map((x,k)=>({x,k,it:BUILD.item(x.id)})).filter(r=>r.it),cnt={all:items.length,sets:st.sets.length};items.forEach(r=>{const q=storeCat(r.it);cnt[q]=(cnt[q]||0)+1});
   $("storeSeg").innerHTML=STORE_CATS.map(([k,l])=>`<button type="button" role="radio" data-scat="${k}" aria-checked="${k===STORE_CAT}">${l}${cnt[k]?` <span class="muted">${cnt[k]}</span>`:""}</button>`).join("");
