@@ -445,15 +445,19 @@ td .map{cursor:default}
 /* a Job Essence's effect wraps to the width of its list instead of stretching the table */
 #gearTable .essFx{white-space:normal;width:0;min-width:100%;text-align:left}
 /* Storage (storage.js): Store under each gear row's slot name, the stored pieces and sets with a note and Put on */
-#gearTable .storeBtn{display:block;margin-top:4px;padding:2px 8px;font-size:12px}
-#storeFold>summary .note{margin-left:10px;font-weight:400}
+#gearTable .rowActs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}#gearTable .rowActs button{padding:2px 8px;font-size:12px}
+/* Float: Storage over the page, dragged by its title; a phone shows it along the bottom */
+#buildPanel #storeFold.floating{position:fixed;z-index:31;transition:none;width:min(640px,calc(100vw - 32px));max-height:min(70vh,640px);overflow:auto;margin:0;padding:0 16px 16px;background:var(--surface);border:1px solid var(--line-strong);border-radius:calc(12px*var(--sq));box-shadow:var(--shadow-pop)}
+#buildPanel #storeFold.floating>summary{cursor:move;touch-action:none;user-select:none;position:sticky;top:0;z-index:1;background:var(--surface);padding:13px 0 8px}
+@media (max-width:700px){#buildPanel #storeFold.floating{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:60vh}#buildPanel #storeFold.floating>summary{cursor:default}}
+#storeFold>summary .storeClose{margin-left:auto;align-self:center}
 .storeSeg{flex-wrap:wrap}.storeSeg button{white-space:nowrap;padding:4px 10px}
 .storeTop{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 #storeMineWrap{display:inline-flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer;font-weight:400}
 #storeTable td{vertical-align:middle;font-family:var(--body);text-align:left}#storeTable th{text-align:left}
 #storeTable .itemBox{display:flex;align-items:center;gap:8px;min-width:240px}
 #storeTable input{padding:4px 8px;font-size:13px;width:100%;min-width:140px}
-#storeTable .storeActs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+#storeTable .storeDet{display:flex;flex-direction:column;gap:3px;margin-top:4px;font-size:12px;color:var(--muted)}#storeTable .storeCard{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}#storeTable .storeCardName{display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:var(--fg)}#storeTable .storeFx{white-space:normal}#storeTable .storeOpts{display:flex;flex-wrap:wrap;gap:4px}#storeTable .storeActs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 #storeTable tr.muted td:first-child{opacity:.6}
 #storeTable .storeSet{max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #enchTable td.name,#enchFxHead{text-align:left}
@@ -477,6 +481,8 @@ td .map{cursor:default}
 /* in the Equipment header row, on the right; a click on it flips the switch, not the fold */
 .fxToggle{display:inline-flex;flex-direction:row;align-items:center;align-self:center;gap:8px;margin-left:auto;cursor:pointer;user-select:none;font-weight:400}
 .fxToggle:hover{color:var(--fg)}
+/* buttons in a section's title (Equipment: Take off all, Open storage) */
+.sumActs{display:inline-flex;flex-wrap:wrap;gap:6px;align-self:center;margin-left:auto}.sumActs+.fxToggle{margin-left:10px}
 /* options on a panel's title row, on the right (Consumables: Buy with Discount) */
 .sumOpts{display:inline-flex;flex-wrap:wrap;align-items:center;align-self:center;gap:4px 12px;margin-left:auto;font-weight:400}
 .sumOpts>span:empty{display:none}

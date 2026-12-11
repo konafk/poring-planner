@@ -3082,6 +3082,21 @@ t("storage: pieces and sets kept for every character, put back on as stored", ()
   assert.equal(two("state.storage.sets.length"), 1); assert.equal(two("'job' in state.storage.sets[0]"), false);
 });
 
+t("take off: a row or every row, remembered; a multi-slot headgear leaves every row it fills", () => {
+  run(`{state.job="Knight";state.chars={};const c=C();c.mode="build";const id=n=>EQUIP.find(x=>x.name===n).id;globalThis.PIKE=id("Pike");
+    const hat=EQUIP.find(x=>(x.slot||[]).includes("head_upper")&&(x.slot||[]).includes("head_middle"));globalThis.HAT=hat.id;
+    buildOf(c).gear={weapon:{id:PIKE,refine:7},headTop:{id:HAT,refine:2},headMid:{id:HAT,refine:2},acc1:{id:2601},acc2:{id:2601}}}`);
+  run("gearOff(C(),buildOf(C()),'headMid')");
+  assert.equal(run("'headTop' in buildOf(C()).gear || 'headMid' in buildOf(C()).gear"), false); assert.equal(run("memOf(C())[HAT].refine"), 2);
+  run("gearOff(C(),buildOf(C()),'shield')");                                                     // an empty row: nothing happens
+  assert.equal(run("gearOffAll(C(),buildOf(C()))"), 3);                                          // the Pike and both rings
+  assert.equal(run("Object.keys(buildOf(C()).gear).length"), 0); assert.equal(run("memOf(C())[PIKE].refine"), 7);
+  // where Storage floats is kept per account: whole pixels, or null for the corner
+  const f = load({ job: "Knight", storeFloat: { on: true, x: "12.4", y: "x" } });
+  assert.deepEqual(JSON.parse(f("JSON.stringify(state.storeFloat)")), { on: true, shut: false, x: 12, y: null });
+  assert.deepEqual(JSON.parse(load()("JSON.stringify(state.storeFloat)")), { on: false, shut: false, x: null, y: null });
+});
+
 t("named gear sets: renaming, the name going with the gear on Swap, and saved loadouts from older saves coming in as sets", () => {
   run(`{state.job="Knight";state.chars={};const c=C();c.mode="build";const id=n=>EQUIP.find(x=>x.name===n).id;
     globalThis.PIKE=id("Pike");globalThis.ZWEI=id("Zweihander");buildOf(c).gear={weapon:{id:PIKE,refine:7}}}`);

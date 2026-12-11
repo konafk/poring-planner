@@ -222,6 +222,8 @@ const STORE_MAX={items:300,sets:50},STORE_NOTE_MAX=60;
       ...words(x,"optsText",200),...words(x,"note",STORE_NOTE_MAX),t:when(x)})),
     sets:(Array.isArray(t.sets)?t.sets:[]).filter(x=>x&&typeof x==="object"&&x.gear&&typeof x.gear==="object"&&!Array.isArray(x.gear)).slice(0,STORE_MAX.sets).map(x=>({
       ...words(x,"name",SET_NAME_MAX),...words(x,"note",STORE_NOTE_MAX),...(typeof x.job==="string"&&JOBS[x.job]?{job:x.job}:{}),gear:x.gear,stones:objOr(x.stones),special:objOr(x.special),t:when(x)}))}}
+// whether Storage floats over the page, whether that window is closed (shut), and where it was dragged (px from the window's top left; null: the bottom right corner)
+{const t=objOr(state.storeFloat),px=v=>v!=null&&v!==""&&Number.isFinite(+v)?Math.round(+v):null;state.storeFloat={on:t.on===true,shut:t.shut===true,x:px(t.x),y:px(t.y)}}
 // the Stylist tab (stylist.js): the job, gender, hair style, hair colour, clothes colour, transcendent look, riding the Halter Lead's mount (ride),
 // headgear and costumes being tried (a job it
 // has no look for falls back when drawn)

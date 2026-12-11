@@ -473,6 +473,12 @@ const memAll=(c,gear)=>Object.values(gear||{}).forEach(g=>memKeep(c,g));
 // put item id in row g, the one there now remembered first: as it last was if remembered, else +0 with no cards or affixes
 function gearPut(c,g,id){if(g.id===id)return;memKeep(c,g);const m=memOf(c)[id]||{};g.id=id;
   g.refine=num(m.refine);g.cards=[...(m.cards||[])];g.opts=JSON.parse(JSON.stringify(m.opts||[]));if(m.optsText)g.optsText=m.optsText;else delete g.optsText}
+// take row k's piece off gear set s, remembered; a multi-slot headgear comes off every row it fills, as in game
+function gearOff(c,s,k){const g=s.gear&&s.gear[k];if(!g)return;memKeep(c,g);const id=g.id;delete s.gear[k];
+  if(id&&k.startsWith("head"))BUILD.SLOTS.forEach(x=>{const h=s.gear[x.k];if(x.k.startsWith("head")&&h&&h.id===id)delete s.gear[x.k]})}
+// Take off all: every row of the Normal Equip tab (special equipment stays); the number of pieces taken off
+// (a multi-slot headgear once: its other rows are gone by the time they come up)
+function gearOffAll(c,s){let n=0;BUILD.SLOTS.forEach(x=>{const g=s.gear&&s.gear[x.k];if(!g)return;if(g.id&&BUILD.item(g.id))n++;gearOff(c,s,x.k)});return n}
 // a two-handed weapon takes both hands, so it and the Shield row (shield or left-hand weapon) can't both be worn: putting one on
 // takes the other off, remembered, as the game does. k is the row just filled
 const twoHandOn=gear=>{const w=gear&&gear.weapon&&BUILD.item(gear.weapon.id);return !!w&&BUILD.twoHanded(BUILD.WTYPE[w.type])};
@@ -514,8 +520,8 @@ function renderGearTable(){const c=C(),b=gearSet(c),mem=memOf(c);GEAR_LISTS={};l
     const refinable=it&&s.k!=="ammo"; // every part: some accessories and headgear refine though the data has no schedule for them
     // under a two-handed weapon the Shield row is closed; a shield saved there before stays editable so it can be taken off
     const both=s.k==="shield"&&twoHandOn(b.gear),w2=both&&BUILD.item(b.gear.weapon.id),off=both&&!it;
-    // Store keeps the piece in Storage (storage.js) with its refine, cards and affixes
-    const store=it&&s.k!=="ammo"?`<button type="button" class="small storeBtn" data-store="${s.k}" title="Keep it in Storage with its refine, cards and affixes, for any character">Store</button>`:"";
+    // Store keeps the piece in Storage (storage.js) with its refine, cards and affixes; Take off empties the row (gearOff)
+    const store=g.id?`<span class="rowActs">${it&&s.k!=="ammo"?`<button type="button" class="small" data-store="${s.k}" title="Keep it in Storage with its refine, cards and affixes, for any character">Store</button>`:""}<button type="button" class="small" data-off="${s.k}" title="Take it off: it keeps its refine, cards and affixes for when you put it on again">Take off</button></span>`:"";
     return `<tr data-slot="${s.k}"${both?' class="bothHands"':""}><td>${s.k==="shield"&&state.job==="Assassin"?"Shield / left hand":s.label}${both?`<div class="note">${it?"not counted: ":""}${esc(w2.name)} takes both hands</div>`:""}${store}</td><td><div class="itemBox">${iconHtml("gear",it&&it.id)}<input class="item" list="gl_${s.k}" placeholder="${off?"two-handed weapon":items.length?"none":"no items for this job"}" title="${off?esc(`${w2.name} is two-handed: take it off to use a shield${state.job==="Assassin"?" or a left-hand weapon":""}`):"The item, or its name from the equipment window (+7 Healing Shining Clip) or with its cards (+7 Shining Clip Vitata): sets the refine and cards too"}" value="${esc(it?labelOf(it,items):"")}"${off?" disabled":""}></div>${spFxLine(gearFx(it))}</td>
       <td>${refinable?`<input class="ref" type="number" min="0" max="20" value="${num(g.refine)}">`:""}</td><td><div class="cards">${cardBoxes}</div></td>
       <td>${it?optBoxes(s.k,g,it):""}</td></tr>`}).join("");
@@ -847,7 +853,7 @@ $("gearTable").addEventListener("change",e=>{const tr=e.target.closest("tr[data-
   if(e.target.classList.contains("item")){const v=e.target.value.trim();const id=GEAR_LISTS["g_"+k].get(v);
     // not on the list: read it as the equipment window names it, refine and cards included (they win over what the item last had)
     const r=id==null&&v?readGear(k,v):null;
-    if(!v){memKeep(c,g);delete b.gear[k]}else if(id!=null)gearPut(c,g,id);
+    if(!v)gearOff(c,b,k);else if(id!=null)gearPut(c,g,id);
     else if(r)gearRead(c,g,r);else{e.target.value=g.id?e.target.defaultValue:"";return}
     if(v)handsFree(c,b.gear,k);gearAlts(k,v,r);save();renderGearTable();renderAll();return}
   // picking an option keeps its value; "remove" drops it. The rows replace any text typed before the lists
@@ -867,6 +873,11 @@ $("checkGrid").addEventListener("input",e=>{const k=e.target.dataset.ck;if(!k)re
   // refresh just the difference marks while typing, so the box keeps focus
   CHECKS.forEach(([kk,,get])=>{const inp=$("checkGrid").querySelector(`[data-ck="${kk}"]`),mark=inp.nextElementSibling,g=b.check[kk],mine=BUILD_LAST?get(BUILD_LAST.fields):null;
     const d=g!=null&&mine!=null?g-mine:null;if(mark)mark.remove();if(d!=null)inp.insertAdjacentHTML("afterend",`<span class="${Math.abs(d)<0.5?"good":"bad"}">${d===0?"✓":(d>0?"+":"")+fmtP(+d.toFixed(1))}</span>`)})});
+// Take off on a gear row, and Take off all under the table
+$("gearTable").addEventListener("click",e=>{const x=e.target.closest("[data-off]");if(!x)return;const c=C();gearOff(c,gearSet(c),x.dataset.off);save();renderGearTable();renderAll()});
+$("gearOffAll").addEventListener("click",e=>{e.preventDefault();const c=C(),s=gearSet(c),n=Object.values(s.gear||{}).filter(g=>g&&g.id).length;if(!n)return showToast("Nothing to take off");
+  if(!confirm(`Take off every piece in ${setLabel(altIdx(c))}? Each keeps its refine, cards and affixes for when you put it on again. Special equipment stays on.`))return;
+  const k=gearOffAll(c,s);save();renderGearTable();renderAll();showToast(`Took off ${k} piece${k===1?"":"s"}`)});
 // "remove" on the typed option lines kept from before the lists
 $("gearTable").addEventListener("click",e=>{if(!e.target.closest("[data-optsdrop]"))return;e.preventDefault();const g=gearSet().gear[e.target.closest("tr").dataset.slot];if(!g)return;
   optDrop(g);save();renderGearTable();renderAll()});

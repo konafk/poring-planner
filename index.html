@@ -156,7 +156,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <div class="ewWrap" id="equipWin" aria-label="Equipped items"></div>
       </details>
       <details class="card sub" id="gearFold" open>
-        <summary title="The Normal Equip tab: item, refine, cards and affixes per slot"><b>Equipment</b><label class="note fxToggle" title="The effect of each item, card, costume stone, shadow shield and pet egg, under its box (here and in Special equipment)"><input type="checkbox" class="switch" role="switch" id="fxShow"><span>Show effects</span></label></summary>
+        <summary title="The Normal Equip tab: item, refine, cards and affixes per slot"><b>Equipment</b><span class="sumActs"><button type="button" class="small" id="gearOffAll" title="Take off every piece in the gear the table shows; each keeps its refine, cards and affixes. Special equipment stays on">Take off all</button><button type="button" class="small" id="storeOpen" title="Storage: gear kept for every character of this account">Open storage</button></span><label class="note fxToggle" title="The effect of each item, card, costume stone, shadow shield and pet egg, under its box (here and in Special equipment)"><input type="checkbox" class="switch" role="switch" id="fxShow"><span>Show effects</span></label></summary>
         <div class="scroll"><table id="gearTable"><thead><tr><th>Slot</th><th>Item</th><th>Refine</th><th>Cards</th><th>Affixes</th></tr></thead><tbody></tbody></table></div>
         <div id="gearLists"></div>
         <div class="note" id="gearAlts" hidden></div>
@@ -168,16 +168,17 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <div id="costumeLists"></div>
       </details>
       <details class="card sub" id="storeFold" open>
-        <summary title="Gear kept for every character of this account: each piece with its refine, cards and affixes, and whole gear sets"><b>Storage</b><span class="note" id="storeCount"></span></summary>
+        <summary title="Gear kept for every character of this account: each piece with its refine, cards and affixes, and whole gear sets"><b>Storage</b><button type="button" class="small storeClose" id="storeClose" title="Close the floating Storage (Open storage under the Equipment table brings it back)" hidden>Close</button></summary>
         <div class="bar gsetBar">
           <div class="seg storeSeg" role="radiogroup" aria-label="Storage tab" id="storeSeg"></div>
           <label class="note" id="storeMineWrap"><input type="checkbox" class="switch" role="switch" id="storeMine" checked><span id="storeMineTxt">Only what your job can wear</span></label>
           <span class="storeTop">
             <button type="button" class="small" id="storeAllBtn" title="Keep every piece the table shows, each with its refine, cards and affixes">Store every piece</button>
+            <button type="button" class="small" id="storeFloat" aria-pressed="false" title="Float Storage over the page, to put pieces on while you scroll the gear table">Float</button>
             <button type="button" class="small" id="storeSetBtn" title="Keep the whole gear set the table shows, special equipment included, to wear on any character">Store this set</button>
           </span>
         </div>
-        <div class="scroll"><table id="storeTable"><thead><tr><th>Item</th><th>Note</th><th>Stored</th><th></th></tr></thead><tbody></tbody></table></div>
+        <div class="scroll"><table id="storeTable"><thead><tr><th>Item</th><th>Note</th><th></th></tr></thead><tbody></tbody></table></div>
         <div class="note" id="storeEmpty"></div>
       </details>
       <details class="card sub" id="checkPanel">
