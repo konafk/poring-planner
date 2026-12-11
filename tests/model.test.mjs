@@ -3060,7 +3060,6 @@ t("storage: pieces and sets kept for every character, put back on as stored", ()
   run("storePut(C(),-1,['weapon'],storage().items[1])");
   assert.equal(w().id, run("PIKE")); assert.equal(w().refine, 7); assert.deepEqual(w().cards, [run("CARD")]); assert.equal(w().opts.length, 1);
   assert.equal(run("memOf(C())[ZWEI].refine"), 3);
-  assert.equal(run("storeWorn(C(),storage().items[1])"), true); assert.equal(run("storeWorn(C(),storage().items[0])"), false);
   // the same item worn is replaced by the stored one
   run("storePut(C(),-1,['weapon'],storage().items[0])"); assert.equal(w().refine, 9);
   // another character of the account sees the same storage; a job that can't wear it gets no places

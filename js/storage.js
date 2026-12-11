@@ -38,8 +38,6 @@ function storePutSet(c,i,x){const s=setAt(c,i),off=[];memAll(c,s.gear);Object.as
   Object.entries(s.gear).forEach(([k,g])=>{const it=g&&g.id&&BUILD.item(g.id);if(it&&canWear(it)&&(k!=="shield"||(it.slot||[]).includes("shield")||leftHandOk(it)))return;
     if(it&&!off.includes(it.name))off.push(it.name);delete s.gear[k]});
   handsFree(c,s.gear,"weapon");return off}
-// whether set i's gear has stored piece x on (in any row)
-const storeWorn=(c,x)=>{const k=pieceKey(x);return Object.values(gearSet(c).gear||{}).some(g=>g&&g.id===x.id&&pieceKey(storePiece(g))===k)};
 // "Weapon: +7 Pike · Armor: Formal Suit …" for a stored set
 const storeSetTxt=x=>BUILD.SLOTS.filter((s,j,a)=>{const g=(x.gear||{})[s.k];return g&&g.id&&BUILD.item(g.id)&&!(s.k.startsWith("head")&&a.slice(0,j).some(t=>((x.gear||{})[t.k]||{}).id===g.id))}).map(s=>gameName(x.gear[s.k]));
 let STORE_CAT="all",STORE_MINE=true;
@@ -60,8 +58,8 @@ function renderStorage(c=C()){const el=$("storeFold");if(!el)return;const st=sto
   if(STORE_CAT==="sets")rows=st.sets.map((x,k)=>{const names=storeSetTxt(x);shown++;
     return `<tr><td><b>${esc(x.name||"Gear set")}</b>${x.job?` <span class="pill">${esc(x.job)}</span>`:""}<div class="note storeSet" title="${esc(names.join("\n"))}">${esc(names.join(" · ")||"no gear")}</div></td>
       <td>${note("set",k,x.note)}</td><td class="storeActs"><button type="button" class="small" data-sputset="${k}" title="${esc(`Wear it as ${into}: the pieces there now come off, remembered`)}">Put on</button>${del("set",k)}</td></tr>`}).join("");
-  else rows=items.filter(r=>(STORE_CAT==="all"||storeCat(r.it)===STORE_CAT)).map(({x,k,it})=>{const pl=storePlaces(x);if(STORE_MINE&&!pl.length)return "";shown++;const on=storeWorn(c,x);
-    return `<tr${pl.length?"":' class="muted"'}><td><div class="itemBox">${iconHtml("gear",it.id)}<div><span data-info="item:${it.id}">${esc(gameName(x))}</span>${on?` <span class="pill up" title="${esc(into)} has it on">on</span>`:""}${storeDet(x)}</div></div>${pl.length?"":`<div class="note">${esc(state.job)} can't wear it</div>`}</td>
+  else rows=items.filter(r=>(STORE_CAT==="all"||storeCat(r.it)===STORE_CAT)).map(({x,k,it})=>{const pl=storePlaces(x);if(STORE_MINE&&!pl.length)return "";shown++;
+    return `<tr${pl.length?"":' class="muted"'}><td><div class="itemBox">${iconHtml("gear",it.id)}<div><span data-info="item:${it.id}">${esc(gameName(x))}</span>${storeDet(x)}</div></div>${pl.length?"":`<div class="note">${esc(state.job)} can't wear it</div>`}</td>
       <td>${note("item",k,x.note)}</td><td class="storeActs">${pl.map(rws=>putBtn(k,rws,it,pl.length)).join("")}${del("item",k)}</td></tr>`}).join("");
   const tb=$("storeTable").tBodies[0];if(!tb.contains(document.activeElement))tb.innerHTML=rows;$("storeTable").hidden=!shown;
   $("storeEmpty").textContent=shown?"":STORE_CAT==="sets"?"No sets stored yet. Store this set keeps the gear the table shows, for any character."
