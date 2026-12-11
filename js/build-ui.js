@@ -109,7 +109,7 @@ const CONS_PRESETS=[
   {name:"Small Mana Potion",id:23203,eff:"SP +5% every 5s"},
   {name:"Small Healing Potion",id:22817,eff:"HP +5% every 5s"},
   {name:"Unlimited Drink",id:23607,eff:"Max HP/Max SP +5%, Crit damage +5%, Ranged damage +5%, Magic damage +5%, Casting cannot be interrupted"},
-  {name:"Premium Course Meal",id:23604,eff:"All stats +5, ATK/MATK +20"},
+  {name:"Premium Course Meal",id:23604,sec:"food",eff:"All stats +5, ATK/MATK +20"}, // the mixed dish: under Food
   {name:"Enriched Abrasive",id:102892,eff:"CRIT +30"},
   {name:"Growth Elixir",id:105743,eff:"Base/Job EXP +50%",note:"doesn't stack with another growth elixir"},
   // client: "Increases item drop rate from monsters by 100% for 30 minutes"
@@ -249,13 +249,14 @@ function renderCons(){const c=C(),it=consItemsOf(c),ac=acctBuffsOf();
   {const p=CONS_PRESETS.find(x=>x.sec==="aspd");$("agiUpRow").innerHTML=`<div class="eqrow" data-ci="${esc(p.name)}"><label class="bar pbName"><input type="checkbox" data-f="on" ${it[p.name]?"checked":""}><a href="#" data-info="item:${p.id}" title="${esc(p.name)}">${itemIcon(p.id)}</a>${esc(p.name)}</label>
     <label class="bar agiUpAmt" title="The ASPD it adds, measured in game: your ASPD with the potion minus without it (at your AGI: the client says it scales like the ASPD potions). One value for every character">ASPD +<input class="w-2xs" type="number" min="0" max="20" step="1" id="agiUpAspd" value="${agiUpAspd()}"></label>
     <span class="note" id="agiUpNote">${esc(p.show)}</span></div>`}
-  $("consItems").innerHTML=CONS_PRESETS.filter(p=>!p.sec).map(p=>`<div class="eqrow" data-ci="${esc(p.name)}"><label class="bar pbName"><input type="checkbox" data-f="on" ${it[p.name]?"checked":""}><a href="#" data-info="item:${p.id}" title="${esc(p.name)}">${itemIcon(p.id)}</a>${esc(p.name)}</label>
-    <span class="note">${esc(p.show||p.eff||p.info||"")}${p.note?` · ${esc(p.note)}`:""}</span></div>`).join("");
+  const ciTile=p=>`<div class="eqrow" data-ci="${esc(p.name)}"><label class="bar pbName"><input type="checkbox" data-f="on" ${it[p.name]?"checked":""}><a href="#" data-info="item:${p.id}" title="${esc(p.name)}">${itemIcon(p.id)}</a>${esc(p.name)}</label>
+    <span class="note">${esc(p.show||p.eff||p.info||"")}${p.note?` · ${esc(p.note)}`:""}</span></div>`;
+  $("consItems").innerHTML=CONS_PRESETS.filter(p=>!p.sec).map(ciTile).join("");
   // cooking: a dish per stat, its icon opening its details
   const fd=foodOf(c);$("consFood").innerHTML=STAT6_UI.map(k=>{const id=+fd[k]||0,v=dishVal(k,id),K=k.toUpperCase();
     return `<div class="eqrow" data-food="${k}"><label class="bar pbName">${v?`<a href="#" data-info="item:${id}" title="${esc(itemName(id))}">${itemIcon(id)}</a>`:""}${K} food
       <select data-f="dish" aria-label="${K} dish"><option value="">none</option>${(dishes()[k]||[]).map(([d,n])=>`<option value="${d}"${d===id&&v?" selected":""}>${K} +${n} · ${esc(itemName(d))}</option>`).join("")}</select></label>
-      ${v?`<span class="note">${K} +${v} · the higher of this and Blessing of Yggdrasil counts</span>`:""}</div>`}).join("");
+      ${v?`<span class="note">${K} +${v} · the higher of this and Blessing of Yggdrasil counts</span>`:""}</div>`}).join("")+CONS_PRESETS.filter(p=>p.sec==="food").map(ciTile).join("");
   OWN_LISTS.forEach(L=>$(L.list).innerHTML=rowsOf(c,L.key).map((r,i)=>`<div class="eqrow" data-i="${i}">
     <input type="checkbox" data-f="on" ${r.on?"checked":""} aria-label="Use it">
     <input data-f="name" value="${esc(r.name||"")}" placeholder="name" class="w-2xl">
@@ -299,8 +300,8 @@ $("agiUpRow").addEventListener("input",e=>{if(e.target.id!=="agiUpAspd")return;c
 $("agiUpRow").addEventListener("focusout",e=>{if(e.target.id==="agiUpAspd")e.target.value=agiUpAspd()});
 $("acctBuffs").addEventListener("change",e=>{const row=e.target.closest("[data-ab]");if(!row||e.target.dataset.f!=="on")return;const ac=acctBuffsOf();
   if(e.target.checked)ac[row.dataset.ab]=true;else delete ac[row.dataset.ab];save();renderAll()});
-$("consItems").addEventListener("change",e=>{const row=e.target.closest("[data-ci]");if(!row||e.target.dataset.f!=="on")return;const it=consItemsOf(C());
-  if(e.target.checked)it[row.dataset.ci]=true;else delete it[row.dataset.ci];save();renderAll()});
+["consItems","consFood"].forEach(id=>$(id).addEventListener("change",e=>{const row=e.target.closest("[data-ci]");if(!row||e.target.dataset.f!=="on")return;const it=consItemsOf(C());
+  if(e.target.checked)it[row.dataset.ci]=true;else delete it[row.dataset.ci];save();renderAll()}));
 OWN_LISTS.forEach(L=>{
   $(L.add).addEventListener("click",()=>{rowsOf(C(),L.key).push({on:true,name:"",eff:""});save();renderCons();renderAll()});
   $(L.list).addEventListener("click",e=>{if(!e.target.closest("[data-del]"))return;rowsOf(C(),L.key).splice(+e.target.closest(".eqrow").dataset.i,1);save();renderCons();renderAll()});
