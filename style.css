@@ -444,6 +444,18 @@ td .map{cursor:default}
 #gearTable .opt input,#specialTable .opt input{width:72px;flex:none}
 /* a Job Essence's effect wraps to the width of its list instead of stretching the table */
 #gearTable .essFx{white-space:normal;width:0;min-width:100%;text-align:left}
+/* Storage (storage.js): Store under each gear row's slot name, the stored pieces and sets with a note and Put on */
+#gearTable .storeBtn{display:block;margin-top:4px;padding:2px 8px;font-size:12px}
+#storeFold>summary .note{margin-left:10px;font-weight:400}
+.storeSeg{flex-wrap:wrap}.storeSeg button{white-space:nowrap;padding:4px 10px}
+.storeTop{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+#storeMineWrap{display:inline-flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer;font-weight:400}
+#storeTable td{vertical-align:middle;font-family:var(--body);text-align:left}#storeTable th{text-align:left}
+#storeTable .itemBox{display:flex;align-items:center;gap:8px;min-width:240px}
+#storeTable input{padding:4px 8px;font-size:13px;width:100%;min-width:140px}
+#storeTable .storeActs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+#storeTable tr.muted td:first-child{opacity:.6}
+#storeTable .storeSet{max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #enchTable td.name,#enchFxHead{text-align:left}
 #enchTable .enchFx{white-space:normal;min-width:320px}
 #gearTable .cards{display:flex;gap:6px;min-width:180px}

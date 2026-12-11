@@ -167,6 +167,19 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <div class="bar"><button type="button" class="small" id="specialAdd">+ Add other special equipment</button></div>
         <div id="costumeLists"></div>
       </details>
+      <details class="card sub" id="storeFold" open>
+        <summary title="Gear kept for every character of this account: each piece with its refine, cards and affixes, and whole gear sets"><b>Storage</b><span class="note" id="storeCount"></span></summary>
+        <div class="bar gsetBar">
+          <div class="seg storeSeg" role="radiogroup" aria-label="Storage tab" id="storeSeg"></div>
+          <label class="note" id="storeMineWrap"><input type="checkbox" class="switch" role="switch" id="storeMine" checked><span id="storeMineTxt">Only what your job can wear</span></label>
+          <span class="storeTop">
+            <button type="button" class="small" id="storeAllBtn" title="Keep every piece the table shows, each with its refine, cards and affixes">Store every piece</button>
+            <button type="button" class="small" id="storeSetBtn" title="Keep the whole gear set the table shows, special equipment included, to wear on any character">Store this set</button>
+          </span>
+        </div>
+        <div class="scroll"><table id="storeTable"><thead><tr><th>Item</th><th>Note</th><th>Stored</th><th></th></tr></thead><tbody></tbody></table></div>
+        <div class="note" id="storeEmpty"></div>
+      </details>
       <details class="card sub" id="checkPanel">
         <summary title="Type your status window's totals to see where the build is off"><b>Check against the game</b></summary>
         <div class="note">ATK/DEF: both parts added · FLEE without "+N" · ✓ = match, a number = how far off. Max HP/SP typed here replace the computed ones.</div>
@@ -1046,6 +1059,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
 <script src="js/build-ui.js"></script>
 <script src="js/ref.js"></script>
 <script src="js/gear-db.js"></script>
+<script src="js/storage.js"></script>
 <script src="js/recipes.js"></script>
 <script src="js/craftsim.js"></script>
 <script src="js/info.js"></script>

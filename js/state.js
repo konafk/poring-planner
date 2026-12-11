@@ -210,6 +210,18 @@ delete state.flyPrice;
 // (0 the default), clothes dye number (0 undyed) and whether a 2nd job wears its transcendent look
 state.look={sex:state.look&&state.look.sex==="f"?"f":"m",hair:Math.max(1,Math.round(+(state.look&&state.look.hair))||1),
   color:Math.max(0,Math.round(+(state.look&&state.look.color))||0),dye:Math.max(0,Math.round(+(state.look&&state.look.dye))||0),trans:!!(state.look&&state.look.trans)};
+// per account: the gear storage (storage.js), for every character. Pieces {id, refine, cards, opts, optsText (typed affixes the lists
+// don't read), note, t: when stored} and whole gear sets {name, note, job: the job it was stored from, gear, stones, special, t},
+// at most STORE_MAX of each
+const STORE_MAX={items:300,sets:50},STORE_NOTE_MAX=60;
+{const t=objOr(state.storage),txt=(v,n)=>typeof v==="string"&&v.trim()?v.trim().slice(0,n):"",pos=v=>Number.isInteger(+v)&&+v>0,
+    when=x=>Number.isFinite(+x.t)?+x.t:0,words=(x,k,n)=>txt(x[k],n)?{[k]:txt(x[k],n)}:{};
+  state.storage={items:(Array.isArray(t.items)?t.items:[]).filter(x=>x&&typeof x==="object"&&pos(x.id)).slice(0,STORE_MAX.items).map(x=>({id:+x.id,
+      refine:Math.max(0,Math.min(20,Math.round(+x.refine)||0)),cards:(Array.isArray(x.cards)?x.cards:[]).slice(0,4).map(v=>pos(v)?+v:null),
+      opts:(Array.isArray(x.opts)?x.opts:[]).filter(o=>o&&typeof o.k==="string").slice(0,6).map(o=>({k:o.k,v:o.v===""||!Number.isFinite(+o.v)?"":+o.v})),
+      ...words(x,"optsText",200),...words(x,"note",STORE_NOTE_MAX),t:when(x)})),
+    sets:(Array.isArray(t.sets)?t.sets:[]).filter(x=>x&&typeof x==="object"&&x.gear&&typeof x.gear==="object"&&!Array.isArray(x.gear)).slice(0,STORE_MAX.sets).map(x=>({
+      ...words(x,"name",SET_NAME_MAX),...words(x,"note",STORE_NOTE_MAX),...(typeof x.job==="string"&&JOBS[x.job]?{job:x.job}:{}),gear:x.gear,stones:objOr(x.stones),special:objOr(x.special),t:when(x)}))}}
 // the Stylist tab (stylist.js): the job, gender, hair style, hair colour, clothes colour, transcendent look, riding the Halter Lead's mount (ride),
 // headgear and costumes being tried (a job it
 // has no look for falls back when drawn)

@@ -37,6 +37,7 @@ Plain scripts that `index.html` loads in this order. They share one global scope
 | `build-ui.js` | Build mode, consumables and the equipment stats rows. |
 | `ref.js` | The EXP tables and Formulas tabs, and the Character tab's Compare gear. |
 | `gear-db.js` | The Equipment and Cards tabs (filters, effects text) and the Equip dialog that puts gear or a card in a gear set. |
+| `storage.js` | The Character tab's Storage: pieces and gear sets kept for every character of the account (`state.storage`, cleaned in `state.js`), the Store button on each gear row, and Put on into the gear the table is editing. |
 | `recipes.js` | The Recipes tab (with the Jellostones and Expedition upgrades from `data/memorial.js`), and the recipes that make or use each item (the details popup lists them). |
 | `info.js` | The details popup for a monster, item, piece of gear or card, opened from any name with `data-info="mob:<id>"` or `"item:<id>"`. |
 | `memorial.js` | The Memorial dungeons tab: the Jellostone tracker and its estimate, the Expedition upgrades, the memorial dungeons and their gear's enchants. |

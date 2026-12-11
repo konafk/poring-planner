@@ -3045,6 +3045,43 @@ t("remembered gear: swapping a part out and back keeps its refine, cards and aff
   assert.equal(run("'mem' in charSnap().build"), false);
 });
 
+t("storage: pieces and sets kept for every character, put back on as stored", () => {
+  run(`{state.storage={items:[],sets:[]};state.job="Knight";state.chars={};const c=C();c.mode="build";const b=buildOf(c);const id=n=>EQUIP.find(x=>x.name===n).id;
+    globalThis.PIKE=id("Pike");globalThis.ZWEI=id("Zweihander");globalThis.CARD=CARDS.find(x=>(x.slot||[]).includes("weapon")).id;
+    b.gear={weapon:{id:PIKE,refine:7,cards:[CARD,null],opts:[{k:BUILD.OPTIONS[0].k,v:5}]}}}`);
+  const w = () => JSON.parse(run("JSON.stringify(buildOf(C()).gear.weapon)"));
+  assert.equal(run("storeAdd(buildOf(C()).gear.weapon)"), "added");
+  assert.equal(run("storeAdd(buildOf(C()).gear.weapon)"), "same");                                // the same piece again: kept once
+  assert.deepEqual(JSON.parse(run("JSON.stringify(storage().items[0].cards)")), [run("CARD")]);   // the empty box at the end doesn't count
+  run("buildOf(C()).gear.weapon.refine=9"); assert.equal(run("storeAdd(buildOf(C()).gear.weapon)"), "added");   // +9: another piece
+  assert.equal(run("storage().items.length"), 2); assert.equal(run("storage().items[0].refine"), 9);           // newest first
+  // put the +7 back on over a Zweihander: the Zweihander comes off remembered, the Pike is as stored
+  run("gearPut(C(),buildOf(C()).gear.weapon,ZWEI);buildOf(C()).gear.weapon.refine=3");
+  run("storePut(C(),-1,['weapon'],storage().items[1])");
+  assert.equal(w().id, run("PIKE")); assert.equal(w().refine, 7); assert.deepEqual(w().cards, [run("CARD")]); assert.equal(w().opts.length, 1);
+  assert.equal(run("memOf(C())[ZWEI].refine"), 3);
+  assert.equal(run("storeWorn(C(),storage().items[1])"), true); assert.equal(run("storeWorn(C(),storage().items[0])"), false);
+  // the same item worn is replaced by the stored one
+  run("storePut(C(),-1,['weapon'],storage().items[0])"); assert.equal(w().refine, 9);
+  // another character of the account sees the same storage; a job that can't wear it gets no places
+  run("state.job='Wizard'"); assert.equal(run("storage().items.length"), 2); assert.equal(run("storePlaces(storage().items[0]).length"), 0);
+  run("state.job='Knight'"); assert.deepEqual(JSON.parse(run("JSON.stringify(storePlaces(storage().items[0]))")), [["weapon"]]);
+  // a stored set: put on as your gear; pieces your job can't wear stay off
+  assert.equal(run("storeSetAdd(buildOf(C()),'  MVP  ')"), true); assert.equal(run("storage().sets[0].name"), "MVP"); assert.equal(run("storage().sets[0].job"), "Knight");
+  run("buildOf(C()).gear={}"); assert.deepEqual(JSON.parse(run("JSON.stringify(storePutSet(C(),-1,storage().sets[0]))")), []); assert.equal(w().refine, 9);
+  run("state.job='Wizard';buildOf(C()).mode='build'"); const off = JSON.parse(run("JSON.stringify(storePutSet(C(),-1,storage().sets[0]))"));
+  assert.deepEqual(off, ["Pike"]); assert.equal(run("'weapon' in buildOf(C()).gear"), false);
+  // storeAll: every piece once (a multi-slot headgear's rows count once), never the arrows
+  run("state.job='Knight';storage().items=[]");
+  assert.deepEqual(JSON.parse(run("JSON.stringify(storeAll({weapon:{id:PIKE,refine:1},ammo:{id:PIKE},headTop:{id:ZWEI},headMid:{id:ZWEI}}))")), { added: 2, same: 0, full: 0 });
+  assert.equal(run("'storage' in charSnap()"), false);                                           // share links don't carry it
+  // a save's storage is cleaned when the page loads: bad pieces and sets go, notes are trimmed text
+  const two = load({ job: "Knight", storage: { items: [{ id: 1201, refine: "7", cards: [4001, "x"], note: "  for MVPs  " }, { id: "x" }, null],
+    sets: [{ name: "Farm", gear: { weapon: { id: 1201 } }, job: "Nope" }, { gear: [] }] } });
+  assert.deepEqual(JSON.parse(two("JSON.stringify(state.storage.items)")), [{ id: 1201, refine: 7, cards: [4001, null], opts: [], note: "for MVPs", t: 0 }]);
+  assert.equal(two("state.storage.sets.length"), 1); assert.equal(two("'job' in state.storage.sets[0]"), false);
+});
+
 t("named gear sets: renaming, the name going with the gear on Swap, and saved loadouts from older saves coming in as sets", () => {
   run(`{state.job="Knight";state.chars={};const c=C();c.mode="build";const id=n=>EQUIP.find(x=>x.name===n).id;
     globalThis.PIKE=id("Pike");globalThis.ZWEI=id("Zweihander");buildOf(c).gear={weapon:{id:PIKE,refine:7}}}`);
