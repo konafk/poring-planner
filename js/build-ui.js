@@ -428,6 +428,19 @@ function refFx(it,refine){const gs=(it&&it.g||[]).map(g=>[g,typeof fxGroup==="fu
 const refFxSpan=(x,refine)=>x.st?`<span class="ref-${x.st}" title="${x.st==="on"?`Counted: the item is +${num(refine)}`:`Needs +${x.r}: ${x.r-num(refine)} more refine${x.r-num(refine)>1?"s":""}`}">${esc(x.t)}</span>`:esc(x.t);
 function refFxLine(it,refine){const fx=refFx(it,refine);if(!fx.length)return "";
   return `<div class="note fxLine" data-reffx>${fx.map(x=>refFxSpan(x,refine)).join(" · ")}</div>`}
+// the item sets a gear row set completes, as the build counts them (build.js): a piece is a worn item or a card in one, a multi-slot
+// headgear counts once, a shield beside a two-handed weapon doesn't count; sum = the item pieces' refines ("combined refine +21")
+function setsDone(gear){gear=gear||{};const two=twoHandOn(gear),worn=[];
+  BUILD.SLOTS.forEach(s=>{const g=gear[s.k],it=g&&BUILD.item(g.id);if(!it||(s.k==="shield"&&two))return;
+    if(s.k.startsWith("head")&&worn.some(w=>w.it===it&&w.slot.startsWith("head")))return;
+    worn.push({it,r:num(g.refine),slot:s.k,cards:(g.cards||[]).map(id=>BUILD.item(id)).filter(Boolean)})});
+  const at=p=>worn.find(w=>w.it.slug===p||w.cards.some(c=>c.slug===p));
+  return (typeof SETS!=="undefined"?SETS:[]).map(st=>{const ps=st.pieces.map(at);if(ps.some(p=>!p))return null;
+    return {st,sum:ps.reduce((a,w,i)=>a+(w.it.slug===st.pieces[i]?w.r:0),0)}}).filter(Boolean)}
+// a done set's bonuses: a "combined refine +21" one marked like a refine bonus, against the pieces' summed refine
+function setFxHtml(d){const gs=(d.st.g||[]).map(g=>[g,typeof fxGroup==="function"?fxGroup(g):""]).filter(([,t])=>t);
+  const next=Math.min(...gs.map(([g])=>g.rs).filter(x=>x!=null&&x>d.sum));
+  return gs.map(([g,t])=>g.rs==null?esc(t):`<span class="ref-${d.sum>=g.rs?"on":g.rs===next?"next":"off"}" title="${d.sum>=g.rs?`Counted: the pieces' refines add up to +${d.sum}`:`Needs a combined refine of +${g.rs}: ${g.rs-d.sum} more`}">${esc(t)}</span>`).join(" · ")}
 // only the refine bonuses, marked (Storage lists them under a stored piece); "" for an item with none
 const refBonusHtml=(it,refine)=>refFx(it,refine).filter(x=>x.st).map(x=>refFxSpan(x,refine)).join(" · ");
 const shFx=x=>stoneFx({b:(x.g||[]).flatMap(g=>g.b||[])});

@@ -39,6 +39,12 @@ function storePutSet(c,i,x){const s=setAt(c,i),off=[];memAll(c,s.gear);Object.as
     if(it&&!off.includes(it.name))off.push(it.name);delete s.gear[k]});
   handsFree(c,s.gear,"weapon");return off}
 // "Weapon: +7 Pike · Armor: Formal Suit …" for a stored set
+// under a stored set: each piece's refine bonuses at its refine, then each item set its pieces complete with that set's bonuses
+function storeSetFx(x){const g=x.gear||{},seen=new Set(),out=[];
+  BUILD.SLOTS.forEach(s=>{const p=g[s.k],it=p&&BUILD.item(p.id);if(!it||seen.has(p.id)&&s.k.startsWith("head"))return;seen.add(p.id);
+    const rb=refBonusHtml(it,p.refine);if(rb)out.push(`<div class="storeRef"><span class="storeRefOf">${esc(gameName(p))}:</span> ${rb}</div>`)});
+  setsDone(g).forEach(d=>{const fx=setFxHtml(d);out.push(`<div class="storeRef storeSetFx"><b>${esc(d.st.name)}</b>${fx?`: ${fx}`:""}</div>`)});
+  return out.length?`<div class="storeDet">${out.join("")}</div>`:""}
 const storeSetTxt=x=>BUILD.SLOTS.filter((s,j,a)=>{const g=(x.gear||{})[s.k];return g&&g.id&&BUILD.item(g.id)&&!(s.k.startsWith("head")&&a.slice(0,j).some(t=>((x.gear||{})[t.k]||{}).id===g.id))}).map(s=>gameName(x.gear[s.k]));
 let STORE_CAT="all",STORE_MINE=true;
 // under a stored piece: its refine bonuses marked at its refine (refBonusHtml), each card with its picture and effect (gearFx; the same card twice once, "×2"), then each affix with its value
@@ -56,7 +62,7 @@ function renderStorage(c=C()){const el=$("storeFold");if(!el)return;const st=sto
   const note=(kind,k,v)=>`<input data-snote="${kind}:${k}" maxlength="${STORE_NOTE_MAX}" placeholder="note" value="${esc(v||"")}" aria-label="Note">`;
   let rows="",shown=0;
   if(STORE_CAT==="sets")rows=st.sets.map((x,k)=>{const names=storeSetTxt(x);shown++;
-    return `<tr><td><b>${esc(x.name||"Gear set")}</b>${x.job?` <span class="pill">${esc(x.job)}</span>`:""}<div class="note storeSet" title="${esc(names.join("\n"))}">${esc(names.join(" · ")||"no gear")}</div></td>
+    return `<tr><td><b>${esc(x.name||"Gear set")}</b>${x.job?` <span class="pill">${esc(x.job)}</span>`:""}<div class="note storeSet" title="${esc(names.join("\n"))}">${esc(names.join(" · ")||"no gear")}</div>${storeSetFx(x)}</td>
       <td>${note("set",k,x.note)}</td><td class="storeActs"><button type="button" class="small" data-sputset="${k}" title="${esc(`Wear it as ${into}: the pieces there now come off, remembered`)}">Put on</button>${del("set",k)}</td></tr>`}).join("");
   else rows=items.filter(r=>(STORE_CAT==="all"||storeCat(r.it)===STORE_CAT)).map(({x,k,it})=>{const pl=storePlaces(x);if(STORE_MINE&&!pl.length)return "";shown++;
     return `<tr${pl.length?"":' class="muted"'}><td><div class="itemBox">${iconHtml("gear",it.id)}<div><span data-info="item:${it.id}">${esc(gameName(x))}</span>${storeDet(x)}</div></div>${pl.length?"":`<div class="note">${esc(state.job)} can't wear it</div>`}</td>

@@ -3098,6 +3098,20 @@ t("refine bonuses under a gear row: reached, the next one, the rest", () => {
   assert.equal(run("storeDet({id:BUILD.item(470466)&&EQUIP.find(x=>!(x.g||[]).some(g=>g.r!=null)).id,refine:5,cards:[],opts:[]})"), "");
 });
 
+t("stored sets: each piece's refine bonuses, and the item sets they complete with a combined refine marked", () => {
+  // Expedition Set (Physical): manteau, armor, ring, boots; ATK +20, and at combined refine +21 cast and attack delay -5%
+  const gear = r => JSON.stringify({ garment: { id: 20868, refine: r }, armor: { id: 15221, refine: 7 }, acc1: { id: 28540, refine: 0 }, shoes: { id: 22151, refine: 7 } });
+  const done = r => JSON.parse(run(`JSON.stringify(setsDone(${gear(r)}).map(d=>[d.st.slug,d.sum]))`));
+  assert.deepEqual(done(6), [["expedition-physical-set", 20]]);
+  assert.match(run(`storeSetFx({gear:${gear(6)}})`), /<b>Expedition Set \(Physical\)<\/b>: ATK \+20 · <span class="ref-next"[^>]*>combined refine \+21:/);
+  assert.match(run(`storeSetFx({gear:${gear(7)}})`), /<span class="ref-on" title="Counted: the pieces' refines add up to \+21">combined refine \+21:/);
+  // a piece missing: no set
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(setsDone({garment:{id:20868,refine:7},armor:{id:15221,refine:7}}))`)), []);
+  // a piece's own refine bonus is listed by name
+  assert.match(run(`storeSetFx({gear:{shoes:{id:470466,refine:7}}})`), /storeRefOf">\+7 Hill Patrol Boots:<\/span> <span class="ref-on"/);
+  assert.equal(run(`storeSetFx({gear:{}})`), "");
+});
+
 t("take off: a row or every row, remembered; a multi-slot headgear leaves every row it fills", () => {
   run(`{state.job="Knight";state.chars={};const c=C();c.mode="build";const id=n=>EQUIP.find(x=>x.name===n).id;globalThis.PIKE=id("Pike");
     const hat=EQUIP.find(x=>(x.slot||[]).includes("head_upper")&&(x.slot||[]).includes("head_middle"));globalThis.HAT=hat.id;

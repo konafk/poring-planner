@@ -457,9 +457,9 @@ td .map{cursor:default}
 #storeTable td{vertical-align:middle;font-family:var(--body);text-align:left}#storeTable th{text-align:left}
 #storeTable .itemBox{display:flex;align-items:center;gap:8px;min-width:240px}
 #storeTable input{padding:4px 8px;font-size:13px;width:100%;min-width:140px}
-#storeTable .storeDet{display:flex;flex-direction:column;gap:3px;margin-top:4px;font-size:12px;color:var(--muted)}#storeTable .storeCard{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}#storeTable .storeCardName{display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:var(--fg)}#storeTable .storeFx{white-space:normal}#storeTable .storeOpts{display:flex;flex-wrap:wrap;gap:4px}#storeTable .storeActs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+#storeTable .storeDet{display:flex;flex-direction:column;gap:3px;margin-top:4px;font-size:12px;color:var(--muted);white-space:normal;max-width:520px}#storeTable .storeCard{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}#storeTable .storeCardName{display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:var(--fg)}#storeTable .storeFx{white-space:normal}#storeTable .storeOpts{display:flex;flex-wrap:wrap;gap:4px}#storeTable .storeActs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 #storeTable tr.muted td:first-child{opacity:.6}
-#storeTable .storeSet{max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#storeTable .storeSet{max-width:520px;white-space:normal}
 #enchTable td.name,#enchFxHead{text-align:left}
 #enchTable .enchFx{white-space:normal;min-width:320px}
 #gearTable .cards{display:flex;gap:6px;min-width:180px}
@@ -479,7 +479,7 @@ td .map{cursor:default}
 #gearTable .cards>.fxLine{margin-top:-4px}
 #buildPanel.fxOff .fxLine{display:none}
 /* a refine bonus under a gear row: reached, the next to reach, or further off */
-:is(.fxLine,.storeRef) .ref-on{color:var(--good);font-weight:500}:is(.fxLine,.storeRef) .ref-next{color:var(--warn)}:is(.fxLine,.storeRef) .ref-off{opacity:.6}
+:is(.fxLine,.storeRef) .ref-on{color:var(--good);font-weight:500}:is(.fxLine,.storeRef) .ref-next{color:var(--warn)}:is(.fxLine,.storeRef) .ref-off{opacity:.6}#storeTable .storeRefOf{color:var(--muted)}#storeTable .storeSetFx b{font-weight:600}
 /* in the Equipment header row, on the right; a click on it flips the switch, not the fold */
 .fxToggle{display:inline-flex;flex-direction:row;align-items:center;align-self:center;gap:8px;margin-left:auto;cursor:pointer;user-select:none;font-weight:400}
 .fxToggle:hover{color:var(--fg)}
