@@ -479,7 +479,10 @@ td .map{cursor:default}
 #gearTable .cards>.fxLine{margin-top:-4px}
 #buildPanel.fxOff .fxLine{display:none}
 /* a refine bonus under a gear row: reached, the next to reach, or further off */
-:is(.fxLine,.storeRef) .ref-on{color:var(--good);font-weight:500}:is(.fxLine,.storeRef) .ref-next{color:var(--warn)}:is(.fxLine,.storeRef) .ref-off{opacity:.6}#storeTable .storeRefOf{color:var(--muted)}#storeTable .storeSetFx b{font-weight:600}
+#storeTable .storeRefOf{color:var(--muted)}
+/* the item sets the gear being edited completes, under the Equipment table */
+#gearSets{margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;display:flex;flex-direction:column;gap:4px}#gearSets[hidden]{display:none}#gearSets .gearSet{color:var(--muted)}#gearSets .gearSet b{color:var(--fg);font-weight:600}
+:is(.fxLine,.storeRef,#gearSets) .ref-on{color:var(--good);font-weight:500}:is(.fxLine,.storeRef,#gearSets) .ref-next{color:var(--warn)}:is(.fxLine,.storeRef,#gearSets) .ref-off{opacity:.6}#storeTable .storeSetFx b{font-weight:600}
 /* in the Equipment header row, on the right; a click on it flips the switch, not the fold */
 .fxToggle{display:inline-flex;flex-direction:row;align-items:center;align-self:center;gap:8px;margin-left:auto;cursor:pointer;user-select:none;font-weight:400}
 .fxToggle:hover{color:var(--fg)}

@@ -441,6 +441,11 @@ function setsDone(gear){gear=gear||{};const two=twoHandOn(gear),worn=[];
 function setFxHtml(d){const gs=(d.st.g||[]).map(g=>[g,typeof fxGroup==="function"?fxGroup(g):""]).filter(([,t])=>t);
   const next=Math.min(...gs.map(([g])=>g.rs).filter(x=>x!=null&&x>d.sum));
   return gs.map(([g,t])=>g.rs==null?esc(t):`<span class="ref-${d.sum>=g.rs?"on":g.rs===next?"next":"off"}" title="${d.sum>=g.rs?`Counted: the pieces' refines add up to +${d.sum}`:`Needs a combined refine of +${g.rs}: ${g.rs-d.sum} more`}">${esc(t)}</span>`).join(" · ")}
+// a set's pieces by name (a piece's slug ends in its item or card id)
+const setPieceNames=st=>st.pieces.map(p=>{const it=BUILD.item(+String(p).split("-").pop());return it?it.name:p});
+// under the Equipment table: every item set the gear being edited completes, with its bonuses (hidden when none)
+function renderGearSets(b){const el=$("gearSets");if(!el)return;const ds=setsDone((b||{}).gear);el.hidden=!ds.length;
+  el.innerHTML=ds.length?`<b>Set bonuses</b>${ds.map(d=>{const fx=setFxHtml(d);return `<div class="gearSet"><b title="${esc(setPieceNames(d.st).join("\n"))}">${esc(d.st.name)}</b>${fx?`: ${fx}`:""}</div>`}).join("")}`:""}
 // only the refine bonuses, marked (Storage lists them under a stored piece); "" for an item with none
 const refBonusHtml=(it,refine)=>refFx(it,refine).filter(x=>x.st).map(x=>refFxSpan(x,refine)).join(" · ");
 const shFx=x=>stoneFx({b:(x.g||[]).flatMap(g=>g.b||[])});
@@ -549,7 +554,7 @@ function renderGearTable(){const c=C(),b=gearSet(c),mem=memOf(c);GEAR_LISTS={};l
     return `<tr data-slot="${s.k}"${both?' class="bothHands"':""}><td>${s.k==="shield"&&state.job==="Assassin"?"Shield / left hand":s.label}${both?`<div class="note">${it?"not counted: ":""}${esc(w2.name)} takes both hands</div>`:""}${store}</td><td><div class="itemBox">${iconHtml("gear",it&&it.id)}${refinable?`<span class="refBox" title="Refine (+0 to +20)"><span aria-hidden="true">+</span><input class="ref" type="number" min="0" max="20" value="${num(g.refine)}" aria-label="Refine"></span>`:""}<input class="item" list="gl_${s.k}" placeholder="${off?"two-handed weapon":items.length?"none":"no items for this job"}" title="${off?esc(`${w2.name} is two-handed: take it off to use a shield${state.job==="Assassin"?" or a left-hand weapon":""}`):"The item, or its name from the equipment window (+7 Healing Shining Clip) or with its cards (+7 Shining Clip Vitata): sets the refine and cards too"}" value="${esc(it?labelOf(it,items):"")}"${off?" disabled":""}></div>${refFxLine(it,g.refine)}</td>
       <td></td><td><div class="cards">${cardBoxes}</div></td>
       <td>${it?optBoxes(s.k,g,it):""}</td></tr>`}).join("");
-  $("gearTable").tBodies[0].innerHTML=rows;$("gearLists").innerHTML=lists;renderStones();
+  $("gearTable").tBodies[0].innerHTML=rows;$("gearLists").innerHTML=lists;renderGearSets(b);renderStones();
   BUILD.SLOTS.forEach(s=>{const g=b.gear[s.k];if(g)BUILD.optRows(g.opts).forEach((x,i)=>{const el=$("gearTable").querySelector(`tr[data-slot="${s.k}"] [data-opt="${i}"]`);if(el)el.value=x.k})})}
 // ---- the equipment window, drawn like the game's Equipped Items: your job's look (data/sprites.js, tools/export_sprites.py; gender and
 // hair style per account, state.look) between two columns of slots in the game's order, each with its icon and its name as the game
@@ -910,7 +915,7 @@ $("gearTable").addEventListener("input",e=>{if(e.target.dataset.optv!=null){cons
   if(!e.target.classList.contains("ref"))return;const k=e.target.closest("tr").dataset.slot;const g=gearSet().gear[k];if(!g)return;
   g.refine=Math.max(0,Math.min(20,num(e.target.value)));save();renderAll();
   // the row's refine bonuses follow the refine typed, without redrawing the table (the box keeps focus)
-  const fl=e.target.closest("tr").querySelector("[data-reffx]"),it=BUILD.item(g.id);if(fl)fl.outerHTML=refFxLine(it,g.refine)});
+  const fl=e.target.closest("tr").querySelector("[data-reffx]"),it=BUILD.item(g.id);if(fl)fl.outerHTML=refFxLine(it,g.refine);renderGearSets(gearSet(C()))});
 // ---- other gear sets: + Add set adds one and Remove set takes it away; the gear table edits set i after "Set i" is picked. Your gear
 // stays what the page works with, and Compare gear (Character tab, ref.js) works them all out side by side. "Swap" makes a set your gear (and yours
 // that set), so you can switch back ----

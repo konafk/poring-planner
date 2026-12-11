@@ -3110,6 +3110,14 @@ t("stored sets: each piece's refine bonuses, and the item sets they complete wit
   // a piece's own refine bonus is listed by name
   assert.match(run(`storeSetFx({gear:{shoes:{id:470466,refine:7}}})`), /storeRefOf">\+7 Hill Patrol Boots:<\/span> <span class="ref-on"/);
   assert.equal(run(`storeSetFx({gear:{}})`), "");
+  // under the Equipment table: the sets the gear being edited completes, hidden when none
+  run(`globalThis.gsGet=document.getElementById;globalThis.gsEl={};document.getElementById=id=>id==="gearSets"?gsEl:gsGet(id)`);
+  run(`renderGearSets({gear:${gear(7)}})`);
+  assert.equal(run(`gsEl.hidden`), false);
+  assert.match(run(`gsEl.innerHTML`), /<b title="Expedition Manteau\n[^"]*">Expedition Set \(Physical\)<\/b>: ATK \+20 · <span class="ref-on"/);
+  run(`renderGearSets({gear:{}})`);
+  assert.equal(run(`gsEl.hidden`), true);
+  run(`document.getElementById=gsGet`);
 });
 
 t("take off: a row or every row, remembered; a multi-slot headgear leaves every row it fills", () => {
