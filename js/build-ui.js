@@ -620,15 +620,16 @@ function wornFromSet(b){const CL=typeof COSTUME_LOOKS!=="undefined"&&COSTUME_LOO
   ids(Object.values((b.special||{}).costume||{})).forEach(id=>put("cos",id));
   return w}
 // the body a look is drawn with (data/sprites.js): the job's own (a Novice's for a job with no look), its transcendent look (trans, a 2nd
-// job's), riding the Halter Lead's mount (ride), or both, where the client has it. set: the body per gender; pal: its clothes colours'
-// set; key: "<job>", "<job>+", "<job>~" or "<job>+~", as the garment sheets and animated looks name it
-const LOOK_SETS={"":"body","+":"trans","~":"ride","+~":"rideTrans"};
+// job's), riding a mount (ride: true for the Halter Lead's, "peco" for a Knight's or Crusader's Peco Peco), or both, where the client
+// has it. set: the body per gender; pal: its clothes colours' set; key: "<job>", "<job>+", "<job>~", "<job>+~", "<job>@" or "<job>+@",
+// as the garment sheets and animated looks name it
+const LOOK_SETS={"":"body","+":"trans","~":"ride","+~":"rideTrans","@":"peco","+@":"pecoTrans"};
 function lookBody(job,trans,ride){const S=JOB_SPRITES,j=S.body[job]?job:"Novice",t=!!(trans&&EW_TRANS[j]&&(S.trans||{})[j]);
-  const r=!!(ride&&(S[t?"rideTrans":"ride"]||{})[j]),sfx=(t?"+":"")+(r?"~":""),set=LOOK_SETS[sfx];
-  return {job:j,trans:t,ride:r,key:j+sfx,set:S[set][j],pal:set+"Pal"}}
+  const m=ride==="peco"?"@":ride?"~":"",r=!!(m&&(S[LOOK_SETS[(t?"+":"")+m]]||{})[j]),sfx=(t?"+":"")+(r?m:""),set=LOOK_SETS[sfx];
+  return {job:j,trans:t,ride:r?(m==="@"?"peco":true):false,key:j+sfx,set:S[set][j],pal:set+"Pal"}}
 // a job's look as a canvas placed from the feet (in an .ewFeet), painted by drawLook once the sheets load: L is a look like state.look
 // ({sex, hair, color, dye}, cos: the costumes worn and gear: the normal headgear and garment, each {upper, middle, lower, garment: item
-// id}, ride: on the Halter Lead's mount), trans a 2nd job's transcendent look. A job with no look of its own (or no look for the gender)
+// id}, ride: on the Halter Lead's mount, or "peco" a Peco Peco), trans a 2nd job's transcendent look. A job with no look of its own (or no look for the gender)
 // takes the Novice's, or its one gender's
 function lookCanvas(job,L,trans){const S=typeof JOB_SPRITES!=="undefined"&&JOB_SPRITES;if(!S)return "";
   const lb=lookBody(job,trans,L.ride),bj=lb.set,sex=bj[L.sex]?L.sex:Object.keys(bj)[0],b=bj[sex],

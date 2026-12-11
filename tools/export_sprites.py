@@ -14,7 +14,8 @@ clothes colour's palette (data\\palette\\몸) and each hair colour's (data\\pale
 Writes data/sprites.js: the body sheet and the hair sheet (each sprite cropped to what it draws, packed in rows, as indices) as data:
 URLs, since the page reads their pixels to colour them, which a browser only allows for an image from the page's own site and never
 for a file opened from disk; per job and gender the body's place on the sheet, where it draws from the feet, its head anchor and its
-clothes colours (body, trans for the transcendent look, ride and rideTrans the same riding the Halter Lead's mount); per gender and hair style the head's place, where it draws from the
+clothes colours (body, trans for the transcendent look, ride and rideTrans the same riding the Halter Lead's mount, peco and
+pecoTrans a Knight or Crusader riding its Peco Peco); per gender and hair style the head's place, where it draws from the
 anchor and its hair colours.
 
 Also writes img/job-icons.png, each job's icon from the client (data\\texture\\유저인터페이스\\uirenewal\\jobicon\\big\\icon_job_<job id>.bmp,
@@ -46,10 +47,16 @@ RIDE_TRANS = {"Knight": "사자로드나이트", "Crusader": "사자팔라딘", 
               "Hunter": "타조스나이퍼", "Bard": "타조크라운", "Dancer": "타조짚시", "Priest": "하이프리스트알파카",
               "Monk": "챔피온알파카", "Blacksmith": "화이트스미스멧돼지", "Alchemist": "크리에이터멧돼지",
               "Assassin": "켈베로스어쎄신크로스", "Rogue": "켈베로스스토커"}
+# Knights and Crusaders also ride a Peco Peco (Peco Peco Ride, from the Pecopeco Trainer): its own body with its own clothes colours,
+# as the client names it for each (the Crusader's is the "new" one; 구페코크루세이더, the old, goes unused); PECO_TRANS the transcendent look's
+PECO = {"Knight": "페코페코_기사", "Crusader": "신페코크루세이더"}
+PECO_TRANS = {"Knight": "로드페코", "Crusader": "페코팔라딘"}
 # every body a look can have: (key, job, sprite name, data/sprites.js set): the job's own ("Knight"), its transcendent look ("Knight+"),
-# mounted ("Knight~") and both ("Knight+~"); the other exporters draw garments and frames for each
+# mounted ("Knight~") and both ("Knight+~"), on a Peco Peco ("Knight@") and both ("Knight+@"); the other exporters draw garments and
+# frames for each
 BODIES = ([(j, j, n, "body") for j, n in JOBS.items()] + [(j + "+", j, n, "trans") for j, n in TRANS.items()]
-          + [(j + "~", j, n, "ride") for j, n in RIDE.items()] + [(j + "+~", j, n, "rideTrans") for j, n in RIDE_TRANS.items()])
+          + [(j + "~", j, n, "ride") for j, n in RIDE.items()] + [(j + "+~", j, n, "rideTrans") for j, n in RIDE_TRANS.items()]
+          + [(j + "@", j, n, "peco") for j, n in PECO.items()] + [(j + "+@", j, n, "pecoTrans") for j, n in PECO_TRANS.items()])
 # the client's job id for each, which names its job icon
 JOB_ID = {"Novice": 0, "Swordsman": 1, "Mage": 2, "Archer": 3, "Acolyte": 4, "Merchant": 5, "Thief": 6, "Knight": 7, "Priest": 8, "Wizard": 9,
           "Blacksmith": 10, "Hunter": 11, "Assassin": 12, "Crusader": 14, "Monk": 15, "Sage": 16, "Rogue": 17, "Alchemist": 18, "Bard": 19,
@@ -267,7 +274,7 @@ def main():
     grf = Grf(os.path.join(client, "data.grf"))
     base = "data\\sprite\\인간족\\"
     images, hair_images, heads, hair_pal, missing = [], [], {}, {}, []
-    sets = {k: {} for k in ("body", "trans", "ride", "rideTrans")}; pals = {k: {} for k in sets}
+    sets = {k: {} for k in ("body", "trans", "ride", "rideTrans", "peco", "pecoTrans")}; pals = {k: {} for k in sets}
 
     def take(path, into=images, indexed=False):
         if not grf.has(path + ".spr") or not grf.has(path + ".act"):
@@ -307,10 +314,11 @@ def main():
            "hairData": "data:image/png;base64," + base64.b64encode(hdata).decode(),
            # [x, y, w, h on the sheet, left, top from the feet, head anchor x, y from the feet]
            "body": body(sets["body"]),
-           # the same for a 2nd job's transcendent look, riding the Halter Lead's mount, and both
-           "trans": body(sets["trans"]), "ride": body(sets["ride"]), "rideTrans": body(sets["rideTrans"]),
+           # the same for a 2nd job's transcendent look, riding the Halter Lead's mount, and both; and riding a Peco Peco, and with the
+           # transcendent look
+           **{k: body(sets[k]) for k in ("trans", "ride", "rideTrans", "peco", "pecoTrans")},
            # per job and gender the clothes colours, as hairPal's
-           "bodyPal": pals["body"], "transPal": pals["trans"], "ridePal": pals["ride"], "rideTransPal": pals["rideTrans"],
+           **{k + "Pal": pals[k] for k in sets},
            # [x, y, w, h on the hair sheet, left, top from the body's head anchor]
            "head": {s: {n: [*hat[i], *hair_images[i][:2], hair_images[i][3] - (a or (0, 0))[0], hair_images[i][4] - (a or (0, 0))[1]]
                         for n, (i, a) in g.items()} for s, g in heads.items()},
@@ -327,9 +335,10 @@ def main():
         f.write("// Job looks for the equipment window (tools/export_sprites.py, from the game client): the body and hair sheets as data:\n"
                 "// URLs, so the page can read their pixels even opened from disk (jobData, hairData); per job and gender (m/f) the body\n"
                 "// [x,y,w,h on the sheet, left,top from the feet, head anchor x,y from the feet], trans the same for a 2nd job's\n"
-                "// transcendent look (Knight as a Lord Knight), ride riding the Halter Lead's mount and rideTrans both; per gender and hair\n"
+                "// transcendent look (Knight as a Lord Knight), ride riding the Halter Lead's mount and rideTrans both, peco and pecoTrans\n"
+                "// the same riding a Knight's or Crusader's Peco Peco; per gender and hair\n"
                 "// style the head [x,y,w,h on the hair sheet, left,top from the body's head anchor]. Both sheets hold palette indices (grey\n"
-                "// level = index); hairPal per gender and hair style, and bodyPal / transPal / ridePal / rideTransPal per job and gender,\n"
+                "// level = index); hairPal per gender and hair style, and <set>Pal (bodyPal, transPal ...) per job and gender,\n"
                 "// have the indices it draws (i, 2 hex digits each) with their colours (b, 6 hex\n"
                 "// digits each), the indices the colours change (d), the swatch's place among those (k) and per colour their colours (c).\n")
         f.write("const JOB_SPRITES=" + json.dumps(out, separators=(",", ":"), ensure_ascii=False) + ";\n")

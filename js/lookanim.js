@@ -30,7 +30,7 @@ const lookActs=p=>p?LOOK_ACTS.filter(([k])=>(p.act[k]||[]).some(d=>d.f.length)):
 function lookLayers(g,src,p,fr,ox,oy){for(const [i,x,y,m,sx,sy] of fr[0]){const [X,Y,w,h]=p.img[i],W=Math.max(1,Math.round(w*Math.abs(sx))),H=Math.max(1,Math.round(h*Math.abs(sy)));
   const l=ox+x-Math.floor(W/2),t=oy+y-Math.floor(H/2);
   if(m){g.save();g.translate(l+W,t);g.scale(-1,1);g.drawImage(src,X,Y,w,h,0,0,W,H);g.restore()}else g.drawImage(src,X,Y,w,h,l,t,W,H)}}
-// the look o ({job, trans, ride, sex, hair, color, dye, worn: wornOf's}) doing act facing dir, t ms into the action, drawn on the canvas g with
+// the look o ({job, trans, ride (true or "peco"), sex, hair, color, dye, worn: wornOf's}) doing act facing dir, t ms into the action, drawn on the canvas g with
 // the feet at (fx, fy). The body's frame follows the time; on standing and sitting the head and what's on it look straight ahead (frame 0,
 // the client turns them with the head), else they follow the body's frame. Each attaches by its anchor to the body's; a garment goes
 // behind the body, as the client draws it facing you, and over it when you see the back (NW, N, NE): over the body and under the head,
