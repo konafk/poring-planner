@@ -845,22 +845,14 @@ function classPicker(el,groups,onPick,mine){let cur=null,shown="",looks={};
   d.addEventListener("toggle",()=>{const c=state.collapsed=state.collapsed||{};if(d.open===!c[key])return;if(d.open)delete c[key];else c[key]=true;save()})});
 // Attack details (damage %, cast time, delay, mastery…) and the HP & SP recovery items list start folded: the Attack picker fills
 // the details in, and the HP item and SP item picks cover what the list holds. Opened once, it stays open (state.collapsed[key] === false)
-const SPREGEN_FOLD="SP regen";
-$("statPanel").addEventListener("toggle",e=>{const p=e.currentTarget;if(p.dataset.mode!=="build")return;const c=state.collapsed=state.collapsed||{};
-  if(p.open===(c[SPREGEN_FOLD]===false))return;if(p.open)c[SPREGEN_FOLD]=false;else delete c[SPREGEN_FOLD];save()});
 [["atkPanel","Attack details"],["recListFold","Consumables: recovery items list"]].forEach(([id,key])=>{const d=$(id);d.open=(state.collapsed||{})[key]===false;
   d.addEventListener("toggle",()=>{const c=state.collapsed=state.collapsed||{};if(d.open===(c[key]===false))return;if(d.open)c[key]=false;else delete c[key];save()})});
 function renderBuild(){const c=C(),on=c.mode==="build";
   if(on&&renderBuild.job!==state.job){renderBuild.job=state.job;renderGearTable()}if(!on)renderBuild.job=null;
   ROOTQ("[data-cmode]").forEach(x=>x.setAttribute("aria-checked",String(x.dataset.cmode===(on?"build":"status"))));
   $("buildPanel").hidden=!on;$("statNote").hidden=on;$("shieldRow").hidden=on;$("onTopWrap").hidden=on;$("addOnTop").checked=c.addOnTop!==false;BUILT_IDS.forEach(id=>{const el=$(id);el.disabled=on;if(on&&document.activeElement!==el)el.value=id.startsWith("st_")?(c.st||{})[id.slice(3)]??"":c[id]??""});
-  // Build from gear has its own status window: the typed Status card keeps only SP regen, the one box it still takes
-  {const p=$("statPanel"),sp=$("spRegen");p.querySelectorAll(".form,.form>label").forEach(x=>x.classList.toggle("buildOff",on&&!x.contains(sp)));
-    p.querySelector("summary .note").textContent=on?"leave it on auto, or type the tick you measured":"";
-    p.querySelector("summary b").textContent=on?"SP regen":"Status";
-    // as SP regen it starts folded (auto is right for most), and opened once it stays open (state.collapsed["SP regen"] === false);
-    // as Status it's where you type your stats, so it opens
-    if(p.dataset.mode!==(on?"build":"status")){p.dataset.mode=on?"build":"status";p.open=!on||(state.collapsed||{})[SPREGEN_FOLD]===false}}
+  // Build from gear has its own status window, so the typed Status card is hidden (SP regen is worked out, never typed)
+  $("statPanel").hidden=on;
   if(!on)return;renderAltBar(c);renderEquipWin();renderStorage(c);const b=buildOf(c);renderStatWin(c);
   const r=BUILD_LAST;if(!r)return;const jb=r.jobBonus;
   $("jobBonusNote").textContent=`Job Lv ${r.fields.jobLv} bonus: `+BUILD.STAT6.map(k=>`${k.toUpperCase()} +${jb[k]}`).join(" · ")+(BUILD.curve(state.job,"hp",num(c.baseLv))==null?" · no HP/SP table for this job, type Max HP/SP after switching back":"");
