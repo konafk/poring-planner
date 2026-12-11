@@ -26,7 +26,7 @@ The numbers are estimates. Skill values and formulas follow the sources below an
 - 2nd job change NPCs (`data/jobmasters.js`): the [official game guide](https://roz.mygnjoy.com/en/intro/guide/22), checked against the client's Navigation table
 - Spawn counts: the official Ragnarok Zero Global client (navigation table)
 - Map names: the official client (`System/mapInfo_enUS.lub`)
-- NPCs, ways out of each map, Kafra teleports and walking routes: the official client's Navigation tables (`navigation/navi_*.lub` in `data.grf`), NPC names from its translation tables
+- NPCs, ways out of each map, Kafra teleports and walking routes: the official client's Navigation tables (`navigation/navi_*.lub` in `data.grf`), NPC names from its translation tables, and each NPC's picture from its sprites (`sprite/npc/`)
 - Spawn, drop and item name cross-check, in-game map codes: [ragnarokzero.net](https://ragnarokzero.net/database/maps)
 - Monster race and HP cross-check: [einh-guild.de](https://einh-guild.de)
 - Refine success rates, ores and fees, +1 to +10 (Refine tab, `data/refinerates.js`): the [official game guide](https://roz.mygnjoy.com/en/intro/guide/20), as [rozerodb.com](https://rozerodb.com/guides/refine) and [roz.prontera.info](https://roz.prontera.info/refine) copy it (they agree on every rate); HD ore's rules from its item text in the client (from +7, never past +10, a failure takes 1 off); its rate the normal ore's

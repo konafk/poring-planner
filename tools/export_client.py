@@ -48,7 +48,8 @@ the client isn't, so what the client says goes in a file of its own that only th
   standing sprite, data\\sprite\\몬스터\\<sprite>.spr / .act, or data\\sprite\\npc\\ for a few, with the sprite name from the client's
   npcidentity.lub / jobname.lub, else navi_mob.lub, drawn as tools/export_sprites.py draws a body and fitted to MOB_W x MOB_H: the
   planner's monsters and every other one in a drop list or spawned; one whose sprite another has takes that one's picture, mobPic),
-  and every skill's icon (skill_icon_names(): the database's sheet lacks Skilled Special Singer, data\\texture\\유저인터페이스\\item\\
+  each NPC look the NPC lists use (data/navi.js NAVI_NPCS's look, the sprite's job id, named as a monster's is, from data\\sprite\\npc\\,
+  drawn the same way), and every skill's icon (skill_icon_names(): the database's sheet lacks Skilled Special Singer, data\\texture\\유저인터페이스\\item\\
   skid_cg_specialsinger.bmp). Anything the client has no picture for keeps the database's.
 
     python tools/export_client.py --client tools/cache/patchclient --keep-art   # the weekly Refresh data workflow
@@ -715,16 +716,17 @@ def main():
     # the spawn table's without its C1_ to C5_
     sprite = lambda i: sprites.get(i) or (re.sub(r"^c\d_", "", spawned[i]["sprite"].lower()) if i in spawned and spawned[i]["sprite"] else None)
 
-    def picture(i):
-        # a sprite is under the monster folder, or for some (Peco Peco Egg, Thief Bugs) the NPC one
-        s = sprite(i)
-        base = next((f + s for f in (MOB_SPR, NPC_SPR) if grf.has(f + s + ".spr") and grf.has(f + s + ".act")), "") if s else ""
+    def sprite_pic(s, folders):
+        base = next((f + s for f in folders if grf.has(f + s + ".spr") and grf.has(f + s + ".act")), "") if s else ""
         img = base and draw(grf.read(base + ".spr"), grf.read(base + ".act"))[0]
         if img:
             w, h, px, _, _ = crop(img)
             # the size the page shows it (fitted to MOB_W x MOB_H, never enlarged), drawn at HD times that
             k = min(1, MOB_W / w, MOB_H / h)
             return scaled((w, h, px), max(1, round(w * k * HD)), max(1, round(h * k * HD)))
+
+    # a sprite is under the monster folder, or for some (Peco Peco Egg, Thief Bugs) the NPC one
+    picture = lambda i: sprite_pic(sprite(i), (MOB_SPR, NPC_SPR))
     pic_ids = ours + [m["id"] for m in mobs]
     drawn = {i: p for i in pic_ids if (p := picture(i))}
     # every other monster the page shows, in a drop list or spawned: one whose sprite another has (an enhanced version: the client draws
@@ -754,6 +756,13 @@ def main():
             mob_pic[i] = b
     art["mob"] = art_sheet("mob", pic_ids, drawn, MOB_W, MOB_H, MOB_COLS, HD, before.get("mob"))
     wanted["mob"] = len(pic_ids)
+    # NPCs: each look the NPC lists use (data/navi.js NAVI_NPCS, the sprite's job id), drawn as a monster is, from the NPC folder
+    navi = open(os.path.join(DATA, "navi.js"), encoding="utf-8").read()
+    looks = sorted({r[4] for rs in json.JSONDecoder().raw_decode(navi, navi.index("{", navi.index("const NAVI_NPCS=")))[0].values()
+                    for r in rs if len(r) > 4})
+    npc_pics = {i: p for i in looks if i not in (before.get("npc") or {}).get("ids", []) and (p := sprite_pic(sprites.get(i), (NPC_SPR, MOB_SPR)))}
+    art["npc"] = art_sheet("npc", looks, npc_pics, MOB_W, MOB_H, MOB_COLS, HD, before.get("npc"))
+    wanted["npc"] = len(looks)
     # every monster the client spawns: [name, level], for the monster list's levels and the drop lists (the database's are often another
     # server's: Baphomet Lv 105 for the client's 81, Extra Joker 126 for 105)
     mob_lv = {i: [m["name"], m["lv"]] for i, m in sorted(spawned.items())}
@@ -815,7 +824,7 @@ def main():
                 "  // the headgear NPCs make: their quest, the NPC's exchange, or who makes it, as its Where to get when the database names none\n"
                 "  CLIENT.recipes.forEach(r=>{const x=ITEM_INFO[r.id]=ITEM_INFO[r.id]||{};if(!(x.q||[]).length)x.q=[r.swap?`${r.npc[0]}'s ${r.swap}`:typeof r.quest===\"string\"?r.quest:`Made by ${r.npc[0]}`]});\n"
                 "  // the database's sheets stay as the fallback for what the client has no picture for (js/build-ui.js iconHtml)\n"
-                "  Object.entries(CLIENT.art).forEach(([k,s])=>{if(s.ids.length){ICON_SHEETS[k+\"Db\"]=ICON_SHEETS[k];ICON_SHEETS[k]=s}})})();\n")
+                "  Object.entries(CLIENT.art).forEach(([k,s])=>{if(s.ids.length){if(ICON_SHEETS[k])ICON_SHEETS[k+\"Db\"]=ICON_SHEETS[k];ICON_SHEETS[k]=s}})})();\n")
     print(f"{len(text)} texts, {len(fix)} fixes, {len(gear)} new gear ({', '.join(g['name'] for g in gear)}), {len(items)} new items, "
           f"{len(mobs)} new monsters ({', '.join(m['name'] for m in mobs)}); pictures: "
           + ", ".join(f"{len(s['ids'])} of {wanted[k]} {k}" for k, s in art.items()))

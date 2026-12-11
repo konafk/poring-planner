@@ -75,7 +75,9 @@ function naviLists(mp){
   const ws=naviRouteHtml(mp)?[]:naviWays(mp);
   const kaf=(NAVI_KAFRA[mp]||[]).filter(t=>t!==mp).sort((a,b)=>naviName(a).localeCompare(naviName(b)));
   const npcs=(NAVI_NPCS[mp]||[]).slice().sort((a,b)=>(a[3]?0:1)-(b[3]?0:1)||a[0].localeCompare(b[0]));
-  const npcLi=([n,x,y,k])=>`<li class="${k?"":"note"}"><span class="naviDot npc ${k||""}"></span>${esc(n)} <span class="note">${x}, ${y}${k&&k!=="k"?` · ${NAVI_KIND[k]}`:""}</span></li>`;
+  // each NPC as the game draws it (data/client.js's npc sheet, by its look), two thirds of a monster picture's size; an empty cell for one
+  // with none (the castles' guild flags), so the names line up
+  const npcLi=([n,x,y,k,l])=>`<li class="${k?"":"note"}"><span class="naviDot npc ${k||""}"></span>${iconHtml("npc",l,2/3,"naviNpcPic")}<span>${esc(n)} <span class="note">${x}, ${y}${k&&k!=="k"?` · ${NAVI_KIND[k]}`:""}</span></span></li>`;
   return `${kaf.length?`<div class="mt"><b>Kafra teleports to</b> <span class="note">(for a fee)</span> ${naviLinks(kaf)}</div>`:""}
     ${ws.length?`<div class="mt"><b>Ways out</b> <span class="naviDot warp"></span> ${naviLinks(ws)}</div>`:""}
     ${npcs.length?`<details class="more naviNpcs mt" data-mapfold="${NAVI_FOLD_NPCS}"${mapFoldOpen(NAVI_FOLD_NPCS,false)?" open":""}><summary>NPCs here <span class="note">${npcs.length}</span></summary><ul class="naviList">${npcs.map(npcLi).join("")}</ul></details>`:""}`}
