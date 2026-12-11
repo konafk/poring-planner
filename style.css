@@ -457,7 +457,7 @@ td .map{cursor:default}
 #storeTable td{vertical-align:middle;font-family:var(--body);text-align:left}#storeTable th{text-align:left}
 #storeTable .itemBox{display:flex;align-items:center;gap:8px;min-width:240px}
 #storeTable input{padding:4px 8px;font-size:13px;width:100%;min-width:140px}
-#storeTable .storeDet{display:flex;flex-direction:column;gap:3px;margin-top:4px;font-size:12px;color:var(--muted);white-space:normal;max-width:520px}#storeTable .storeCard{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}#storeTable .storeCardName{display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:var(--fg)}#storeTable .storeFx{white-space:normal}#storeTable .storeOpts{display:flex;flex-wrap:wrap;gap:4px}#storeTable .storeActs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+:is(#storeTable,#slotStore) .storeDet{display:flex;flex-direction:column;gap:3px;margin-top:4px;font-size:12px;color:var(--muted);white-space:normal;max-width:520px}:is(#storeTable,#slotStore) .storeCard{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}:is(#storeTable,#slotStore) .storeCardName{display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:var(--fg)}:is(#storeTable,#slotStore) .storeFx{white-space:normal}:is(#storeTable,#slotStore) .storeOpts{display:flex;flex-wrap:wrap;gap:4px}:is(#storeTable,#slotStore) .storeActs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 #storeTable tr.muted td:first-child{opacity:.6}
 #storeTable .storeSet{max-width:520px;white-space:normal}
 #enchTable td.name,#enchFxHead{text-align:left}
@@ -479,7 +479,7 @@ td .map{cursor:default}
 #gearTable .cards>.fxLine{margin-top:-4px}
 #buildPanel.fxOff .fxLine{display:none}
 /* a refine bonus under a gear row: reached, the next to reach, or further off */
-#storeTable .storeRefOf{color:var(--muted)}
+:is(#storeTable,#slotStore) .storeRefOf{color:var(--muted)}
 /* the item sets the gear being edited completes, under the Equipment table */
 #gearSets{margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;display:flex;flex-direction:column;gap:4px}#gearSets[hidden]{display:none}#gearSets .gearSet{color:var(--muted)}#gearSets .gearSet b{color:var(--fg);font-weight:600}
 :is(.fxLine,.storeRef,#gearSets) .ref-on{color:var(--good);font-weight:500}:is(.fxLine,.storeRef,#gearSets) .ref-next{color:var(--warn)}:is(.fxLine,.storeRef,#gearSets) .ref-off{opacity:.6}#storeTable .storeSetFx b{font-weight:600}
@@ -1496,3 +1496,18 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 @media (max-width:640px) and (prefers-reduced-motion:reduce){.jump.eqDlg[open]{animation:none}}
 /* Taming Ring tab */
 .ringTable th,.ringTable td.fx{text-align:left}.ringTable td.fx{white-space:normal;min-width:170px;line-height:1.35}.ringTable td.fx .ringFx{margin:2px 0 0 37px}
+/* the gear editor: the Equipped Items window picks a slot, the tables show its row only */
+#gearTable tbody tr:not(.sel),#specialTable tbody tr:not(.sel){display:none}
+/* the one row showing isn't tinted: the window's outline says which slot it is */
+#gearTable tr.sel td,#specialTable tr.sel td{background:none}
+#equipWin .ewSlot.on{outline:2px solid var(--accent,#2f6fd6);outline-offset:-2px}
+.refSlideRow{display:flex;flex-direction:row;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--muted)}
+.refSlideRow>span{flex:none;width:auto}
+.refSlideRow input[type=range]{flex:1;max-width:320px}
+.refAdd{color:inherit;font-weight:500}
+.slotStore{margin-top:8px;border:1px solid var(--line);border-radius:calc(10px*var(--sq));padding:8px 12px;background:var(--surface)}
+.slotStore>summary{cursor:pointer;font-weight:500}
+.slotStoreList{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.slotStoreRow{display:flex;align-items:flex-start;gap:8px;justify-content:space-between;padding:6px 8px;border:1px solid var(--line);border-radius:calc(8px*var(--sq))}
+.slotStoreRow>.itemBox{display:flex;align-items:flex-start;gap:8px;min-width:0;flex:1}
+.slotStoreRow>button{flex:none}

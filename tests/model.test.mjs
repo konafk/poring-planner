@@ -2998,6 +2998,31 @@ t("Your numbers: total abilities, the ones for some monsters or skills, the wind
   assert.deepEqual(nw({ on: true, x: "40", y: "x", secs: { abil: false, off: "yes" } }), { on: true, x: 40, y: null, secs: { abil: false, cond: true, off: false, farm: true } });
 });
 
+t("gear editor: what refining adds, a set still missing pieces, Winter Snowflake counted, the slot kept", () => {
+  const j = s => JSON.parse(run(`JSON.stringify(${s})`));
+  // the refine table: DEF = refine² on armor pieces, ATK and MATK by weapon level, nothing on an accessory
+  const pick = slot => `EQUIP.find(x=>(x.slot||[]).includes("${slot}")&&!x.refine)`;
+  assert.equal(j(`refAddTxt(${pick("armor")},7)`), "Refine +7: DEF +49");
+  assert.equal(j(`refAddTxt(EQUIP.find(x=>x.name==="Pike"),7)`), "Refine +7: ATK +14, MATK +14");
+  assert.equal(j(`refAddTxt(${pick("accessory")},7)`), "");
+  assert.equal(j(`refAddTxt(EQUIP.find(x=>x.name==="Pike"),0)`), "");
+  // a set with one piece worn: its name, how many, the ones missing, and none of its bonuses
+  const line = j(`(()=>{const st=SETS.find(s=>s.pieces.length>1&&s.pieces.every(p=>{const it=BUILD.item(+String(p).split("-").pop());return it&&!it.type&&(it.slot||[]).length}));
+    const it=BUILD.item(+String(st.pieces[0]).split("-").pop()),k=BUILD.SLOTS.find(s=>(it.slot||[]).some(x=>x===s.k||x.startsWith(s.k.replace(/\\d$/,"")))||(it.slot||[]).includes(s.slot));
+    if(!k)return null;const gear={[k.k]:{id:it.id}};return {name:st.name,n:st.pieces.length,txt:rowSetLine(gear,k.k).replace(/<[^>]+>/g,"")}})()`);
+  assert.ok(line, "a set to test"); assert.ok(line.txt.includes(`${line.name} 1/${line.n}, missing:`), line.txt);
+  // Winter Snowflake in the Event equipment slot: physical and magic damage +10%, EXP +10%
+  run(`{state.job="Knight";state.chars={};const c=C();c.mode="build";const b=buildOf(c);b.base={str:50,agi:30,vit:10,int:1,dex:30,luk:1};b.gear={};b.special={event:1270114};SKFX=skillEffects(C());applyBuild()}`);
+  assert.deepEqual(j("[BUILD_LAST.acc.phys.all,BUILD_LAST.acc.magic.all,BUILD_LAST.acc.exp.all]"), [10, 10, 10]);
+  run(`{buildOf(C()).special={};applyBuild()}`);
+  assert.deepEqual(j("[BUILD_LAST.acc.phys.all,BUILD_LAST.acc.exp.all]"), [0, 0]);
+  // the slot each tab picked and From storage open or shut, cleaned on load
+  const gs = s => JSON.parse(load({ gearSel: s })("JSON.stringify(state.gearSel)"));
+  assert.deepEqual(gs(undefined), { normal: "weapon", special: "upper", storeOpen: false });
+  assert.deepEqual(gs({ normal: "shoes", special: "event", storeOpen: true }), { normal: "shoes", special: "event", storeOpen: true });
+  assert.deepEqual(gs({ normal: "<b>", special: 3, storeOpen: "yes" }), { normal: "weapon", special: "upper", storeOpen: false });
+});
+
 t("other gear sets: up to 3 worked out next to your gear without touching it, swapped in and out; older saves move over", () => {
   run(`state.job="Knight";state.chars={};state.calcMobId=1002;const c=C();c.mode="build";const b=buildOf(c);b.base={str:50,agi:30,vit:10,int:1,dex:30,luk:1};
     const id=n=>EQUIP.find(x=>x.name===n).id;b.gear={weapon:{id:id("Pike")}};b.check={hp:9999};

@@ -284,6 +284,8 @@ const BUILD=(()=>{
     const ids=st.map(x=>x.id);(typeof STONE_SETS!=="undefined"?STONE_SETS:[]).forEach(z=>{if(z.need.every(i=>ids.includes(i)))z.b.forEach(l=>apply(A,l,z.name))});
     // Taming Ring (Special Equipment, Accessory Right): b.special.ring = the pet egg enchant sealed in it (data/special.js), true when empty
     const egg=tamingEgg((b.special||{}).ring);if(egg){egg.b.forEach(l=>apply(A,l,`Taming Ring (${egg.name})`));if(egg.off)A.unmodelled.push(`Taming Ring (${egg.name}): ${egg.off}`)}
+    // event equipment (Special Equipment, the weapon's place): b.special.event = an EVENT_EQUIP id (data/special.js)
+    const ev=(typeof EVENT_EQUIP!=="undefined"?EVENT_EQUIP:[]).find(x=>x.id===+(b.special||{}).event);if(ev)ev.b.forEach(l=>apply(A,l,ev.name));
     // shadow shield (Special Equipment, Shield): b.special.shield = item id (data/special.js SHADOW_SHIELDS), its bonuses from data/equipment.js
     const sh=item((b.special||{}).shield);if(sh)applyGroups(A,sh.g,{...ctxBase,refine:0},sh.name);
     // other special equipment the lists don't have: b.special.own = [{on, name, opts:[{k, v}]}], effects picked from the affix list

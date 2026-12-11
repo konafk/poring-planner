@@ -223,6 +223,9 @@ const STORE_MAX={items:300,sets:50},STORE_NOTE_MAX=60;
     sets:(Array.isArray(t.sets)?t.sets:[]).filter(x=>x&&typeof x==="object"&&x.gear&&typeof x.gear==="object"&&!Array.isArray(x.gear)).slice(0,STORE_MAX.sets).map(x=>({
       ...words(x,"name",SET_NAME_MAX),...words(x,"note",STORE_NOTE_MAX),...(typeof x.job==="string"&&JOBS[x.job]?{job:x.job}:{}),gear:x.gear,stones:objOr(x.stones),special:objOr(x.special),t:when(x)}))}}
 // whether Storage floats over the page, whether that window is closed (shut), and where it was dragged (px from the window's top left; null: the bottom right corner)
+// the slot the gear editor shows (one of each Equipped Items tab: a gear row, a costume / ring / shadow shield / special piece), and
+// whether its From storage list is open
+{const t=objOr(state.gearSel),ok=v=>typeof v==="string"&&/^[a-z][a-zA-Z0-9]{0,11}$/.test(v);state.gearSel={normal:ok(t.normal)?t.normal:"weapon",special:ok(t.special)?t.special:"upper",storeOpen:t.storeOpen===true}}
 // Your numbers (js/numbers.js): floating or pinned beside the cards, where it was dragged, and which of its sections are open
 {const t=objOr(state.numWin),px=v=>v!=null&&v!==""&&Number.isFinite(+v)?Math.round(+v):null,o=objOr(t.secs),d={abil:true,cond:true,off:false,farm:true};
   state.numWin={on:t.on===true,x:px(t.x),y:px(t.y),secs:Object.fromEntries(Object.keys(d).map(k=>[k,typeof o[k]==="boolean"?o[k]:d[k]]))}}

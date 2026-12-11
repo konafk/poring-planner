@@ -156,16 +156,19 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <div class="ewWrap" id="equipWin" aria-label="Equipped items"></div>
       </details>
       <details class="card sub" id="gearFold" open>
-        <summary title="The Normal Equip tab: item, refine, cards and affixes per slot"><b>Equipment</b><span class="sumActs"><button type="button" class="small" id="gearOffAll" title="Take off every piece in the gear the table shows; each keeps its refine, cards and affixes. Special equipment stays on">Take off all</button><button type="button" class="small" id="storeOpen" title="Storage: gear kept for every character of this account">Open storage</button></span><label class="note fxToggle" title="The effect of each item, card, costume stone, shadow shield and pet egg, under its box (here and in Special equipment)"><input type="checkbox" class="switch" role="switch" id="fxShow"><span>Show effects</span></label></summary>
+        <summary title="The slot picked in Equipped Items: on Normal Equip its item, refine, cards and affixes; on Special Equip its costume and enchant stone, event equipment, shadow shield, Taming Ring egg or other special equipment"><b>Equipment</b><span class="sumActs"><button type="button" class="small" id="gearOffAll" title="Take off every piece in the gear the table shows; each keeps its refine, cards and affixes. Special equipment stays on">Take off all</button><button type="button" class="small" id="storeOpen" title="Storage: gear kept for every character of this account">Open storage</button></span><label class="note fxToggle" title="The effect of each item, card, costume stone, shadow shield and pet egg, under its box (here and in Special equipment)"><input type="checkbox" class="switch" role="switch" id="fxShow"><span>Show effects</span></label></summary>
+        <div id="normalPart">
         <div class="scroll"><table id="gearTable"><thead><tr><th>Slot</th><th>Item</th><th>Refine</th><th>Cards and affixes</th><th>Affixes</th></tr></thead><tbody></tbody></table></div>
-        <div id="gearSets" hidden></div><div id="gearLists"></div>
-        <div class="note" id="gearAlts" hidden></div>
-      </details>
-      <details class="card sub" id="specialFold" open>
-        <summary title="The Special Equipment tab: a costume per costume slot with one enchant stone on it (Costume Enchanter, Prontera Cash Room; stones that complete a set add its bonus too) and the Taming Ring with the pet egg sealed in it"><b>Special equipment</b></summary>
+        <details class="slotStore" id="slotStore"><summary>From storage</summary><div class="slotStoreList"></div></details>
+        </div>
+        <!-- the Special Equip tab's slots: costumes with their stones, event equipment, shadow shield, Taming Ring, other special equipment -->
+        <div id="specialPart" hidden>
         <div class="scroll"><table id="specialTable"><thead><tr><th>Slot</th><th>Item</th><th>Enchant</th><th>Affixes</th></tr></thead><tbody id="stoneRow"></tbody><tbody id="specialOwn"></tbody></table></div>
         <div class="bar"><button type="button" class="small" id="specialAdd">+ Add other special equipment</button></div>
         <div id="costumeLists"></div>
+        </div>
+        <div id="gearSets" hidden></div><div id="gearLists"></div>
+        <div class="note" id="gearAlts" hidden></div>
       </details>
       <details class="card sub" id="storeFold" open>
         <summary title="Gear kept for every character of this account: each piece with its refine, cards and affixes, and whole gear sets"><b>Storage</b><button type="button" class="small storeClose" id="storeClose" title="Close the floating Storage (Open storage under the Equipment table brings it back)" hidden>Close</button></summary>

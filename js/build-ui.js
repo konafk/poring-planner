@@ -426,8 +426,11 @@ function refFx(it,refine){const gs=(it&&it.g||[]).map(g=>[g,typeof fxGroup==="fu
   return gs.map(([g,t])=>({t,st:g.r==null?"":r>=g.r?"on":g.r===next?"next":"off",r:g.r}))}
 // one marked effect: green reached, orange next, faded further off; hovering says what it needs
 const refFxSpan=(x,refine)=>x.st?`<span class="ref-${x.st}" title="${x.st==="on"?`Counted: the item is +${num(refine)}`:`Needs +${x.r}: ${x.r-num(refine)} more refine${x.r-num(refine)>1?"s":""}`}">${esc(x.t)}</span>`:esc(x.t);
-function refFxLine(it,refine){const fx=refFx(it,refine);if(!fx.length)return "";
-  return `<div class="note fxLine" data-reffx>${fx.map(x=>refFxSpan(x,refine)).join(" · ")}</div>`}
+// what the refine adds on its own, from the refine table (build.js refineAt): DEF on armor pieces, ATK and MATK on weapons
+function refAddTxt(it,refine){const r=num(refine);if(!it||!r)return "";const [a,m,d]=BUILD.refineAt(it,r);
+  const parts=[a?`ATK +${a}`:"",m?`MATK +${m}`:"",d?`DEF +${d}`:""].filter(Boolean);return parts.length?`Refine +${r}: ${parts.join(", ")}`:""}
+function refFxLine(it,refine){const fx=refFx(it,refine),add=refAddTxt(it,refine);if(!fx.length&&!add)return "";
+  return `<div class="note fxLine" data-reffx>${[add?`<span class="refAdd">${esc(add)}</span>`:"",...fx.map(x=>refFxSpan(x,refine))].filter(Boolean).join(" · ")}</div>`}
 // the item sets a gear row set completes, as the build counts them (build.js): a piece is a worn item or a card in one, a multi-slot
 // headgear counts once, a shield beside a two-handed weapon doesn't count; sum = the item pieces' refines ("combined refine +21")
 function setsDone(gear){gear=gear||{};const two=twoHandOn(gear),worn=[];
@@ -437,6 +440,16 @@ function setsDone(gear){gear=gear||{};const two=twoHandOn(gear),worn=[];
   const at=p=>worn.find(w=>w.it.slug===p||w.cards.some(c=>c.slug===p));
   return (typeof SETS!=="undefined"?SETS:[]).map(st=>{const ps=st.pieces.map(at);if(ps.some(p=>!p))return null;
     return {st,sum:ps.reduce((a,w,i)=>a+(w.it.slug===st.pieces[i]?w.r:0),0)}}).filter(Boolean)}
+// under the slot being edited: each item set its item or a card in it belongs to. A complete one gives its bonuses (a combined refine
+// marked); one still missing pieces shows only how many it has and, on hover and after it, the ones missing
+function rowSetLine(gear,k){gear=gear||{};const g=gear[k],it=g&&BUILD.item(g.id);if(!it)return "";const sets=setsWith(g.id,g.cards);if(!sets.length)return "";
+  const done=setsDone(gear);
+  return `<div class="note fxLine rowSets" data-setfx>${sets.map(st=>{const d=done.find(x=>x.st===st);if(d){const fx=setFxHtml(d);return `<span class="setOn"><b title="${esc(setPieceNames(st).join("\n"))}">${esc(st.name)}</b>${fx?`: ${fx}`:""}</span>`}
+    const have=st.pieces.filter(p=>setWorn(gear,p)).length,miss=setPieceNames(st).filter((n,i)=>!setWorn(gear,st.pieces[i]));
+    return `<span class="ref-off" title="${esc(`Missing: ${miss.join(", ")}`)}"><b>${esc(st.name)}</b> ${have}/${st.pieces.length}, missing: ${esc(miss.join(", "))}</span>`}).join("<br>")}</div>`}
+// is a set's piece (an item's or card's slug) worn in these gear rows, as setsDone counts it
+function setWorn(gear,p){const two=twoHandOn(gear);return BUILD.SLOTS.some(s=>{const g=gear[s.k],it=g&&BUILD.item(g.id);if(!it||(s.k==="shield"&&two))return false;
+  return it.slug===p||(g.cards||[]).some(c=>(BUILD.item(c)||{}).slug===p)})}
 // the item sets a piece (an item, with the cards in it) belongs to
 function setsWith(id,cards){const it=BUILD.item(id);if(!it)return [];const mine=new Set([it.slug,...(cards||[]).map(c=>(BUILD.item(c)||{}).slug).filter(Boolean)]);
   return (typeof SETS!=="undefined"?SETS:[]).filter(st=>st.pieces.some(p=>mine.has(p)))}
@@ -454,20 +467,21 @@ const refBonusHtml=(it,refine)=>refFx(it,refine).filter(x=>x.st).map(x=>refFxSpa
 const shFx=x=>stoneFx({b:(x.g||[]).flatMap(g=>g.b||[])});
 const eggFx=x=>[x.b.length?stoneFx({b:x.b}):"",x.off||""].filter(Boolean).join(", ");
 function renderStones(){const b=gearSet(),sel=b.stones||{},ring=(b.special||{}).ring,sh=(b.special||{}).shield,cos=(b.special||{}).costume||{},all=typeof STONES!=="undefined"?STONES:[],eggs=typeof TAMING_EGGS!=="undefined"?TAMING_EGGS:[];costumeLists();
-  const stoneOf=k=>sel[k]&&all.find(x=>x.slot===k&&x.id===+sel[k]),shOn=sh&&shadowShields().find(x=>x.id===+sh),egg=ring&&eggs.find(x=>x.id===+ring);
+  const evAll=typeof EVENT_EQUIP!=="undefined"?EVENT_EQUIP:[],ev=evAll.find(x=>x.id===+(b.special||{}).event),stoneOf=k=>sel[k]&&all.find(x=>x.slot===k&&x.id===+sel[k]),shOn=sh&&shadowShields().find(x=>x.id===+sh),egg=ring&&eggs.find(x=>x.id===+ring);
   $("stoneRow").innerHTML=BUILD.STONE_SLOTS.map(z=>{const lo=z.label.toLowerCase();
-    return `<tr><td>Costume ${lo}</td><td><div class="itemBox">${itemIcon(cos[z.k])}<input class="item" data-costume="${z.k}" list="cos_${z.k}" placeholder="none" title="The costume the ${lo} stone goes on" aria-label="Costume ${lo}" value="${esc(costumeName(cos[z.k]))}"></div></td>
+    return `<tr data-sk="${z.k}"><td>Costume ${lo}</td><td><div class="itemBox">${itemIcon(cos[z.k])}<input class="item" data-costume="${z.k}" list="cos_${z.k}" placeholder="none" title="The costume the ${lo} stone goes on" aria-label="Costume ${lo}" value="${esc(costumeName(cos[z.k]))}"></div></td>
     <td><div class="itemBox">${itemIcon(sel[z.k])}<select data-stone="${z.k}" aria-label="Costume ${lo} stone"><option value="">no stone</option>${all.filter(x=>x.slot===z.k)
     .map(x=>`<option value="${x.id}"${+sel[z.k]===x.id?" selected":""} title="${esc(stoneFx(x))}">${esc(x.name.replace(/ \((Upper|Middle|Lower|Garment)\)$/,""))}</option>`).join("")}</select></div>${spFxLine(stoneOf(z.k)&&stoneFx(stoneOf(z.k)))}</td><td></td></tr>`}).join("")+
-    `<tr><td>Shadow shield</td><td><div class="itemBox">${iconHtml("gear",sh)}<select data-shadow="shield" aria-label="Shadow shield"><option value="">none</option>${shadowShields().map(x=>`<option value="${x.id}"${+sh===x.id?" selected":""} title="${esc(shFx(x))}">${esc(x.name)}</option>`).join("")}</select></div>${spFxLine(shOn&&shFx(shOn))}</td><td></td><td></td></tr>
-    <tr><td>Accessory right</td><td><div class="itemBox">${itemIcon(ring&&24966)}<select data-ringon="1" aria-label="Accessory right"><option value="">none</option><option value="1"${ring?" selected":""}>Taming Ring</option></select></div></td><td><div class="itemBox">${itemIcon(ring)}<select data-ring="1" aria-label="Taming Ring pet egg" title="${ring?"The pet egg sealed in the ring":"Picking an egg puts the Taming Ring on"}"><option value="">no egg</option>${eggs.map(x=>`<option value="${x.id}"${+ring===x.id?" selected":""} title="${esc(eggFx(x))}">${esc(x.name)}</option>`).join("")}</select></div>${spFxLine(egg&&eggFx(egg))}</td><td></td></tr>`;renderSpecialOwn()}
+    `<tr data-sk="event"><td>Event equipment</td><td><div class="itemBox">${iconHtml("gear",ev&&ev.id)}<select data-event="1" aria-label="Event equipment"><option value="">none</option>${evAll.map(x=>`<option value="${x.id}"${ev&&ev.id===x.id?" selected":""} title="${esc(x.txt)}">${esc(x.name)}</option>`).join("")}</select></div>${spFxLine(ev&&ev.txt)}</td><td></td><td></td></tr>
+    <tr data-sk="shield"><td>Shadow shield</td><td><div class="itemBox">${iconHtml("gear",sh)}<select data-shadow="shield" aria-label="Shadow shield"><option value="">none</option>${shadowShields().map(x=>`<option value="${x.id}"${+sh===x.id?" selected":""} title="${esc(shFx(x))}">${esc(x.name)}</option>`).join("")}</select></div>${spFxLine(shOn&&shFx(shOn))}</td><td></td><td></td></tr>
+    <tr data-sk="ring"><td>Accessory right</td><td><div class="itemBox">${itemIcon(ring&&24966)}<select data-ringon="1" aria-label="Accessory right"><option value="">none</option><option value="1"${ring?" selected":""}>Taming Ring</option></select></div></td><td><div class="itemBox">${itemIcon(ring)}<select data-ring="1" aria-label="Taming Ring pet egg" title="${ring?"The pet egg sealed in the ring":"Picking an egg puts the Taming Ring on"}"><option value="">no egg</option>${eggs.map(x=>`<option value="${x.id}"${+ring===x.id?" selected":""} title="${esc(eggFx(x))}">${esc(x.name)}</option>`).join("")}</select></div>${spFxLine(egg&&eggFx(egg))}</td><td></td></tr>`;renderSpecialOwn();gearSelMark()}
 // other special equipment: rows {on, name, opts} in b.special.own, each with up to OPT_MAX effects from the full affix list
 const specialOwn=()=>{const b=gearSet();b.special=b.special||{};if(!Array.isArray(b.special.own))b.special.own=[];return b.special.own};
-function renderSpecialOwn(){$("specialOwn").innerHTML=specialOwn().map((x,i)=>`<tr data-i="${i}">
+function renderSpecialOwn(){$("specialOwn").innerHTML=specialOwn().map((x,i)=>`<tr data-i="${i}" data-sk="own${i}">
     <td><div class="ownOn"><label><input type="checkbox" data-f="on" ${x.on!==false?"checked":""} title="Wearing it"> Other</label><button type="button" class="small danger" data-del aria-label="Remove" title="Remove">✕</button></div></td>
     <td><div class="itemBox">${iconHtml("gear",null)}<input class="item" data-f="name" value="${esc(x.name||"")}" placeholder="name" aria-label="Name"></div></td><td></td><td>${optBoxes("special",x,null)}</td></tr>`).join("");
   specialOwn().forEach((x,i)=>BUILD.optRows(x.opts).forEach((o,j)=>{const el=$("specialOwn").querySelector(`[data-i="${i}"] [data-opt="${j}"]`);if(el)el.value=o.k}))}
-$("specialAdd").addEventListener("click",()=>{specialOwn().push({on:true,name:"",opts:[]});save();renderSpecialOwn();renderAll();
+$("specialAdd").addEventListener("click",()=>{specialOwn().push({on:true,name:"",opts:[]});state.gearSel.special="own"+(specialOwn().length-1);save();renderSpecialOwn();renderAll();
   $("specialOwn").querySelector("tr:last-child [data-f=name]")?.focus()});
 $("specialOwn").addEventListener("click",e=>{if(e.target.closest("[data-optsdrop]")){e.preventDefault();optDrop(specialOwn()[+e.target.closest("tr[data-i]").dataset.i]);save();renderSpecialOwn();renderAll();return}
   if(!e.target.closest("[data-del]"))return;specialOwn().splice(+e.target.closest("tr[data-i]").dataset.i,1);save();renderSpecialOwn();renderAll()});
@@ -479,8 +493,9 @@ $("specialOwn").addEventListener("input",e=>{const row=e.target.closest("tr[data
   else if(e.target.dataset.optv!=null){const rows=BUILD.optRows(x.opts),o=rows[+e.target.dataset.optv];if(!o)return;o.v=e.target.value===""?"":num(e.target.value);optSet(x,rows)}else return;
   save();renderAll()});
 // redraw the rows (their icons), the box you changed keeping focus
-const stonesRedraw=el=>{const f=["ringon","ring","shadow","costume","stone"].map(k=>el.dataset[k]!=null?`[data-${k}="${el.dataset[k]}"]`:null).find(Boolean);renderStones();if(f)$("stoneRow").querySelector(f)?.focus()};
+const stonesRedraw=el=>{const f=["ringon","ring","shadow","costume","stone","event"].map(k=>el.dataset[k]!=null?`[data-${k}="${el.dataset[k]}"]`:null).find(Boolean);renderStones();if(f)$("stoneRow").querySelector(f)?.focus()};
 $("stoneRow").addEventListener("change",e=>{const b=gearSet();
+  if(e.target.dataset.event){b.special=b.special||{};if(e.target.value)b.special.event=+e.target.value;else delete b.special.event;save();stonesRedraw(e.target);renderAll();return}
   // the ring on or off (off takes its egg with it); an egg puts the ring on, no egg leaves it on empty
   if(e.target.dataset.shadow){b.special=b.special||{};if(e.target.value)b.special.shield=+e.target.value;else delete b.special.shield;save();stonesRedraw(e.target);renderAll();return}
   if(e.target.dataset.ringon){b.special=b.special||{};if(!e.target.value)delete b.special.ring;else if(!b.special.ring)b.special.ring=true;save();stonesRedraw(e.target);renderAll();return}
@@ -543,6 +558,23 @@ const itemIcon=(id,scale=1,cls="")=>hasIcon("card",id)?iconHtml("card",id,scale/
 // has the one whose sprite it shares (CLIENT.mobPic: Furious Zombie, which the client draws as a Zombie, has the Zombie's)
 const mobPicId=id=>{const p=!hasIcon("mob",id)&&typeof CLIENT!=="undefined"&&CLIENT.mobPic&&CLIENT.mobPic[id];return p||id};
 const mobIcon=(id,scale=1,cls="")=>iconHtml("mob",mobPicId(id),scale/2,cls);
+// ---- the gear editor: the Equipped Items window picks a slot (state.gearSel) and the table below shows only that slot's row: its item,
+// refine (the box and a slider), cards, affixes and what they give, then the stored pieces that fit it (From storage, shut at first)
+// marks the slot each tab picked: its row in the table (the others hide, style.css) and its slot in the window
+function gearSelMark(){const sk=state.gearSel.special,sp=EW_TAB==="special";
+  // one Equipment card: the tab picked in the window decides whether it edits a gear slot or a special one
+  $("normalPart").hidden=sp;$("specialPart").hidden=!sp;$("gearOffAll").hidden=sp;
+  document.querySelectorAll("#gearTable tbody tr[data-slot]").forEach(tr=>tr.classList.toggle("sel",tr.dataset.slot===gearSelKey()));
+  const rows=[...document.querySelectorAll("#specialTable tbody tr[data-sk]")],hit=rows.some(tr=>tr.dataset.sk===sk);
+  rows.forEach(tr=>tr.classList.toggle("sel",hit?tr.dataset.sk===sk:tr.dataset.sk==="upper"));
+  const cur=EW_TAB==="special"?sk:gearSelKey();document.querySelectorAll("#equipWin [data-ewslot]").forEach(b=>{const on=b.dataset.ewslot===cur;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)})}
+const gearSelKey=()=>{const k=state.gearSel.normal;return BUILD.SLOTS.some(s=>s.k===k)?k:"weapon"};
+function renderSlotStore(c,b){const el=$("slotStore");if(!el)return;const k=gearSelKey(),i=altIdx(c),st=typeof storage==="function"?storage():{items:[]};
+  const fits=st.items.map((x,n)=>({x,n,rows:storePlaces(x).find(r=>r.includes(k))})).filter(o=>o.rows);
+  el.open=state.gearSel.storeOpen;
+  el.querySelector("summary").innerHTML=`From storage <span class="note">${fits.length?`${fits.length} for the ${esc(slotLabel(k).toLowerCase())}`:`none for the ${esc(slotLabel(k).toLowerCase())}`}</span>`;
+  el.querySelector(".slotStoreList").innerHTML=fits.map(({x,n,rows})=>`<div class="slotStoreRow"><div class="itemBox">${iconHtml("gear",x.id)}<div><div>${esc(gameName(x))}${x.note?` <span class="note">· ${esc(x.note)}</span>`:""}</div>${storeDet(x)}</div></div>
+    <button type="button" class="small" data-slotput="${n}" data-rows="${rows.join(",")}" title="${esc(`Put it on in ${setLabel(i)} (${rows.map(slotLabel).join(" + ")})`)}">Put on</button></div>`).join("")||`<div class="note">Store a piece (Store, on the left) to put it back on from here.</div>`}
 function renderGearTable(){const c=C(),b=gearSet(c),mem=memOf(c);GEAR_LISTS={};let lists="";
   const rows=BUILD.SLOTS.map(s=>{const g0=b.gear[s.k]||{},items=gearChoices(s.k),cards=cardChoices(s.k,g0.id&&BUILD.item(g0.id));GEAR_LISTS["g_"+s.k]=pickList(items);GEAR_LISTS["c_"+s.k]=pickList(cards);
     lists+=`<datalist id="gl_${s.k}">${[...GEAR_LISTS["g_"+s.k]].map(([n,id])=>`<option value="${esc(n)}"${mem[id]?` label="remembered: ${esc(memTxt(mem[id]))}"`:""}>`).join("")}</datalist><datalist id="cl_${s.k}">${[...GEAR_LISTS["c_"+s.k]].map(([n,id])=>{const p=cardName({id});return `<option value="${esc(n)}"${p?` label="${esc((BUILD.item(id)||{}).affixPos==="suffix"?"… "+p:p+" …")}"`:""}>`}).join("")}</datalist>`;
@@ -554,10 +586,10 @@ function renderGearTable(){const c=C(),b=gearSet(c),mem=memOf(c);GEAR_LISTS={};l
     const both=s.k==="shield"&&twoHandOn(b.gear),w2=both&&BUILD.item(b.gear.weapon.id),off=both&&!it;
     // Store keeps the piece in Storage (storage.js) with its refine, cards and affixes; Take off empties the row (gearOff). Both sit under the slot's name
     const store=g.id?`<span class="rowActs">${it&&s.k!=="ammo"?`<button type="button" class="small" data-store="${s.k}" title="Keep it in Storage with its refine, cards and affixes, for any character">Store</button>`:""}<button type="button" class="small" data-off="${s.k}" title="Take it off: it keeps its refine, cards and affixes for when you put it on again">Take off</button></span>`:"";
-    return `<tr data-slot="${s.k}"${both?' class="bothHands"':""}><td>${s.k==="shield"&&state.job==="Assassin"?"Shield / left hand":s.label}${both?`<div class="note">${it?"not counted: ":""}${esc(w2.name)} takes both hands</div>`:""}${store}</td><td><div class="itemBox">${iconHtml("gear",it&&it.id)}${refinable?`<span class="refBox" title="Refine (+0 to +20)"><span aria-hidden="true">+</span><input class="ref" type="number" min="0" max="20" value="${num(g.refine)}" aria-label="Refine"></span>`:""}<input class="item" list="gl_${s.k}" placeholder="${off?"two-handed weapon":items.length?"none":"no items for this job"}" title="${off?esc(`${w2.name} is two-handed: take it off to use a shield${state.job==="Assassin"?" or a left-hand weapon":""}`):"The item, or its name from the equipment window (+7 Healing Shining Clip) or with its cards (+7 Shining Clip Vitata): sets the refine and cards too"}" value="${esc(it?labelOf(it,items):"")}"${off?" disabled":""}></div>${refFxLine(it,g.refine)}</td>
+    return `<tr data-slot="${s.k}" class="${[both?"bothHands":"",s.k===gearSelKey()?"sel":""].filter(Boolean).join(" ")}"><td>${s.k==="shield"&&state.job==="Assassin"?"Shield / left hand":s.label}${both?`<div class="note">${it?"not counted: ":""}${esc(w2.name)} takes both hands</div>`:""}${store}</td><td><div class="itemBox">${iconHtml("gear",it&&it.id)}${refinable?`<span class="refBox" title="Refine (+0 to +20)"><span aria-hidden="true">+</span><input class="ref" type="number" min="0" max="20" value="${num(g.refine)}" aria-label="Refine"></span>`:""}<input class="item" list="gl_${s.k}" placeholder="${off?"two-handed weapon":items.length?"none":"no items for this job"}" title="${off?esc(`${w2.name} is two-handed: take it off to use a shield${state.job==="Assassin"?" or a left-hand weapon":""}`):"The item, or its name from the equipment window (+7 Healing Shining Clip) or with its cards (+7 Shining Clip Vitata): sets the refine and cards too"}" value="${esc(it?labelOf(it,items):"")}"${off?" disabled":""}></div>${refinable?`<div class="refSlideRow"><span aria-hidden="true">Refine</span><input type="range" class="refSlide" min="0" max="20" step="1" value="${num(g.refine)}" aria-label="Refine"></div>`:""}${refFxLine(it,g.refine)}${rowSetLine(b.gear,s.k)}</td>
       <td></td><td><div class="cards">${cardBoxes}</div></td>
       <td>${it?optBoxes(s.k,g,it):""}</td></tr>`}).join("");
-  $("gearTable").tBodies[0].innerHTML=rows;$("gearLists").innerHTML=lists;renderGearSets(b);renderStones();
+  $("gearTable").tBodies[0].innerHTML=rows;$("gearLists").innerHTML=lists;renderGearSets(b);renderSlotStore(c,b);renderStones();gearSelMark();
   BUILD.SLOTS.forEach(s=>{const g=b.gear[s.k];if(g)BUILD.optRows(g.opts).forEach((x,i)=>{const el=$("gearTable").querySelector(`tr[data-slot="${s.k}"] [data-opt="${i}"]`);if(el)el.value=x.k})})}
 // ---- the equipment window, drawn like the game's Equipped Items: your job's look (data/sprites.js, tools/export_sprites.py; gender and
 // hair style per account, state.look) between two columns of slots in the game's order, each with its icon and its name as the game
@@ -705,7 +737,8 @@ function renderEquipWin(){const el=$("equipWin"),c=C(),b=gearSet(c),i=altIdx(c),
   // the shadow shield in the shield's place, as in game; other special equipment you wear in the right column's free slots
   const shield=()=>{const id=(b.special||{}).shield,it=id&&BUILD.item(id);return ewSlot("shield","Shadow shield",it?it.name:"",iconHtml("gear",it&&it.id),true)};
   const own=((b.special||{}).own||[]).map((x,j)=>({x,j})).filter(o=>o.x.on!==false&&(o.x.name||"").trim()).slice(0,3),ownSlot=n=>own[n]?ewSlot("own"+own[n].j,"Special equipment",own[n].x.name.trim(),iconHtml("gear",null),true):ewNone(true);
-  const L=sp?[stone("upper"),stone("lower"),ewNone(),stone("garment"),ring()]:EW_L.map(k=>gearSlot(k,false));
+  const evOn=(typeof EVENT_EQUIP!=="undefined"?EVENT_EQUIP:[]).find(x=>x.id===+(b.special||{}).event);
+  const L=sp?[stone("upper"),stone("lower"),ewSlot("event","Event equipment",evOn?evOn.name:"",iconHtml("gear",evOn&&evOn.id),false),stone("garment"),ring()]:EW_L.map(k=>gearSlot(k,false));
   const R=sp?[stone("middle",true),ownSlot(0),shield(),ownSlot(1),ownSlot(2)]:EW_R.map(k=>gearSlot(k,true));
   // arrows only for jobs that can hold a bow, or when some are set
   const ammo=!sp&&(b.gear.ammo&&b.gear.ammo.id||gearChoices("weapon").some(it=>BUILD.WTYPE[it.type]==="Bow"))?`<div class="ewAmmo">${gearSlot("ammo",false)}</div>`:"";
@@ -715,7 +748,7 @@ function renderEquipWin(){const el=$("equipWin"),c=C(),b=gearSet(c),i=altIdx(c),
   // the button you pressed keeps focus through the redraw, and the open grid its scroll
   const a=document.activeElement,f=a&&el.contains(a)?["ewtab","ewsex","ewopen","ewpick","ewtrans","ewslot"].map(k=>a.dataset[k]!=null?`[data-${k}="${a.dataset[k]}"]`:null).find(Boolean):null;
   if(renderEquipWin.html===html)return;renderEquipWin.html=html;const g=el.querySelector(".ewPickGrid"),top=g&&g.scrollTop;
-  el.innerHTML=html;drawLook(el);const g2=el.querySelector(".ewPickGrid");if(g2&&top)g2.scrollTop=top;if(f)el.querySelector(f)?.focus({preventScroll:true})}
+  el.innerHTML=html;drawLook(el);gearSelMark();const g2=el.querySelector(".ewPickGrid");if(g2&&top)g2.scrollTop=top;if(f)el.querySelector(f)?.focus({preventScroll:true})}
 // a hair style on its own (the Stylist's hair grids), drawn k times its size, painted by drawLook like a look's canvas
 function headCanvas(sex,hair,color,k=1){const h=typeof JOB_SPRITES!=="undefined"&&(JOB_SPRITES.head[sex]||{})[hair];if(!h)return "";
   return `<canvas class="ewPic lookHead" width="${h[2]}" height="${h[3]}" style="width:${h[2]*k}px;height:${h[3]*k}px" data-head="${[...h.slice(0,4),0,0].join(",")}" data-hair="${sex},${hair},${color}"></canvas>`}
@@ -750,9 +783,10 @@ $("equipWin").addEventListener("click",e=>{const t=e.target.closest("button");if
   if(t.dataset.ewclose!=null){const k=EW_PICK;EW_PICK=null;renderEquipWin();$("equipWin").querySelector(`[data-ewopen="${k}"]`)?.focus();return}
   if(t.dataset.ewpick){const [k,x]=t.dataset.ewpick.split(",");L[k]=+x;save();renderEquipWin();return}
   const k=t.dataset.ewslot;if(!k)return;
-  const to=EW_TAB==="special"?(k==="ring"?$("stoneRow").querySelector("[data-ringon]"):k==="shield"?$("stoneRow").querySelector("[data-shadow]"):k.startsWith("own")?$("specialOwn").querySelector(`[data-i="${k.slice(3)}"] [data-f=name]`):$("stoneRow").querySelector(`[data-costume="${k}"]`))
+  if(EW_TAB==="special")state.gearSel.special=k;else state.gearSel.normal=k;save();if(EW_TAB==="special")renderStones();else renderGearTable();gearSelMark();
+  const to=EW_TAB==="special"?$("specialTable").querySelector(`tr[data-sk="${k}"] select, tr[data-sk="${k}"] input`):null,to0=EW_TAB==="special"?(k==="ring"?$("stoneRow").querySelector("[data-ringon]"):k==="shield"?$("stoneRow").querySelector("[data-shadow]"):k.startsWith("own")?$("specialOwn").querySelector(`[data-i="${k.slice(3)}"] [data-f=name]`):$("stoneRow").querySelector(`[data-costume="${k}"]`))
     :$("gearTable").querySelector(`tr[data-slot="${k}"] input.item`);
-  if(to){const d=to.closest("details");if(d)d.open=true;to.scrollIntoView({block:"center",behavior:"smooth"});to.focus({preventScroll:true})}});
+  const go=to||to0;if(go){const d=go.closest("details");if(d)d.open=true;go.scrollIntoView({block:"nearest",behavior:"smooth"});go.focus({preventScroll:true})}});
 // Escape closes the open grid, back to its button
 $("equipWin").addEventListener("keydown",e=>{if(e.key!=="Escape"||!EW_PICK)return;e.preventDefault();const k=EW_PICK;EW_PICK=null;renderEquipWin();$("equipWin").querySelector(`[data-ewopen="${k}"]`)?.focus()});
 // ---- class picker (the Skill tree's Job): a button with the job's look, icon and name that opens every job's in groups, like a list
@@ -807,7 +841,7 @@ function classPicker(el,groups,onPick,mine){let cur=null,shown="",looks={};
 // unless turned off (state.showFx === false), remembered like the folds. A Job Essence's line stays: it has no value box to say it
 {const x=$("fxShow"),set=()=>$("buildPanel").classList.toggle("fxOff",!x.checked);x.checked=state.showFx!==false;set();
   x.addEventListener("change",()=>{if(x.checked)delete state.showFx;else state.showFx=false;save();set()})}
-[["buildStatFold","Build from gear: status"],["gsetFold","Build from gear: gear sets"],["gearFold","Build from gear: equipment table"],["specialFold","Build from gear: special equipment table"]].forEach(([id,key])=>{const d=$(id);d.open=!(state.collapsed||{})[key];
+[["buildStatFold","Build from gear: status"],["gsetFold","Build from gear: gear sets"],["gearFold","Build from gear: equipment table"]].forEach(([id,key])=>{const d=$(id);d.open=!(state.collapsed||{})[key];
   d.addEventListener("toggle",()=>{const c=state.collapsed=state.collapsed||{};if(d.open===!c[key])return;if(d.open)delete c[key];else c[key]=true;save()})});
 // Attack details (damage %, cast time, delay, mastery…) and the HP & SP recovery items list start folded: the Attack picker fills
 // the details in, and the HP item and SP item picks cover what the list holds. Opened once, it stays open (state.collapsed[key] === false)
@@ -916,10 +950,13 @@ $("gearTable").addEventListener("click",e=>{if(!e.target.closest("[data-optsdrop
   optDrop(g);save();renderGearTable();renderAll()});
 $("gearTable").addEventListener("input",e=>{if(e.target.dataset.optv!=null){const g=gearSet().gear[e.target.closest("tr").dataset.slot];if(!g)return;
     const rows=BUILD.optRows(g.opts),x=rows[+e.target.dataset.optv];if(x){x.v=e.target.value===""?"":num(e.target.value);optSet(g,rows);save();renderAll()}return}
-  if(!e.target.classList.contains("ref"))return;const k=e.target.closest("tr").dataset.slot;const g=gearSet().gear[k];if(!g)return;
+  if(!e.target.classList.contains("ref")&&!e.target.classList.contains("refSlide"))return;const k=e.target.closest("tr").dataset.slot;const g=gearSet().gear[k];if(!g)return;
   g.refine=Math.max(0,Math.min(20,num(e.target.value)));save();renderAll();
   // the row's refine bonuses follow the refine typed, without redrawing the table (the box keeps focus)
-  const fl=e.target.closest("tr").querySelector("[data-reffx]"),it=BUILD.item(g.id);if(fl)fl.outerHTML=refFxLine(it,g.refine);renderGearSets(gearSet(C()))});
+  const fl=e.target.closest("tr").querySelector("[data-reffx]"),it=BUILD.item(g.id);if(fl)fl.outerHTML=refFxLine(it,g.refine);const gs=gearSet(C());renderGearSets(gs);
+  // the box and the slider move together; the set line follows a combined refine
+  const tr=e.target.closest("tr"),sl=tr.querySelector(".refSlide"),bx=tr.querySelector("input.ref");if(sl&&e.target!==sl)sl.value=g.refine;if(bx&&e.target!==bx)bx.value=g.refine;
+  const so=tr.querySelector("[data-setfx]");if(so)so.outerHTML=rowSetLine(gs.gear,tr.dataset.slot)});
 // ---- other gear sets: + Add set adds one and Remove set takes it away; the gear table edits set i after "Set i" is picked. Your gear
 // stays what the page works with, and Compare gear (Character tab, ref.js) works them all out side by side. "Swap" makes a set your gear (and yours
 // that set), so you can switch back ----
@@ -990,3 +1027,8 @@ const altSwap=(c,i)=>{const b=buildOf(c),mine=setCopy(b),a=altOf(c,i),other=setC
 $("altSwap").addEventListener("click",()=>{const c=C(),i=altIdx(c);if(i<0)return;altSwap(c,i);save();renderGearTable();renderAll()});
 $("altDel").addEventListener("click",()=>{const c=C(),i=altIdx(c);if(i<0||altSaved(c,i)&&!confirm(`Remove ${altName(c,i)}?${i+1<altN(c)?" The sets after it move up one.":""}`))return;altDel(c,i);save();renderGearTable();renderAll()});
 $("memClear").addEventListener("click",()=>{const c=C();if(!confirm("Forget the refine, cards and affixes remembered for the gear you took off?"))return;buildOf(c).mem={};save();renderGearTable();renderAll()});
+
+// From storage under the slot: open or shut (kept), Put on wears the piece in the gear the table edits
+$("slotStore").addEventListener("toggle",e=>{if(state.gearSel.storeOpen!==e.target.open){state.gearSel.storeOpen=e.target.open;save()}});
+$("slotStore").addEventListener("click",e=>{const p=e.target.closest("[data-slotput]");if(!p)return;const c=C(),x=storage().items[+p.dataset.slotput];if(!x)return;
+  storePut(c,altIdx(c),p.dataset.rows.split(","),x);storeRedraw();showToast(`Put on ${gameName(x)} in ${setLabel(altIdx(c))}`)});
