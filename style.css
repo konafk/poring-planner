@@ -445,7 +445,7 @@ td .map{cursor:default}
 /* a Job Essence's effect wraps to the width of its list instead of stretching the table */
 #gearTable .essFx{white-space:normal;width:0;min-width:100%;text-align:left}
 /* Storage (storage.js): Store under each gear row's slot name, the stored pieces and sets with a note and Put on */
-#gearTable .rowActs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}#gearTable .rowActs button{padding:2px 8px;font-size:12px}
+#gearTable .rowActs{display:flex;flex:none;gap:4px}#gearTable .rowActs button{padding:3px 8px;font-size:12px;white-space:nowrap}
 /* Float: Storage over the page, dragged by its title; a phone shows it along the bottom */
 #buildPanel #storeFold.floating{position:fixed;z-index:31;transition:none;width:min(640px,calc(100vw - 32px));max-height:min(70vh,640px);overflow:auto;margin:0;padding:0 16px 16px;background:var(--surface);border:1px solid var(--line-strong);border-radius:calc(12px*var(--sq));box-shadow:var(--shadow-pop)}
 #buildPanel #storeFold.floating>summary{cursor:move;touch-action:none;user-select:none;position:sticky;top:0;z-index:1;background:var(--surface);padding:13px 0 8px}
