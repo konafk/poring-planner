@@ -1471,6 +1471,82 @@ t("damage against Boulder Dwarves counts only against Boulder Dwarves, from card
   setup("Knight", { mode: "status", eq: [] });
 });
 
+t("auto-cast cards in your gear: spells, physical skills, Lex Aeterna, Impositio Manus at the reported chances", () => {
+  const AUTO = { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 };
+  setup("Knight", { atkTxt: "100+300", matkTxt: "100+100", intTxt: "50", wAtk: 0, wElem: "Neutral", hitTxt: "300", crit: 0, aspd: 170, defTxt: "10+10",
+    hitScale: 1, mobInterval: 1.5, st: {}, skills: {}, a: AUTO });
+  const M = 'MOBS.find(x=>x.name==="Orc Warrior")', p0 = run(`procPerUse(${M})`);
+  const wear = g => run(`C().mode='build';C().build={gear:${JSON.stringify(g)}}`);
+  wear({ weapon: { id: 1158, cards: [4203, 4203] } });                       // two Mutant Dragonoid: Fire Ball Lv3, 5% each
+  assert.equal(run("cardAcs()[0].n"), 2);
+  near(run(`procPerUse(${M})`), p0 + run(`spellDmg(${M},spellAt("Fire Ball",3))`) * (1 - 0.95 ** 2));
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(spellAt("Meteor Storm",1))`)), { el: "Fire", lv: 1, pct: 175, hits: 1 });  // (125 + INT)%
+  wear({ weapon: { id: 1158, cards: [4212] } });                             // Bongun (worn here as a test): Bash Lv1 130%, 2%, rolls to hit
+  const bash = run(`physAcDmg(${M},cardAcs()[0])`); assert.ok(bash > 0);
+  near(run(`procPerUse(${M})`), p0 + bash * 0.02);
+  wear({ acc1: { cards: [4238] } });                                         // Owl Baron: Lex Aeterna 3%, the swing again
+  near(run(`procPerUse(${M})`), p0 * 1.03 + 0.03 * run(`perUse(${M})`));
+  wear({ acc1: { cards: [4237] }, acc2: { cards: [4238] } });                // the pair adds Lightning Bolt Lv5 at 2%
+  assert.deepEqual(JSON.parse(run("JSON.stringify(cardAcs().map(x=>x.name))")), ["Owl Duke & Owl Baron", "Owl Baron", "Owl Duke"]);
+  near(run("impoAtk()"), 15 * (1 - 0.997 ** (run("atkPerSec()") * 120)));     // Owl Duke: Impositio Manus Lv3, ATK +15 while up
+  run("C().pbuffs={impositio:{on:true}}"); assert.equal(run("impoAtk()"), 0); run("C().pbuffs={}");
+  run("C().a={...C().a,type:'phys'}"); assert.equal(run(`cardAcDmg(${M})`), 0); assert.equal(run("impoAtk()"), 0);  // basic attacks only
+  run(`C().a=${JSON.stringify(AUTO)}`);
+  run("C().mode='status'"); assert.equal(run("cardAcs().length"), 0);
+});
+
+t("cards that give items on kills add to zeny per kill: reported chances, each copy adding, race ones on that race", () => {
+  setup("Knight", { st: {}, skills: {} });
+  const M = 'MOBS.find(x=>x.name==="Orc Warrior")', z0 = run(`zenyKill(${M})`), w0 = run(`weightKill(${M})`);
+  run("C().mode='build';C().build={gear:{acc1:{cards:[4196]},acc2:{cards:[4196]}}}");     // two Marin: Jellopy 40%, Large Jellopy 0.2%
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(cardDrops(${M}))`)), [[909, 40], [7126, 0.2]]);
+  near(run(`zenyKill(${M})`), z0 + (3 * 0.4 + 10 * 0.002) * run("ocMul()"));
+  near(run(`weightKill(${M})`), w0 + 0.4 + 0.002);
+  run("C().build={gear:{acc1:{cards:[4190]}}}");                               // Wraith: Undead only
+  assert.equal(run(`cardDrops(${M}).length`), 0);
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(cardDrops({...${M},race:"Undead"}))`)), [[12027, 1]]);
+  near(run(`cardDropZ({...${M},race:"Undead"})`), 0);                          // Giggling Box: no NPC price known, none typed
+  run("state.prices[12027]=5000"); near(run(`cardDropZ({...${M},race:"Undead"})`), 50); run("delete state.prices[12027]");
+  run("C().mode='status'"); assert.equal(run(`cardDrops(${M}).length`), 0);
+});
+
+t("cards that give a skill: Marine Sphere's Magnum Break and Poison Spore's Envenom as attacks, Pirate Skeleton's Discount", () => {
+  setup("Knight", { st: {}, skills: {}, itemPrice: 1000, potOn: true, potType: "conc", cons: [] });
+  const p = JSON.parse(run(`JSON.stringify(JOBS.Knight.p.filter(x=>x.card).map(x=>[x.name,x.pct,x.el,x.sp,x.card]))`));
+  assert.deepEqual(p, [["Card: Magnum Break Lv3", 160, "Fire", 30, 4084], ["Card: Envenom Lv3", 100, "Poison", 12, 4048]]);
+  assert.equal(run(`JOBS.Rogue.p.filter(x=>x.card).length`), 2);                        // every job, after Plagiarism's copies
+  assert.equal(run(`presetSkill(JOBS.Knight.p.find(x=>x.card))`), null);                 // your own Magnum Break level doesn't change it
+  run("state.recovery.discount=false;state.prices={};state.npcPrices={}");
+  const full = run("potCostHr()");
+  run("C().mode='build';C().build={gear:{acc1:{cards:[4073]}}}");                         // Pirate Skeleton: Discount Lv 5, −15%
+  near(run("potCostHr()"), full * 0.85);
+  run("state.recovery.discount=true"); near(run("discMul()"), 0.76);                     // the account's Lv 10 is higher
+  run("C().mode='status';state.recovery.discount=false"); near(run("potCostHr()"), full);
+});
+
+t("Job Essence SP cost lines: flat and % for the skill they name", () => {
+  const MB = { name: "Magnum Break Lv10", type: "phys", pct: 300, hits: 1, el: "Fire", cast: 0, delay: 0, sp: 30, targets: 1 };
+  setup("Knight", { atkTxt: "100+300", wAtk: 0, wElem: "Neutral", hitTxt: "300", crit: 0, aspd: 170, defTxt: "10+10", hitScale: 1, mobInterval: 1.5, st: {}, skills: {}, a: MB });
+  const sp0 = run("skillSPPerSec()"), u = run("useSec()");
+  run("C().bx={...(C().bx||{}),spOf:{'Magnum Break':-10},spPctOf:{'Magnum Break':-15}}");
+  near(run("skillSPPerSec()"), (30 - 10) * (run("spCostMul()") - 0.15) / u);
+  assert.ok(run("skillSPPerSec()") < sp0);
+  run("C().bx={...C().bx,spOf:{'Double Strafe':-5},spPctOf:{}}"); near(run("skillSPPerSec()"), sp0);  // another skill's: nothing
+  run("C().bx={...C().bx,spOf:{},spPctOf:{}}");
+});
+
+t("Goblin Leader and Orc Lady Cards: +30% physical damage to Goblins / Orcs, Orc Lady not against MVPs", () => {
+  const g = id => run(`JSON.stringify((CARDS.find(e=>e.id===${id})||{}).g||null)`);
+  assert.equal(g(4155), JSON.stringify([{ b: [["physical_damage_percent", "monster_group", "goblin", 30]] }]));
+  assert.equal(g(4255), JSON.stringify([{ b: [["physical_damage_percent", "monster_group", "orc_no_mvp", 30]] }]));
+  setup("Knight", { mode: "status", eq: [{ by: "group", t: "Goblin", ch: "phys", v: 30 }, { by: "group", t: "Orc (not MVP)", ch: "phys", v: 30 }] });
+  const mob = n => `({name:${JSON.stringify(n)},el:'Earth',size:'M',race:'Demi-Human'${/Hero|Lord/.test(n) ? ",mvp:true,boss:true" : ""}})`;
+  const other = run(`bonusMul(${mob("Poring")})`);
+  for (const n of ["Goblin Archer", "Goblin (1122)", "Panzer Goblin", "Orc Warrior", "High Orc", "Orc Lady"]) near(run(`bonusMul(${mob(n)})`) / other, 1.3);
+  for (const n of ["Orc Hero", "Orc Lord"]) near(run(`bonusMul(${mob(n)})`) / other, 1);   // MVPs: no
+  setup("Knight", { mode: "status", eq: [] });
+});
+
 t("Equipment stats: Fill from gear turns the gear saved in Build from gear into lines, and the lines count like the gear", () => {
   const own = [{ name: "Event Ring", opts: [{ k: "dmg_race_demon", v: 5 }, { k: "mdmg_race_demon", v: 5 }, { k: "res_ele_fire", v: 10 }, { k: "mele_fire", v: 4 }] }];
   setup("Knight", { mode: "status", eq: [], build: { base: { str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1 }, gear: {} } });
@@ -1528,6 +1604,11 @@ t("Spell Fist: each basic attack also lands its physical hit", () => {
   near(run(`hitChance(${MOB})`), 100);                                    // the Spell Fist proc itself still always lands
   run("CRD().daSF=true;CRD().daPct=7");                                        // Side Winder: the 2nd hit is physical too
   near(run(`sfPerAttack(${MOB})`), run(`sfMagic(${MOB})`) + phys * 1.07);
+  // a card auto-cast rolls once per swing, double attack or not: only the hit is doubled
+  const one = run(`withAtk(BASIC,()=>withEl(null,()=>useAvg(${MOB},dmgPerHit(${MOB}),0)))`);
+  run("C().bx={...(C().bx||{}),daAny:3}");                                  // the Double Attack Stone's Lv 3 (21%) wins over Side Winder's 7%
+  near(run(`sfPhys(${MOB},daFactor())`) - run(`sfPhys(${MOB})`), one * 0.21);
+  run("C().bx={...C().bx,daAny:0}");
   run("C().atkTxt='0'");                                                   // no ATK still leaves the 1 damage minimum
   assert.ok(run(`sfPhys(${MOB})`) < phys);
 });
@@ -1978,6 +2059,10 @@ t("Provoke on the monster: DEF down, its damage up, not on bosses or Undead", ()
   run(`C().pbuffs={wperfect:{on:true}}`);
   assert.equal(run(`sizeMod(${big},"Dagger")`), 100);
   run(`C().pbuffs={}`);
+  run("C().bx={...(C().bx||{}),noSize:1}");                                     // the Drake Card does the same
+  assert.equal(run(`sizeMod(${big},"Dagger")`), 100);
+  run("C().bx={...C().bx,noSize:0}");
+  assert.equal(run(`JSON.stringify(CARDS.find(e=>e.id===4137).g)`), JSON.stringify([{ b: [["no_size_penalty", null, null, 1]] }]));
 });
 
 t("more self-buffs from Zero's skill text: Mystical Amplification, Aura Blade, Spear Dynamo, Basilica, Shadow Spell, Endure", () => {
@@ -2219,6 +2304,18 @@ t("Thief Double Attack: daggers hit twice 7% × Lv of the time with HIT +1% × L
   setup("Thief", { ...base, weapon: "One-handed sword", skills: { "double-attack": 10 } });
   near(run(`perUse(${ORC})`), run(`dmgPerHit(${ORC})`)); assert.equal(run(`hitChance(${ORC})`), 80);
   assert.ok(dagger > run(`dpsOf(${ORC})`) * 1.2, "dagger 75% × 1.7 beats a sword's 100% on orcs");
+  // the Side Winder Card is a Double Attack item too: with it the learned Lv10 works with the sword
+  run("CRD().daSF=true;CRD().daPct=7");near(run(`perUse(${ORC})`), run(`dmgPerHit(${ORC})`) * 1.7);run("CRD().daSF=false");
+  // the Double Attack Stone (Garment): Double Attack with any weapon, at Lv 3 or the learned level if higher (Lv10 here: 70%, HIT +10%)
+  run("C().bx={...(C().bx||{}),daAny:3}");
+  near(run(`perUse(${ORC})`), run(`dmgPerHit(${ORC})`) * 1.7); assert.equal(run(`hitChance(${ORC})`), 90);
+  run("C().skills={'double-attack':2}");                                     // learned lower: the stone's Lv 3, 21% and HIT +3%
+  near(run(`perUse(${ORC})`), run(`dmgPerHit(${ORC})`) * 1.21); assert.equal(run(`hitChance(${ORC})`), 83);
+  run("C().weapon='Dagger'");assert.equal(run("daSkill().lv"), 3);
+  near(run("daFactor()"), 1.21);                                             // Spell Fist's hits double 21% of the time too
+  run("C().skills={'double-attack':5}");near(run("daFactor()"), 1.35);run("C().skills={'double-attack':2}"); // or at the learned level
+  run("CRD().daSF=true;CRD().daPct=30");near(run("daFactor()"), 1.3);run("CRD().daSF=false");   // Side Winder's, when higher
+  run("C().bx={...C().bx,daAny:0}");
   // no skill tree: the preset that names it counts Lv10, a dagger still needed
   setup("Thief", { ...base, weapon: "Dagger", preset: 0, a: JSON.parse(run("JSON.stringify(JOBS.Thief.p[0])")) });
   near(run(`perUse(${ORC})`), hit * 1.7);
@@ -2389,8 +2486,8 @@ t("cards any job can slot: Side Winder, Hunter Fly, Vitata", () => {
   const per = run(`perUse(${MOB})`), hp = run(`hpLossPerMin(${MOB})`), fight = run(`fightSec(${MOB})`), sp = run("spNeedPerSec()");
   run("CRD().daSF=true;CRD().daPct=7");                                     // Side Winder: basic attacks hit twice 7% of the time
   near(run(`perUse(${MOB})`), per * 1.07);
-  run("C().skills={'double-attack':10}");                                   // Double Attack needs a dagger: without one the card still counts
-  near(run(`perUse(${MOB})`), per * 1.07);
+  run("C().skills={'double-attack':10}");                                   // a Knight can't learn Double Attack: still the card's 7%
+  near(run(`perUse(${MOB})`), per * 1.07);                                  // (a Thief with the card uses the learned level, any weapon)
   run("C().skills={};C().a={...AUTO_,type:'phys',pct:300,sp:10}".replace("AUTO_", JSON.stringify(AUTO)));
   const skillPer = run(`perUse(${MOB})`);
   run("CRD().daSF=false");
@@ -2596,6 +2693,13 @@ t("event consumables: presets and the effect lines they use", () => {
   run(`C().consItems={"Ale's Blessing":true}`);
   near(run(`recItem("501").avg`), 54); near(run(`recItem("548").avg`), 32 * 1.2);
   run(`CRD().healHp=100`); near(run(`healHpEff()`), 120);
+  // gear (build mode): Heal received adds to the consumables', Heal power multiplies; HP and SP items each by their own bonus
+  run("C().bx={...(C().bx||{}),healRecv:2,healPow:3,itemHp:2,itemSp:3}");
+  near(run(`healHpEff()`), 100 * 1.22 * 1.03);
+  near(run(`recItem("501").avg`), 45 * 1.22);                              // Ale's Blessing +20% and the stone +2%
+  run("C().bx={...C().bx,healRecv:0,healPow:0,itemHp:0,itemSp:0}");
+  const r0 = run(`hpRegenPerSec(null)`); run("C().bx={...C().bx,hpPer10:10}");  // Recovery Stone (Middle): 10 HP every 10 s
+  near(run(`hpRegenPerSec(null)`), r0 + 1); run("C().bx={...C().bx,hpPer10:0}");
   run(`C().cons=[]`);
 });
 
@@ -2622,6 +2726,10 @@ t("SP back from cards: Dracula, Dark Priest, +5 SP per kill, SP recovery %", () 
   run("C().weapon='Two-handed sword';C().a={...C().a,type:'magic'}");       // physical only
   assert.equal(at("killSPPerSec()"), 0);
   run(`C().a=${JSON.stringify(AUTO)};CRD().killSp=[]`);
+  // the Recovery Stone (Lower): 1 SP per kill of any race, any attack, on top of the cards
+  run("C().bx={...(C().bx||{}),spKill:1};C().a={...C().a,type:'magic'}");
+  near(at("killSPPerSec()"), 1 / at(`rawFight(${mob})`)); assert.equal(at(`killSPPerSec("card")`), 0);
+  run(`C().a=${JSON.stringify(AUTO)};C().bx={...C().bx,spKill:0}`);
   near(at("regenPerSec()"), base);
   run("C().eq=[{by:'spRec',v:15}];applyBuild()");                           // Eggyra Card in status window mode: an Equipment stats line
   assert.equal(run("spRegen8()"), Math.floor(11 * 1.15));

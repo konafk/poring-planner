@@ -74,7 +74,10 @@ TAKEN = {2254: ("demon", -3), 2255: ("angel", -3), 2327: ("demon", -15), 2289: (
 # "For every 10 BaseLv, ATK (MATK) +7, DEF +3, and MDEF +1. (Up to BaseLv 50.)"
 LV_STEP = {300834: "atk", 300835: "matk"}
 # "Physical / Magic damage against Boulder Dwarves +30%": prontera has only the description text, no bonus line
-GROUP_DMG = {300944: ("physical_damage_percent", "boulder_dwarf", 30), 300943: ("magic_damage_percent", "boulder_dwarf", 30)}
+# Goblin Leader Card "Physical Damage to Goblin +30%", Orc Lady Card "Physical damage to Orcs +30%" (reported: not against MVPs, Orc Hero
+# and Orc Lord; build.js names the group "Orc (not MVP)")
+GROUP_DMG = {300944: ("physical_damage_percent", "boulder_dwarf", 30), 300943: ("magic_damage_percent", "boulder_dwarf", 30),
+             4155: ("physical_damage_percent", "goblin", 30), 4255: ("physical_damage_percent", "orc_no_mvp", 30)}
 # memorial dungeon gear whose bonus groups prontera has wrong: the armor's set lines (counted again by SETS) as its own, its
 # +3 group twice, MaxHP / MaxSP and the "DEF +x" line (on top of the armor's DEF) missing, the shoes' SP Heal effect missing,
 # the Oath rings' INT / DEX and LUK / AGI +2 only at +7. Replaced with the groups the Global client's item description gives
@@ -171,7 +174,9 @@ def client_fix(row):
         g = g + [{"b": [["damage_taken_percent", "race", race, v]]}]
     if i in GROUP_DMG and not any(len(b) > 1 and b[1] == "monster_group" for b in lines()):
         t, grp, v = GROUP_DMG[i]
-        g = g + [{"b": [[t, "monster_group", grp, v]]}]
+        g = [x for x in g if not (x.get("text") and not x.get("b") and "+%d%%" % v in x["text"])] + [{"b": [[t, "monster_group", grp, v]]}]
+    if i == 4137:  # Drake Card: "Removes size penalties on weapons."
+        g = [{"b": [["no_size_penalty", None, None, 1]]}]
     if i in LV_STEP:
         row["slot"] = row.get("slot") or ["garment"]
         # prontera has the text, or (since November 2026) a group per 10 levels (lv 10, 20 ... 50, each the same three lines): one

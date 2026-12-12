@@ -28,7 +28,8 @@ const elemMult=(m,atkEl)=>{const r=ET[m.el||"Neutral"];if(!r)return 100;const ro
 const WEAPONS={"Bare hands":[100,100,100],"Dagger":[100,75,50],"One-handed sword":[75,100,75],"Two-handed sword":[75,75,100],"One-handed spear":[75,75,100],"Two-handed spear":[75,75,100],"One-handed axe":[50,75,100],"Two-handed axe":[50,75,100],"One-handed mace":[75,100,100],"Two-handed mace":[75,100,100],"One-handed staff":[100,100,100],"Two-handed staff":[100,100,100],"Bow":[100,100,75],"Katar":[75,100,75],"Knuckle":[100,100,75],"Musical instrument":[75,100,75],"Whip":[75,100,75],"Book":[100,100,50]};
 const WREN={"Bare hand":"Bare hands","Spear":"Two-handed spear","Axe":"Two-handed axe","Mace":"One-handed mace","Staff / Rod":"One-handed staff","Instrument":"Musical instrument"};
 // Weapon Perfection (Buffs) takes the size penalty away
-const sizeMod=(m,w)=>{if(typeof pbSum==="function"&&pbSum("pb_nosize")>0)return 100;const t=WEAPONS[w]||WEAPONS[WREN[w]]||WEAPONS["Bare hands"];return t[{S:0,M:1,L:2}[m.size]??1]};
+// no size penalty: Weapon Perfection (party buff) or the Drake Card (c.bx.noSize, build mode)
+const sizeMod=(m,w)=>{if(typeof pbSum==="function"&&pbSum("pb_nosize")>0||num((C().bx||{}).noSize))return 100;const t=WEAPONS[w]||WEAPONS[WREN[w]]||WEAPONS["Bare hands"];return t[{S:0,M:1,L:2}[m.size]??1]};
 
 // ---- jobs and attack presets: max-level values from Ragnarok Zero's skill tree ----
 // type: phys / magic / auto · pct per hit · hits per use · el ("W" = weapon/arrow element) · cast = base cast (lower it for your DEX/gear) · delay = cooldown · sp · targets
@@ -135,6 +136,13 @@ const FIELD_ITEM={volcano:"Blue Gemstone",deluge:"Blue Gemstone",whirlwind:"Blue
   ss("Fire Bolt Lv7","Fire",100,7,INT2);ss("Cold Bolt Lv7","Water",100,7,INT2);ss("Lightning Bolt Lv7","Wind",100,7,INT2);
   ss("Jupitel Thunder Lv7","Wind",100,9);ss("Fire Ball Lv7","Fire",280,1,null,"Splash on nearby monsters not counted");ss("Frost Driver Lv7","Water",170,1);
   ss("Soul Strike Lv7","Ghost",100,4,null,"+35% vs Undead element not included");ss("Napalm Beat Lv7","Ghost",140,1);ss("Earth Spike Lv5","Earth",200,5,[["int",1]],"Max level is 5")})();
+// skills a card lets any job use, as attacks: appended to every job's list, so saved preset indexes stay put. card: the card it needs (the
+// list shows it only while that card is in your gear in build mode, or always in status window mode). Zero's skill data: Magnum Break
+// Lv3 160% Fire, 30 SP; Envenom Lv3 100% Poison, 12 SP, plus a flat +45 not included (as the Thief's own)
+const CARD_ATK=(()=>{const mb=SWORD.find(x=>x.name==="Magnum Break Lv10"),ev=THIEF.find(x=>x.name==="Envenom Lv10");
+  return [{...mb,name:"Card: Magnum Break Lv3",pct:160,card:4084,note:"Marine Sphere Card. 5x5 around you"},
+    {...ev,name:"Card: Envenom Lv3",card:4048,note:"Poison Spore Card. Plus a flat +45 damage, not included"}]})();
+Object.values(JOBS).forEach(j=>CARD_ATK.forEach(p=>j.p.push({...p})));
 // Shadow Spell auto-cast damage per proc (0 when the attack has none)
 const SS_CHANCE=0.3,SS_MATK=50;
 const ssDmg=m=>{const s=C().a.ss;if(!s)return 0;let p=num(s.pct);s.sadd.forEach(([k,f])=>{const v=statVal(C(),k);if(v!=null)p+=v*f});return magicDmg(m,p,s.el,SS_MATK)*s.hits};
@@ -142,7 +150,9 @@ const ssDmg=m=>{const s=C().a.ss;if(!s)return 0;let p=num(s.pct);s.sadd.forEach(
 // for free at its level, as MATK damage. Ratios as the Mage presets and Shadow Spell above: [element, max Lv, % per hit, hits, INT% per hit]
 const AC_SPELLS={"Fire Bolt":["Fire",10,()=>100,lv=>lv,0.5],"Cold Bolt":["Water",10,()=>100,lv=>lv,0.5],"Lightning Bolt":["Wind",10,()=>100,lv=>lv,0.5],
  "Earth Spike":["Earth",5,()=>200,lv=>lv,1],"Soul Strike":["Ghost",10,()=>100,lv=>Math.ceil(lv/2),0],"Napalm Beat":["Ghost",10,lv=>70+10*lv,()=>1,0],
- "Fire Ball":["Fire",10,lv=>140+20*lv,()=>1,0],"Frost Driver":["Water",10,lv=>100+10*lv,()=>1,0],"Jupitel Thunder":["Wind",10,()=>100,lv=>lv+2,0]};
+ "Fire Ball":["Fire",10,lv=>140+20*lv,()=>1,0],"Frost Driver":["Water",10,lv=>100+10*lv,()=>1,0],"Jupitel Thunder":["Wind",10,()=>100,lv=>lv+2,0],
+ // Meteor Storm: (125 + INT)% MATK a hit, Lv1-2 1 hit ... Lv9-10 5 (one meteor on the target, as the Wizard preset)
+ "Meteor Storm":["Fire",10,()=>125,lv=>Math.ceil(lv/2),1]};
 const AC_D={on:false,spell:"Fire Bolt",lv:3,pct:5};
 const AC=()=>{const c=C();if(!c.ac||typeof c.ac!=="object")c.ac={};for(const k in AC_D)if(c.ac[k]==null)c.ac[k]=AC_D[k];if(!AC_SPELLS[c.ac.spell])c.ac.spell=AC_D.spell;return c.ac};
 // cards any job can slot (they used to sit in Sage options): Vitata (Heal Lv1, SP cost +25%), Hunter Fly (HP back on physical
@@ -161,9 +171,12 @@ const EC_JOBS=["Mage","Wizard","Sage"];
 const EC_D={on:false,spPct:50};
 const ECO=()=>{const c=C();if(!c.ec||typeof c.ec!=="object")c.ec={};for(const k in EC_D)if(c.ec[k]==null)c.ec[k]=EC_D[k];return c.ec};
 const ecOn=()=>EC_JOBS.includes(state.job)&&!!ECO().on;
-const acSpell=()=>{const a=AC(),[el,max,pct,hits,int]=AC_SPELLS[a.spell],lv=Math.min(max,Math.max(1,Math.round(num(a.lv,1))));return {el,lv,pct:pct(lv)+(statVal(C(),"int")||0)*int,hits:hits(lv)}};
+const spellAt=(name,l)=>{const [el,max,pct,hits,int]=AC_SPELLS[name],lv=Math.min(max,Math.max(1,Math.round(num(l,1))));return {el,lv,pct:pct(lv)+(statVal(C(),"int")||0)*int,hits:hits(lv)}};
+const acSpell=()=>spellAt(AC().spell,AC().lv);
+// one auto-cast spell's damage on the monster
+const spellDmg=(m,s)=>withEl(s.el,()=>magicDmg(m,s.pct,s.el))*s.hits;
 // auto-cast damage per proc (0 when it's off or the attack isn't basic attacks)
-const acDmg=m=>{if(!AC().on||C().a.type!=="auto")return 0;const s=acSpell();return withEl(s.el,()=>magicDmg(m,s.pct,s.el))*s.hits};
+const acDmg=m=>{if(!AC().on||C().a.type!=="auto")return 0;return spellDmg(m,acSpell())};
 const acChance=()=>Math.min(100,Math.max(0,num(AC().pct)))/100;
 const MAGIC_JOBS=["Mage","Wizard","Sage"];
 const charDefault=job=>{const J=JOBS[job]||JOBS.Novice;const mag=J.p[0].type==="magic";

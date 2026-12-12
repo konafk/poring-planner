@@ -12,9 +12,16 @@ const syncCardRows=()=>{const c=C(),b=c.mode==="build",cd=CRD(),ks=killSpOn(),wh
 // status-window mode: a two-handed weapon closes the shield tick box and the left hand
 function handsUi(c){const both=BUILD.twoHanded(c.weapon);$("shield").checked=!!c.shield&&!both;$("shield").disabled=both;$("lw").disabled=both;
   $("shieldNote").textContent=both?`${c.weapon}: it takes both hands, so no shield${state.job==="Assassin"?" or left-hand weapon":""}`:`${state.job} shield penalty: ASPD −${BUILD.SHIELD_ASPD[state.job]??"?"}${state.job==="Assassin"?"; it replaces a left-hand weapon":""}. Ticking or unticking moves the ASPD above`}
+// the attack list. A card's attack (Card: Magnum Break…) only while the card's in your gear in build mode, or when it's the one picked;
+// rebuilt when that changes (force: always, from syncChar)
+let PRESET_KEY="";
+const fillPresets=(c,force)=>{const P=JOBS[state.job].p,show=(p,i)=>!p.card||c.mode!=="build"||i===c.preset||cardsInGear(c,[p.card])>0;
+  const key=state.job+"|"+P.map((p,i)=>show(p,i)?1:0).join("");if(!force&&key===PRESET_KEY)return;PRESET_KEY=key;
+  $("preset").innerHTML=P.map((p,i)=>show(p,i)?`<option value="${i}">${esc(p.name)}</option>`:"").join("")+'<option value="-1">Custom</option>';
+  $("preset").value=String(c.preset??0)};
 const syncChar=()=>{
   const c=C();$("job").value=noChar()?"":state.job;renderEq();renderCons();
-  $("preset").innerHTML=JOBS[state.job].p.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join("")+'<option value="-1">Custom</option>';
+  fillPresets(c,true);
   $("preset").value=String(c.preset??0);renderSkills();
   ["baseLv","jobLv","atkTxt","matkTxt","hitTxt","fleeTxt","aspd","defTxt","maxHp","maxSp","intTxt","wAtk","fctSec","normalPct","myElPct","ignDef","ignMdef","mastery","rangePct","skillPct","crit","critDmg","fixedShare","vctPct","fctPct","acdPct","dmgBonus","atkPct","matkPct","nameSel","namePct","itemSp","itemPrice","itemHp","itemHpPrice","mobInterval","hitScale"].forEach(k=>$(k).value=c[k]??"");["curW","maxW","gymLv"].forEach(k=>$(k).value=num(c[k])>0?c[k]:"");$("wAtk").value=num(c.wAtk)>0?c.wAtk:"";
   $("hpRegen6").value=num(c.hpRegen6)>0?c.hpRegen6:"";
@@ -71,9 +78,19 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
     +(els.some(el=>!convNpc(el)&&convIds(el).length)?`<span class="muted">items from players</span>`:"")}
   {const m=convOn()&&calcMob();$("convInfo").innerHTML=m?`vs ${esc(m.name)} (${m.el||"Neutral"} ${m.elv||1}): ${convAll().map(el=>elRateHtml(el,elemMult(m,el))).join(" · ")} → ${convFixed()?`using ${convFixed()}`:`best ${esc(mobRow(m,walkSec()).el2)}`}`:""}
   if(typeof renderStatNote==="function")renderStatNote();
-  const c=C(),a=c.a,p=JOBS[state.job].p[c.preset];
+  const c=C(),a=c.a,p=JOBS[state.job].p[c.preset];fillPresets(c);
   $("atkSummary").textContent=a.type==="spellfist"?`· ${[sfOn()?`Spell Fist Lv ${G().sfLv}: ${Math.round(sfChance()*100)}% per attack, ${sfPct()}% MATK`:"",hsOnNow()?`Hindsight Lv ${hsLvN()}: ${Math.round(hsChance()*100)}% per attack, a Lv ${hsBoltLv()} bolt`:""].filter(Boolean).join(" · ")||"Spell Fist and Hindsight off"} with ${sfBolts().map(b=>({Fire:"Fire",Water:"Cold",Wind:"Lightning"})[b]).join(" / ")||"no"} bolts`:`· ${a.type==="magic"?"Magic":a.type==="auto"?"Basic attacks":"Physical"} ${a.pct}% × ${a.hits} ${atkEl()}${a.targets>1?` · ${a.targets} targets`:""}${p&&p.note?` · ${p.note}`:""}`;
   {const ac=AC(),s=acSpell(),basic=a.type==="auto"||a.type==="spellfist";$("acInfo").innerHTML=ac.on?(basic?`${s.pct}% × ${s.hits} ${s.el} MATK (Lv ${s.lv}), no SP`:'<span class="bad">only procs on basic attacks: pick a basic attack or Spell Fist</span>'):""}
+  // the auto-cast cards in your gear (build mode), each with what it casts and its chance per swing that connects
+  {const L=cardAcs();$("cardAcInfo").hidden=!L.length;$("cardAcInfo").innerHTML=L.length?`<b>Auto-cast cards in your gear</b> (reported chances, on basic attacks that connect${a.type==="auto"||a.type==="spellfist"?"":'; <span class="bad">pick a basic attack or Spell Fist</span>'}): `+L.map(x=>{
+    const what=x.spell?(s=>`${x.spell} Lv ${s.lv}, ${s.pct}% × ${s.hits} ${s.el} MATK`)(spellAt(x.spell,x.lv)):x.phys?`${x.phys} Lv ${x.lv}, ${x.skill}% ATK`:x.lex?"Lex Aeterna on the target: the next hit does double":
+      `Impositio Manus Lv ${x.lv} on you: ATK +${5*x.lv}${typeof pbuffOf==="function"&&(pbuffOf(c).impositio||{}).on?", nothing added (a Priest's is on)":
+        a.type==="auto"||a.type==="spellfist"?`, up ${Math.round(withAtk(BASIC,impoAtk)/(5*x.lv)*100)}% of the time`:""}`;
+    return `${esc(x.name)}${x.n>1?` ×${x.n}`:""}: ${what} · ${+(x.ch*100).toFixed(2)}%`}).join("; "):""}
+  // cards that give items on kills (build mode), with each item's value: NPC price, else your market price, else "no price"
+  {const L=cardDropCards();$("cardDropInfo").hidden=!L.length;$("cardDropInfo").innerHTML=L.length?`<b>Cards that give items on kills</b> (reported chances, added to zeny per kill; the drop bonus doesn't raise them): `+L.map(x=>
+    `${esc(x.name)}${x.n>1?` ×${x.n}`:""}${x.race?` (${esc(x.race)})`:""}: `+x.items.map(([id,ch])=>{const v=num(NPCSELL[id])*ocMul()+marketGain(id),p=+Math.min(100,ch*x.n).toFixed(2);
+      return `${esc(itemName(id))} ${p}%${!looted(id)?' <span class="muted">(not looted)</span>':v>0?` · ${fmtN(Math.round(v))}z`:' <span class="muted">(no price: set one in Market)</span>'}`}).join(", ")).join("; "):""}
   if(a.type==="spellfist")$("atkSummary").textContent+=` · each attack also lands its physical hit (ATK, weapon element)`;
   // base-level skills: what the BaseLv/100 factor does at your level (Soul Destroyer, Axe Tornado and Triangle Shot miss the Lv100 check)
   if(a.blv){const lv=num(c.baseLv,99);$("atkSummary").textContent+=a.blvBug?` · Zero bug: this skill takes × base level / 100 below Lv100 too (× ${lv}/100 at Lv ${lv}): ${Math.round(pctEff())}% per hit`
@@ -101,16 +118,19 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
     {const k=hfCards(),lbl=`Hunter Fly${k>1?` ×${k}`:""}${cardsInGear(c,[HUNTER_FLY])>0?" (from your gear)":""}`;
       const hp=[];if(k)hp.push(hf>0?`${lbl} heals ~${fmtN(hf*60)} HP/min`:`${lbl}: only physical attacks trigger it`);if(hpRecPct())hp.push(`HP recovery +${hpRecPct()}% from gear`);
       $("hpCardInfo").innerHTML=hp.join(" · ");
-      $("hpInfo").textContent=`${fmtN(hpRegen6())} per 6s${ihrPer10()?` + ${ihrPer10()} per 10s (Increase HP Recovery)`:""}${consHPPerSec()>0?` + ${fmtSig(consHPPerSec()*60)}/min from consumables`:""} = ${fmtN(hpRegenPerSec(null)*60)} HP/min${hf>0?`, + ${fmtN(hf*60)} from Hunter Fly`:""}`}
+      $("hpInfo").textContent=`${fmtN(hpRegen6())} per 6s${ihrPer10()?` + ${ihrPer10()} per 10s (Increase HP Recovery)`:""}${gearPer10()?` + ${gearPer10()} per 10s (gear)`:""}${consHPPerSec()>0?` + ${fmtSig(consHPPerSec()*60)}/min from consumables`:""} = ${fmtN(hpRegenPerSec(null)*60)} HP/min${hf>0?`, + ${fmtN(hf*60)} from Hunter Fly`:""}`}
     if(cdOn("vitata"))parts.push((vitInGear(c)?"Vitata SP cost from your gear":`SP cost +${num(cd.spBonus)}%`)+(hs>0?` · vs ${esc(m.name)}: Heal ${(hs*60).toFixed(1)} casts/min${sh>=1?` <span class="bad">(can't keep up: more than all of your time)</span>`:` (${Math.round(sh*100)}% of your time not attacking)`}`:""));
     if(cdOn("creamy"))parts.push("Creamy: Where to farm (by zeny) teleports past monsters you skip");
     if(cdOn("phen")||cdOn("bbfly"))parts.push(c.mode==="build"?"Phen / Bloody Butterfly in your gear: casts aren't interrupted":`casts aren't interrupted · cast +${vctCards()}%`);
-    if(cdOn("daSF"))parts.push(a.type!=="auto"&&a.type!=="spellfist"?"Side Winder: only basic attacks":daSkill().ch>=num(cd.daPct)/100?"Side Winder: Double Attack's chance is higher, nothing added":`Side Winder: +${num(cd.daPct)}% hits`);
+    // the Double Attack Stone (build mode): Lv 3 with any weapon, or your own Lv with a dagger if higher
+    if(num(c.bx&&c.bx.daAny))parts.push(a.type==="spellfist"?`Double Attack Stone: ${Math.round(daStoneCh()*100)}% of Spell Fist hits hit twice${cdOn("daSF")&&num(cd.daPct)/100>daStoneCh()?" (Side Winder's chance is higher)":""}`:a.type!=="auto"?"Double Attack Stone: only basic attacks":`Double Attack Lv ${daSkill().lv}${daSkill().lv>num(c.bx.daAny)?" (your learned level, with any weapon)":" (Double Attack Stone)"}: ${Math.round(daSkill().ch*100)}% of basic attacks hit twice`);
+    if(cdOn("daSF"))parts.push(a.type!=="auto"&&a.type!=="spellfist"?"Side Winder: only basic attacks":(a.type==="spellfist"?daStoneCh():daSkill().ch)>=num(cd.daPct)/100?"Side Winder: Double Attack's chance is higher, nothing added":`Side Winder: +${num(cd.daPct)}% hits`);
     $("cardInfo").innerHTML=parts.join(" · ");
-    const sp=[],dr=dracSPPerSec(),dp=dpSPPerSec(),ks=killSPPerSec();
+    const sp=[],dr=dracSPPerSec(),dp=dpSPPerSec(),ks=killSPPerSec("card"),kst=num(c.bx&&c.bx.spKill);
     {const k=dracCards();if(k)sp.push(`Dracula${k>1?` ×${k}`:""}${cardsInGear(c,[DRACULA])>0?" (from your gear)":""} ~${fmtN(dr*60)} SP/min`)}
     if(cdOn("dpOn")&&state.job==="Sage")sp.push(dp>0?`Dark Priest ~${fmtN(dp*60)} SP/min`:"Dark Priest: only physical attacks");
     const kl=killSpOn();if(kl.length)sp.push(!m?"pick a monster to see the SP per kill":ks>0?`vs ${esc(m.name)}: +5 SP a kill ≈ ${fmtN(ks*60)} SP/min`:`no +5 SP per kill vs ${esc(m.name)}${isSF()?" (not with Spell Fist)":isRangedHit()?" (melee only)":kl.includes(m.race)?"":` (${esc(m.race||"?")})`}`);
+    if(kst)sp.push(!m?"Recovery Stone: pick a monster to see its SP per kill":`Recovery Stone: +${kst} SP a kill ≈ ${fmtN(killSPPerSec("stone")*60)} SP/min`);
     if(spRecPct())sp.push(`SP recovery +${spRecPct()}% from gear`);
     $("spCardInfo").innerHTML=sp.join(" · ")}finally{SG_MOB=k0}}
   if(ecOn()){const m=calcMob(),k0=SG_MOB;SG_MOB=m;try{const d=m?defense(m):null;
@@ -695,8 +715,7 @@ const priceMove=id=>{const s=state.priceSeen[id],p=state.prices[id];return s&&s[
 // refine and affixes: only weapons and armor (not cards) have them. A row's affixes are the ones its gear rolls (BUILD.optChoices)
 const mktGearOnly=id=>{const g=MKT_GEAR[id];return g&&!g.card?g:null};
 const mktSlot=g=>{const s=g.slot||[];return s.includes("weapon")?"weapon":s.includes("footgear")?"shoes":s.includes("garment")?"garment":s.includes("armor")?"armor":s[0]||""};
-const MKT_OPT_BY=()=>MKT_OPT_BY.m||(MKT_OPT_BY.m=Object.fromEntries(BUILD.OPTIONS.map(o=>[o.k,o])));
-const optTxt=x=>{const o=MKT_OPT_BY()[x.k];return o?`${o.label.replace(/ %$/,"")}${x.v!=null?` ${x.v>0?"+":""}${x.v}${o.pct?"%":""}`:""}`:x.k};
+const optTxt=x=>BUILD.optText(x.k,x.v); // the game's wording: "MHP +213", "ASPD +1%"
 // what's in a copy's slots: cards (one per card slot; a costume's one slot holds the enchant stone on it, data/stones.js), the slot 4
 // enchant of Subjugation Team and Expedition armor, garments and shoes (data/memorial.js MEM_ENCHANT, a line such as "STR +1"), and
 // the pet egg sealed in a Taming Ring (data/special.js)

@@ -42,6 +42,20 @@ def ids(name, const):
     return [x["id"] for x in json.JSONDecoder().raw_decode(src, start)[0] if "id" in x]  # export_prontera.py leaves out gear with no id; a guard
 
 
+def event_ids():
+    """data/special.js: EVENT_EQUIP, the event equipment (Winter Snowflake) the Special Equip tab lists, in JS object syntax."""
+    src = open(os.path.join(ROOT, "data", "special.js"), encoding="utf-8").read()
+    i = src.index("const EVENT_EQUIP=")
+    return [int(k) for k in re.findall(r"\{id:(\d+)", src[i:src.index("];", i)])]
+
+
+def buff_item_ids():
+    """js/build-ui.js: CONS_PRESETS, the buff items the Buffs card lists (event cookies and tickets the catalog doesn't have yet)."""
+    src = open(os.path.join(ROOT, "js", "build-ui.js"), encoding="utf-8").read()
+    i = src.index("const CONS_PRESETS=")
+    return [int(k) for k in re.findall(r"\bid:(\d+)", src[i:src.index("}];", i)])]
+
+
 def mob_ids():
     """data/mobs.js: MOBS is a list of [id, "name", ...] (with a trailing comma, so it isn't read as JSON)."""
     src = open(os.path.join(ROOT, "data", "mobs.js"), encoding="utf-8").read()
@@ -225,10 +239,11 @@ def main():
     refresh = "--refresh" in sys.argv
     gear, cards, items, mobs, skills, gear_ids, card_ids, item_ids, mob_ids_, skill_ids, missing = [], [], [], [], [], [], [], [], [], [], []
     eq, cd = ids("equipment.js", "EQUIP"), ids("cards.js", "CARDS")
+    eq += [i for i in event_ids() if i not in eq]  # event equipment isn't in equipment.js
     known = set(eq) | set(cd)
     other = sorted(({i for f, c in [("items.js", "ITEMN"), ("recipes.js", "RECIPE_ITEMN"), ("consumables.js", "CONSUM"),
                                     ("recovery.js", "RECOVERY"), ("clientitems.js", "CLIENT_ITEMS")] for i in keys(f, c)}
-                    | set(pairs("memorial.js"))) - known)
+                    | set(pairs("memorial.js")) | set(buff_item_ids())) - known)
     todo = [("gear", i) for i in eq] + [("cards", i) for i in cd] + [("other", i) for i in other] + [("mobs", i) for i in mob_ids()]
     icon_of = dict(skill_icons()); todo += [("skills", slug) for slug in icon_of]
     no_mob = fetch("mobs", 0, refresh)  # the placeholder, to tell it from a real monster's picture

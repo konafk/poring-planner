@@ -56,7 +56,7 @@ function refFormulas(alts=[]){const vals=[],c=C(),m=calcMob(),ok=STATS.every(k=>
    R("Increase HP Recovery","floor(Lv × (5 + 0.2% of Max HP)) every 10 s, on top of natural regen",()=>ihrPer10()?`${fmtN(ihrPer10())} / 10 s`:null,"Swordsman, Knight, Crusader; none at 70% weight or more")+
    R("SP regen","1 + floor(Max SP/100) + floor(INT/6) every 8 s; from INT 120 also + floor((INT − 120)/2) + 4",()=>`${fmtN(spRegen8())} / 8 s`,"none at 70% weight or more")+
    R("Increase SP Recovery","floor(Lv × (3 + 0.2% of Max SP)) every 10 s, on top of natural regen",()=>isrPer10()?`${fmtN(isrPer10())} / 10 s`:null,"Mage, Wizard, Sage; none at 70% weight or more")+
-   R("Overcharge / Discount","sell = floor(NPC price × (1 + Overcharge %)); buy = NPC price × (1 − Discount %)",()=>{const o=skRate("overcharge"),d=recDisc()?DISC_LV10:0;return o||d?`+${o}% / −${d}%`:null},"Lv 1–10: 7, 9, 11, 13, 15, 17, 19, 21, 23, 24%")+
+   R("Overcharge / Discount","sell = floor(NPC price × (1 + Overcharge %)); buy = NPC price × (1 − Discount %)",()=>{const o=skRate("overcharge"),d=discPct();return o||d?`+${o}% / −${d}%`:null},"Lv 1–10: 7, 9, 11, 13, 15, 17, 19, 21, 23, 24%")+
    R("Max Weight","2000 + job bonus + 30 × STR + 200 × (Enlarge Weight Limit Lv + Increase Capacity Lv)",()=>{const w=maxWCalc(c),t=num(c.maxW);return w?`${fmtN(w.total)} (job +${w.jb})${t>0&&t!==w.total?` · using your ${fmtN(t)}`:""}`:t>0?`using your ${fmtN(t)}`:null},"only STR points you put in count, not job, gear or buff STR; Increase Capacity comes from the KP shop's Gym Membership")+
    R("Weight","kills to 70% = (Max Weight × 70% − weight now) / weight per kill",()=>{if(!wOn())return "type your Max Weight";const t=m&&tripInfo(m,walkSec());return t&&t.wk>0?(isFinite(t.kills)&&t.kills>=1?`${fmtN(Math.floor(t.kills))} kills to 70%${mn}`:"already at 70%"):`${fmtN(num(c.curW))} / ${fmtN(maxWt(c))}`},"at 70% weight HP and SP don't regenerate; at 90% you can't attack or use skills")+
    grp("EXP")+
@@ -96,6 +96,28 @@ const cmpFmt=(v,d)=>v==null||!isFinite(v)?"–":d?(+v).toFixed(d):fmtN(v);
 // the model again. Each set's column shows its value and the change from your gear; the best of a row is bold
 const gearCmpShown=()=>!$("gearCmpCard").closest("[data-tab]").hidden;
 // With no other set yet it shows your gear's numbers alone
+// Float compare gear (in the Equipment header): Compare gear leaves its place and stays over the page, dragged by its title row (state.cmpWin; a phone shows it along the
+// bottom, CSS). A drag doesn't also fold the card (its heading folds it on a click)
+function cmpWinApply(){const el=$("gearCmpCard"),f=state.cmpWin,b=$("cmpFloat");if(!el||!el.classList||!b)return;
+  el.classList.toggle("floating",!!f.on);b.hidden=!f.on; // the card's own button only pins it back
+  const o=$("cmpOpen");if(o){o.textContent=f.on?"Pin compare gear":"Float compare gear";o.setAttribute("aria-pressed",String(!!f.on))}
+  if(!f.on){el.style.left=el.style.top="";return}
+  const de=document.documentElement,w=de&&de.clientWidth||1200,h=de&&de.clientHeight||800,r=el.getBoundingClientRect(),ew=Math.min(r.width||560,w),eh=Math.min(r.height||300,h);
+  const x=f.x==null?w-ew-24:f.x,y=f.y==null?h-eh-96:f.y; // at first above the bottom dock of Your numbers
+  el.style.left=Math.round(Math.max(8,Math.min(x,w-ew-8)))+"px";el.style.top=Math.round(Math.max(8,Math.min(y,h-eh-8)))+"px"}
+{const el=$("gearCmpCard"),hd=el&&el.querySelector(":scope>.bar");
+  if(el&&hd){$("cmpFloat").addEventListener("click",e=>{e.stopPropagation();state.cmpWin.on=false;save();cmpWinApply()});
+    // in the Equipment fold's title: doesn't fold it
+    const o=$("cmpOpen");if(o)o.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();state.cmpWin.on=!state.cmpWin.on;
+      if(state.cmpWin.on&&el.classList.contains("collapsed")&&typeof el.querySelector==="function"){const h=el.querySelector(":scope>.bar h2");if(h)h.click()}save();cmpWinApply()});
+    let drag=null,dragged=false;
+    hd.addEventListener("pointerdown",e=>{if(!state.cmpWin.on||e.button!==0||e.target.closest("button"))return;const r=el.getBoundingClientRect();
+      drag={x:e.clientX-r.left,y:e.clientY-r.top,sx:e.clientX,sy:e.clientY,moved:false};dragged=false;hd.setPointerCapture(e.pointerId)});
+    hd.addEventListener("pointermove",e=>{if(!drag)return;if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4)return;drag.moved=true;
+      state.cmpWin.x=e.clientX-drag.x;state.cmpWin.y=e.clientY-drag.y;cmpWinApply()});
+    hd.addEventListener("pointerup",()=>{if(!drag)return;dragged=drag.moved;drag=null;if(dragged)save()});
+    hd.addEventListener("click",e=>{if(dragged){dragged=false;e.stopPropagation()}},true);
+    if(typeof window!=="undefined"&&window.addEventListener)window.addEventListener("resize",()=>cmpWinApply());cmpWinApply()}}
 function renderGearCmp(){const c=C(),T=$("gearCmpTable"),shown=gearCmpShown(),sets=shown?altList(c).map(i=>({i,x:altChar(c,i)})):[];T.hidden=!shown;
   if(!shown){$("gearCmpNote").textContent="";T.tHead.innerHTML=T.tBodies[0].innerHTML="";return}
   const mine=gearStats(),oth=sets.map(s=>withSnap(s.x,gearStats)),m=calcMob(),mp=cmpMap(),n=sets.length+2;

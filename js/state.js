@@ -236,6 +236,8 @@ const STORE_MAX={items:300,sets:50},STORE_NOTE_MAX=60;
 // Your numbers (js/numbers.js): floating or pinned beside the cards, where it was dragged, and which of its sections are open
 {const t=objOr(state.numWin),px=v=>v!=null&&v!==""&&Number.isFinite(+v)?Math.round(+v):null,o=objOr(t.secs),d={abil:true,cond:true,off:false,farm:true};
   state.numWin={on:t.on===true,x:px(t.x),y:px(t.y),secs:Object.fromEntries(Object.keys(d).map(k=>[k,typeof o[k]==="boolean"?o[k]:d[k]]))}}
+// Compare gear (js/ref.js): floating over the page or in its place, and where it was dragged (null: the bottom right corner)
+{const t=objOr(state.cmpWin),px=v=>v!=null&&v!==""&&Number.isFinite(+v)?Math.round(+v):null;state.cmpWin={on:t.on===true,x:px(t.x),y:px(t.y)}}
 {const t=objOr(state.storeFloat),px=v=>v!=null&&v!==""&&Number.isFinite(+v)?Math.round(+v):null;state.storeFloat={on:t.on===true,shut:t.shut===true,x:px(t.x),y:px(t.y)}}
 // the Stylist tab (stylist.js): the job, gender, hair style, hair colour, clothes colour, transcendent look, riding the Halter Lead's mount (ride: true) or a Peco Peco ("peco"),
 // headgear and costumes being tried (a job it
