@@ -70,3 +70,7 @@ const TAMING_PETS={
 // Shadow Equipment, Shield (Special Equipment tab): the event Guild shields, each with EXP +5% (deleted when the event ends).
 // Their bonuses are in data/equipment.js, which gives them no slot
 const SHADOW_SHIELDS=[1270260,1270291,1270292,1270293,1270294];
+// Event Equipment (Special Equipment tab, the weapon's place): the client's only "Event Equipment" item, a White Festa 2026 quest
+// reward deleted when the event ends (7 January 2027). b: bonus lines as build.js applies them, txt: its effect as the client words it
+const EVENT_EQUIP=[{id:1270114,name:"Winter Snowflake",b:[["damage_percent",null,null,10],["magic_damage_percent",null,null,10],["exp_percent",null,null,10]],
+  txt:"Physical and magic damage against all monsters +10%, EXP from monsters +10%. Deleted when White Festa ends"}];

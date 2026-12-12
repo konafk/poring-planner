@@ -49,8 +49,8 @@ const renderStatNote=()=>{const c=C();const miss=STATS.filter(k=>statVal(c,k)==n
   const d=derived(c);const ab=aspdStart(c);$("statNote").textContent=`From your stats: status ATK ${d.atk} · status MATK ${d.matk} · HIT ${d.hit} · FLEE ${d.flee} · soft DEF ${d.def} · CRIT ${d.crit.toFixed(1)}${ab!=null?` · ASPD ${(ab+d.aspdTerm).toFixed(1)} before potions/skills`:""}.`};
 STATS.forEach(k=>$("st_"+k).addEventListener("change",e=>{const c=C();if(!c.st)c.st={};const wasSet=STATS.every(x=>statVal(c,x)!=null);const before=derived(c);c.st[k]=e.target.value;if(wasSet)shiftByStats(c,before);save();syncChar();renderAll()}));
 // character number/text fields
-const numK=["lwAtk","jobLv","fctSec","normalPct","myElPct","ignDef","ignMdef","mastery","rangePct","skillPct","crit","critDmg","fixedShare","vctPct","fctPct","acdPct","wAtk","baseLv","aspd","maxHp","maxSp","spRegen","dmgBonus","atkPct","matkPct","namePct","itemSp","itemPrice","itemHp","itemHpPrice","mobInterval","hitScale","hpRegen6","curW","maxW","gymLv"];
-["baseLv","jobLv","atkTxt","matkTxt","hitTxt","fleeTxt","aspd","defTxt","maxHp","maxSp","intTxt","wAtk","lwAtk","fctSec","normalPct","myElPct","ignDef","ignMdef","mastery","rangePct","skillPct","crit","critDmg","fixedShare","vctPct","fctPct","acdPct","spRegen","dmgBonus","atkPct","matkPct","nameSel","namePct","itemSp","itemPrice","itemHp","itemHpPrice","mobInterval","hitScale","hpRegen6","curW","maxW","gymLv"].forEach(k=>
+const numK=["lwAtk","jobLv","fctSec","normalPct","myElPct","ignDef","ignMdef","mastery","rangePct","skillPct","crit","critDmg","fixedShare","vctPct","fctPct","acdPct","wAtk","baseLv","aspd","maxHp","maxSp","dmgBonus","atkPct","matkPct","namePct","itemSp","itemPrice","itemHp","itemHpPrice","mobInterval","hitScale","hpRegen6","curW","maxW","gymLv"];
+["baseLv","jobLv","atkTxt","matkTxt","hitTxt","fleeTxt","aspd","defTxt","maxHp","maxSp","intTxt","wAtk","lwAtk","fctSec","normalPct","myElPct","ignDef","ignMdef","mastery","rangePct","skillPct","crit","critDmg","fixedShare","vctPct","fctPct","acdPct","dmgBonus","atkPct","matkPct","nameSel","namePct","itemSp","itemPrice","itemHp","itemHpPrice","mobInterval","hitScale","hpRegen6","curW","maxW","gymLv"].forEach(k=>
   $(k).addEventListener("input",e=>{const v=e.target.value;const c0=C();const before=(k==="baseLv"||k==="intTxt")?derived(c0):null;C()[k]=numK.includes(k)?(v===""?(k==="hitScale"?0.3:0):num(v)):v;if(k==="mobInterval"&&!(C()[k]>0))C()[k]=1.5;if(before){shiftByStats(c0,before);["atkTxt","matkTxt","hitTxt","fleeTxt","defTxt"].forEach(x=>{if(document.activeElement!==$(x))$(x).value=c0[x]})}save();renderAll()}));
 ["weapon","wElem","nameType","lw","lwElem"].forEach(k=>$(k).addEventListener("change",e=>{const c=C();
   if(k==="weapon"||k==="lw"){const next={...c,[k]:e.target.value};if(k==="lw"&&BUILD.dualOk(state.job,next.weapon,next.lw))next.shield=false;
@@ -60,10 +60,8 @@ const numK=["lwAtk","jobLv","fctSec","normalPct","myElPct","ignDef","ignMdef","m
   c[k]=e.target.value;if(k==="weapon"||k==="lw")handsUi(c);save();renderAll();if(k==="weapon")renderSkills()}));
 $("shield").addEventListener("change",e=>{const c=C(),next={...c,shield:e.target.checked};if(next.shield)next.lw="";aspdMove(c,next);
   c.shield=next.shield;c.lw=next.lw;$("lw").value=c.lw||"";save();renderAll()});
-$("autoSp").addEventListener("change",e=>{C().autoSp=e.target.checked;save();renderAll()});
 // the potion's Tool Dealer price and 30 minutes each give its zeny per hour
-const potInfo=()=>{const c=C(),z=potPrice(c);$("potInfo").textContent=!z||!c.potOn?"":(c.mode!=="build"&&statVal(c,"agi")==null?"type your AGI above to count it (value × AGI/200)":`ASPD ${aspdEff()} · ~${fmtN(potOnlyHr())} z/hr`)};
-$("potOn").addEventListener("change",e=>{C().potOn=e.target.checked;save();potInfo();renderAll()});
+const potInfo=()=>{const c=C(),z=potPrice(c),el=$("potInfo");if(!el)return;el.textContent=!z||!c.potOn?"":(c.mode!=="build"&&statVal(c,"agi")==null?"type your AGI above to count it (value × AGI/200)":`ASPD ${aspdEff()} · ~${fmtN(potOnlyHr())} z/hr`)};
 $("yggOn").addEventListener("change",e=>{C().yggOn=e.target.checked;save();renderAll()});
 ROOTQ("#sagePanel").forEach(p=>p.addEventListener("input",e=>{const i=e.target;const g=G();
   if(i.dataset.sgbolt){g.bolts[i.dataset.sgbolt]=i.checked}else if(i.dataset.sg){const k=i.dataset.sg;g[k]=i.type==="checkbox"?i.checked:num(i.value)}else return;
@@ -79,8 +77,12 @@ $("acOn").addEventListener("change",e=>{AC().on=e.target.checked;save();renderAl
 $("acSpell").addEventListener("change",e=>{AC().spell=e.target.value;save();renderAll()});
 ["acLv","acPct"].forEach(id=>$(id).addEventListener("input",e=>{AC()[id==="acLv"?"lv":"pct"]=num(e.target.value);save();renderAll()}));
 // "Fire:item": the Fire converter for a Sage who has Endow Blaze; plain "Fire" is the Endow (or the converter without it)
-$("convSel").addEventListener("change",e=>{const v=e.target.value,c=C(),[el,src]=v.split(":");c.converters=!!v;c.convEl=v==="auto"?"":el;
-  if(v&&v!=="auto"&&convSkLv(el)>0)setConvItem(el,src==="item");save();renderAll()});
+// the Element tiles in Buffs: one at a time, unticking it leaves none; "Fire:item" is the converter for a Sage who has Endow Blaze
+$("convTiles").addEventListener("change",e=>{const t=e.target.closest("[data-conv]");if(!t||e.target.dataset.f!=="on")return;
+  const v=e.target.checked?t.dataset.conv:"",c=C(),[el,src]=v.split(":");c.converters=!!v;c.convEl=el;
+  // one weapon element: an Element tile unticks Enchant Poison, Aspersio or a Sage's Endow in Skill buffs
+  if(v)PBUFF.filter(x=>x.el).forEach(x=>{const q=pbuffOf(c)[x.k];if(q)q.on=false});
+  if(v&&convSkLv(el)>0)setConvItem(el,src==="item");save();renderAll()});
 // a converter's price: what players pay for it, the same price as the Market tab and its details popup
 // an element skill's Lv box (Enchant Poison, the Sage's Endows): the skill tree's level once you set one, so the Skills card follows
 $("convItems").addEventListener("change",e=>{const el=e.target.dataset.convlv;if(!el)return;const c=C(),why=e.target.value==="item"?(setConvItem(el,true),null):setConvLv(el,e.target.value);e.target.blur();
@@ -113,7 +115,7 @@ $("recTable").addEventListener("change",e=>{if(e.target.dataset.rid)setTimeout(r
 $("recTable").addEventListener("focusout",()=>setTimeout(renderRecovery,0));
 $("recTable").addEventListener("click",e=>{const a=e.target.closest("[data-rreset]");if(!a)return;e.preventDefault();delete REC().overrides[a.dataset.rreset];save();renderAll()});
 $("partyN").addEventListener("input",e=>{sessNow().partyN=num(e.target.value,1)||1;save();renderAll()});
-// Server EXP and Server drop are the server's rates (basic 100% + events; account buffs and items are ticked in Consumables), never
+// Server EXP and Server drop are the server's rates (basic 100% + events; account buffs and items are ticked in Buffs), never
 // below 100%; state keeps what's over 100
 // (state.bonus, state.dropBonus). While you type, a number under 100 counts as 100; leaving the box puts 100 back in it
 [["bonus","bonus"],["dropBonus","dropBonus"]].forEach(([id,k])=>{const i=$(id);i.value=100+num(state[k]);

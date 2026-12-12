@@ -159,7 +159,8 @@ function openCard(c){if(c.classList.contains("collapsed"))c.querySelector("h2[ar
   const links=[...document.querySelectorAll("[data-sec]")],tgt=a=>$(a.dataset.sec);if(!links.length)return;
   const sync=()=>links.forEach(a=>{const t=tgt(a);a.hidden=!t||t.hidden||!!t.closest("[hidden]:not([data-tab])")});
   links.forEach(a=>a.addEventListener("click",e=>{e.preventDefault();const t=tgt(a);if(!t)return;
-    if(t.tagName==="DETAILS")t.open=true;
+    // open it and every folded card around it (Attack details sits in Advanced)
+    for(let d=t;d;d=d.parentElement?.closest("details"))if(d.tagName==="DETAILS")d.open=true;
     const card=t.closest(".card.collapsed");if(card)card.querySelector("h2[aria-expanded]")?.click();
     t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})}));
   // the section you're reading: the last one whose top has passed a third of the way down the window

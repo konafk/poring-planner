@@ -92,7 +92,7 @@ function popMob(m){const r=mobRow(m,walkSec()),om=openMaps(m),s=cur(),inS=s.mobI
     acts:(inS?'<span class="pill up">In this session</span> <button type="button" data-infoact="unfarm">Remove from session</button>'
       :`<button type="button" class="primary" data-infoact="farm">${s.mobIds.length?"Also killing it":"Farming it now"}</button>`)+mineSwitch()}}
 
-// an HP / SP recovery item (data/recovery.js): what it heals with your changes, the price the Consumables card uses and the cost per HP / SP
+// an HP / SP recovery item (data/recovery.js): what it heals with your changes, the price the HP & SP recovery items card (Session tab) uses and the cost per HP / SP
 function infoHeal(id){if(!RECOVERY[id])return "";
   return `<div class="infoList">${recItems().filter(x=>x.id===String(id)).map(x=>{const u=x.kind.toUpperCase();
     const amt=x.pct!=null?`${x.pct}% of Max ${u}${x.avg>0?` (${fmtN(x.avg)} ${u})`:""}`:`${x.min===x.max?fmtN(x.min):`${fmtN(x.min)}–${fmtN(x.max)}`} ${u}${x.min===x.max&&x.avg===x.min?"":` (avg ${fmtSig(x.avg)})`}`;

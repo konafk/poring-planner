@@ -2,12 +2,15 @@
 let EL_OVR=null;
 // a party Sage's Endow from Buffs from others ({el, lv, name}, the first ticked), and your weapon's element with it: the one you typed, else
 // the Endow's. Spell Fist and Hindsight hit with the bolt's element, so neither changes them
+// a party Sage's Volcano / Deluge / Whirlwind that counts (ticked, not your own switched on under Your skills): {el, pct}
+const pGround=(c=C())=>{const b=typeof PBUFF!=="undefined"&&PBUFF.find(x=>x.gel&&pbOn(x,c));return b?{el:b.gel,pct:PB_GROUND_PCT[pbLv(b,pbuffOf(c)[b.k])]}:null};
 const pEndow=(c=C())=>{const b=typeof PBUFF!=="undefined"&&PBUFF.find(x=>x.el&&pbTicked(x.k,c));return b?{el:b.el,lv:pbLv(b,pbuffOf(c)[b.k]),name:b.name}:null};
 const wElNow=()=>(pEndow()||{}).el||C().wElem;
 const atkEl=()=>{const a=C().a;if(a.type==="spellfist")return EL_OVR||sfBolts()[0]||"Fire";return a.el==="W"?(EL_OVR||wElNow()):a.el};
 // weapon endows: elemental converters (Fire/Water/Earth/Wind), Cursed Water (Shadow), the Lv.5 Aspersio Scroll (Holy), an Assassin's
 // Enchant Poison and a Sage's Endows change the weapon element for basic attacks and weapon-element skills. One is on at a time:
-// c.convEl picks it, or "" to try each (and your weapon's own element) and take the best per monster / map
+// c.convEl picks it. With "" the maths tries each (and your weapon's own element) and takes the best per monster / map: the page no
+// longer offers that (the Best per monster / map tile is gone, and a save with it loads with Element off, state.js), the tests still use it
 // items (bought from players, at what players pay for them: state.prices, as on the Market tab): what one use takes and how many minutes
 // it lasts (the client's text). Converters and Cursed Water last 20 minutes, so 3 an hour; the Aspersio Scroll casts Aspersio Lv 5 (180 s)
 // and uses up a Holy Water too, so 20 of each an hour. None on your weapon's own element
@@ -16,7 +19,7 @@ const CONV_ITEMS={Fire:{ids:[12114],min:20},Water:{ids:[12115],min:20},Earth:{id
 // skills: Enchant Poison (Assassin), 20 SP for 15 + 15 × Lv s; the Sage's Endows (Endow Blaze Fire, Tsunami Water, Tornado Wind, Quake
 // Earth), 40 SP and a Point (Scarlet, Indigo, Yellow Wish, Lime Green, bought from the Point Merchant NPC) for 5 + 5 × Lv minutes. SP and how long it lasts come from the
 // skill's own level (its "Duration: 30 min" text). A job that has the skill casts it instead of buying that element's converter;
-// the level is the skill tree's once you set one (the Weapon element card's Lv box raises or lowers it there, so both stay in step);
+// the level is the skill tree's once you set one (the Element section's Lv box raises or lowers it there, so both stay in step);
 // until then the card's own Lv box (c.convLv {el: Lv}), the top level by default. Lv 0 (not learned in the tree): that element's converter
 const CONV_SKILL={Poison:{sl:"enchant-poison"},Fire:{sl:"endow-blaze",ids:[6360]},Water:{sl:"endow-tsunami",ids:[6361]},
   Wind:{sl:"endow-tornado",ids:[6362]},Earth:{sl:"endow-quake",ids:[6363]}};
@@ -29,7 +32,7 @@ function setConvLv(el,lv){const s=convSk(el),c=C();if(!s)return null;lv=Math.max
   if(!hasTree(c)){c.convLv={...(c.convLv||{}),[el]:lv};return null}
   if(lv>skLv(c,s.slug)){raiseSkill(c,s.slug,lv);return null}return lowerSkill(c,s.slug,lv)}
 // having the skill doesn't take the converter away: c.convItem {el: true} uses that element's converter instead (its box's "converter",
-// or the converter in the Weapon element list), leaving the skill's level as it is
+// or the converter's Element tile), leaving the skill's level as it is
 const convItemOn=el=>!!CONV_ITEMS[el]&&!!(C().convItem||{})[el];
 function setConvItem(el,on){const c=C(),o={...(c.convItem||{})};if(on&&CONV_ITEMS[el]&&convSk(el))o[el]=true;else delete o[el];c.convItem=o}
 // the skill's SP and seconds per cast at a level
@@ -55,6 +58,12 @@ const convUsesHr=el=>convIds(el).length&&convMin(el)>0?60/convMin(el):0;
 const convNpc=el=>convIsSk(el);
 const convItemPrice=(el,id)=>convNpc(el)?(shopPrice(id)||0)*discMul():state.prices[id]>0?state.prices[id]:0;
 const convPrice=el=>convIds(el).reduce((t,id)=>t+convItemPrice(el,id),0);
+// the Element tiles (Buffs): each element's skill (learned) and converter, one ticked at a time
+function renderConvTiles(c=C()){const now=c.converters&&convFixed()?convFixed()+(convSkLv(convFixed())>0&&convItemOn(convFixed())?":item":""):"";
+  const item=el=>{const id=(CONV_ITEMS[el]||{ids:[]}).ids[0];return [el+(convSkLv(el)>0?":item":""),el,/converter/.test(convName(el))||convSkLv(el)>0?`${el} converter`:convName(el),id?itemIcon(id):""]};
+  const rows=[...convEls().flatMap(el=>convSkLv(el)>0?[[el,el,convSk(el).name.trim(),iconHtml("skill",convSk(el).slug)],...(CONV_ITEMS[el]?[item(el)]:[])]:[item(el)])];
+  $("convTiles").innerHTML=rows.map(([v,el,name,ico])=>`<div class="eqrow" data-conv="${v}"><label class="bar pbName"><input type="checkbox" data-f="on" ${v===now?"checked":""}>${ico}${esc(name)}</label>
+    <span class="note">Weapon element <span class="el ${el}">${el}</span></span></div>`).join("")}
 const convElNow=()=>convOn()?EL_OVR||convFixed():"";
 const convCostHr=()=>{const el=convElNow();return el&&el!==wElNow()?convUsesHr(el)*convPrice(el):0};
 // a skill's SP: recast as it runs out (none when your weapon has that element already)
@@ -91,7 +100,9 @@ const hourCostHr=()=>potCostHr()+fieldCostHr()+convCostHr();
 const atkPerSec=()=>{const a=aspdEff();return 1000/((200-a)*20)};
 // seconds per use: basic attacks follow ASPD; skills take cast + delay but can't beat your attack speed
 // variable cast time factor: 1 − sqrt((2·DEX + INT) / 530), 0 at 530 (uses your DEX if typed)
-const vctFactor=()=>{const c=C();const dex=statVal(c,"dex");if(dex==null)return 1;return Math.max(0,1-Math.sqrt((2*dex+statVal(c,"int"))/530))};
+// a party buff's variable cast cut (Suffragium, Magic Strings) on top of the DEX / INT one
+const pbVct=()=>typeof pbSum==="function"?Math.max(0,1-pbSum("pb_vct")/100):1;
+const vctFactor=()=>{const c=C();const dex=statVal(c,"dex");if(dex==null)return pbVct();return Math.max(0,1-Math.sqrt((2*dex+statVal(c,"int"))/530))*pbVct()};
 // a card ticked in the Cards rows that build mode already has in your gear (its own lines count from there)
 const cardInGear=(c,ids)=>c.mode==="build"&&Object.values((c.build&&c.build.gear)||{}).some(g=>g&&(g.cards||[]).some(id=>ids.includes(+id)));
 // how many copies of these cards build mode's gear holds (every slot, both hands); 0 outside build mode
@@ -119,7 +130,7 @@ const castSec=(vk=1)=>{const c=C(),a=c.a,vp=num(c.vctPct)-vctCards();
 const castEff=(T=castSec())=>{if(T<=0||noBreak())return T;const l=hitsOnYou(SG_MOB||calcMob());return l>0?Math.expm1(l*T)/l:T};
 // delay after a skill: the longer of the after-cast delay (cut by after-cast delay %) and the skill's own cooldown (the % doesn't touch it).
 // Presets carry both (a.gcd, a.cd); a typed "Delay after" is an after-cast delay
-const delaySec=()=>{const a=C().a,k=1-num(C().acdPct)/100;
+const delaySec=()=>{const a=C().a,k=1-(num(C().acdPct)+(typeof pbSum==="function"?pbSum("pb_acd"):0))/100;
   return a.cd!=null||a.gcd!=null?Math.max(0,num(a.gcd)*k,num(a.cd)):Math.max(0,num(a.delay)*k)};
 // your attack interval runs from the start of the cast: a skill takes cast + delay or the attack interval, whichever is longer
 const useSec=()=>{const a=C().a;if(a.type==="auto"||a.type==="spellfist")return 1/atkPerSec();const u=plainUseSec();return fsUsed()?fsUseSec():u};
@@ -179,8 +190,14 @@ const bonusParts=(m,magic=false)=>{const c=C();let post=1,full=1+num(c.dmgBonus)
   // learned passives and buffs: physical damage % (Advanced Katar Mastery, Power Thrust), element % for spells (Endow, Volcano...)
   // and, for an element's plain "Damage" bonus (Volcano, Deluge, Whirlwind), for physical attacks of that element too
   if(SKFX){if(!magic){full*=1+SKFX.pct/100;post*=1+(SKFX.physEle[atkEl()]||0)/100}else post*=1+(SKFX.myEle[atkEl()]||0)/100}
+  // Basilica: physical damage vs Undead (by race or element)
+  if(SKFX&&!magic)for(const k in SKFX.physVs||{})if(m.race===k||m.el===k)post*=1+SKFX.physVs[k]/100;
   // a party Sage's Endow: +Lv% to your spells of its element (not on top of your own Endow buff of that element)
   if(magic){const pe=pEndow(c),own=pe&&CONV_SKILL[pe.el]&&CONV_SKILL[pe.el].sl;if(pe&&pe.el===atkEl()&&!((c.buffs||{})[own]&&skLv(c,own)))post*=1+pe.lv/100}
+  // a party Sage's ground skill: its element's damage, physical and spells
+  {const g=pGround(c);if(g&&g.el===atkEl())post*=1+g.pct/100}
+  // a party Blacksmith's Power Thrust: physical damage
+  if(!magic)full*=1+pbSum("pb_phys")/100;
   return {post,full}};
 const bonusMul=(m,magic=false)=>{const b=bonusParts(m,magic);return b.post*b.full};
 // build mode: gear EXP bonus % (plus vs a monster's race), and damage taken from its race / size / element / boss-normal kind
@@ -193,13 +210,22 @@ const killExp=(m,s=cur())=>Math.floor(partyCut(m.exp,s)*(1+(expGear(m)+num(state
 const killJobExp=(m,s=cur())=>Math.floor(partyCut(m.job,s)*(1+(expGear(m)+num(state.bonus)+consSum("exp_job"))/100));
 // each kind of cut counts only down to −70% (official guide, Option Maximum Limit System); more of it does nothing
 const TAKEN_CAP=-70,takenPct=v=>Math.max(TAKEN_CAP,v||0);
-const takenMul=m=>{const c=C();if(!c.bx)return 1;const t=c.bx.taken;return (1+takenPct(t.race[m.race])/100)*(1+takenPct((t.size||{})[m.size])/100)*(1+takenPct(t.ele[m.el||"Neutral"])/100)*(1+takenPct(t.kind[m.boss?"boss":"normal"])/100)};
+// a party's Acoustic Rhythm adds Earth, Water, Fire and Wind resistance to gear's
+const takenMul=m=>{const c=C(),pv=(1+provPct(m,"pb_prov_dmg")/100)*(1-(typeof pbSum==="function"?pbSum("pb_atk_cut"):0)/100);if(!c.bx)return pv;const t=c.bx.taken,el=m.el||"Neutral",res=["Earth","Water","Fire","Wind"].includes(el)&&typeof pbSum==="function"?pbSum("pb_res4"):0;
+  return (1+takenPct(t.race[m.race])/100)*(1+takenPct((t.size||{})[m.size])/100)*(1+takenPct((t.ele[el]||0)-res)/100)*(1+takenPct(t.kind[m.boss?"boss":"normal"])/100)*pv};
 // ignore DEF / MDEF %: lowers the monster's hard defence before the (4000+DEF)/(4000+10·DEF) or (1000+MDEF)/(1000+10·MDEF) factor
 // ignOf: the plain ignore % plus gear that ignores it only against the monster's race, size, element or boss / normal (bx.ign)
 const ignOf=(k,m)=>{const c=C(),I=c.bx&&c.bx.ign&&c.bx.ign[k];let v=num(c[k==="def"?"ignDef":"ignMdef"]);
   if(I&&m)v+=(I.race[m.race]||0)+(I.size[m.size]||0)+(I.ele[m.el||"Neutral"]||0)+(I.kind[m.boss?"boss":"normal"]||0);return Math.min(100,Math.max(0,v))};
-const effDef=m=>(m.def||0)*(1-ignOf("def",m)/100);
-const effMdef=m=>(m.mdef||0)*(1-ignOf("mdef",m)/100);
+// Provoke (Buffs): a monster it works on (not a boss, not Undead) and how much it takes off its DEF / adds to its damage, in %
+const provMob=m=>!!m&&!m.boss&&m.race!=="Undead"&&m.el!=="Undead";
+const provPct=(m,t)=>provMob(m)&&typeof pbSum==="function"?pbSum(t):0;
+// the other effects on the monster from Buffs: Signum Crucis (Demon and Undead), Mind Breaker, the Divests
+const pbMob=t=>typeof pbSum==="function"?pbSum(t):0;
+const sigPct=m=>!!m&&(m.race==="Demon"||m.race==="Undead"||m.el==="Undead")?pbMob("pb_sig_def"):0;
+const mobDefMul=m=>(1-provPct(m,"pb_prov_def")/100)*(1-sigPct(m)/100);
+const effDef=m=>(m.def||0)*(1-ignOf("def",m)/100)*mobDefMul(m)*(1-pbMob("pb_def_cut")/100);
+const effMdef=m=>(m.mdef||0)*(1-ignOf("mdef",m)/100)*(1-pbMob("pb_mdef_cut")/100);
 // MATK for damage: the status window's (status + gear, flat) × (1 + MATK %), which the window leaves out
 const matkOf=()=>Math.floor(sumStat(cf("matkTxt"))*(1+num(cf("matkPct"))/100));
 // Formulas from roz.prontera.info/mechanics (Ragnarok Zero, renewal core)
@@ -224,8 +250,8 @@ const dualOn=(c=C())=>BUILD.dualOk(state.job,c.weapon,c.lw);
 const handPct=()=>{const c=C(),t=hasTree(c),lv=k=>t?skLv(c,k):5;return {right:50+10*lv("righthand-mastery"),left:30+10*lv("lefthand-mastery")}};
 const dualHit=()=>dualOn()&&C().a.type==="auto";
 const leftEl=()=>EL_OVR||(pEndow()||{}).el||C().lwElem||"Neutral";
-const mobSoftDef=m=>Math.max(0,Math.floor(((m.lv||0)+(m.vit||0))/2));
-const mobSoftMdef=m=>Math.max(0,Math.floor(((m.lv||0)+(m.int||0))/4));
+const mobSoftDef=m=>Math.max(0,Math.floor(((m.lv||0)+(m.vit||0)*(1-pbMob("pb_vit_cut")/100))/2*mobDefMul(m)));
+const mobSoftMdef=m=>Math.max(0,Math.floor(((m.lv||0)+(m.int||0)*(1-pbMob("pb_int_cut")/100))/4));
 // "Your hit %": skill % after element, size and your bonuses, as a share of your full ATK (before monster DEF/MDEF)
 const hitPctOf=m=>{const a=C().a;if(a.falcon)return elemMult(m,"Neutral");if(a.type==="spellfist")return sgPct()*elemMult(m,atkEl())/100*bonusMul(m,true);if(a.type==="magic")return pctEff(m)*elemMult(m,atkEl())/100*bonusMul(m,true);
   const P=atkParts(),tot=P.weapon+P.eq+frontAtk();if(tot<=0)return 0;
@@ -326,8 +352,10 @@ function usesPerKill(m){if(isSF()){const d=sfPerAttack(m);return d>0?Math.ceil(m
 // SP: a use costs SP; natural regen is 1 + MaxSP/100 + INT/6 per 8s, + (INT − 120)/2 + 4 from INT 120 (roz.prontera.info), unless typed
 // "SP Recovery +x%" from gear (Eggyra, Sohee, Merman Cards…) raises it by x%; a typed regen already has it
 const spRecPct=()=>{const c=C();return c.bx?num(c.bx.spRec):0};
+// worked out from Max SP, INT and SP Recovery gear; C().spRegen only pins a tick in tests (saves drop it, state.js)
 const spRegen8=()=>{if(num(C().spRegen)>0)return num(C().spRegen);const i=statVal(C(),"int");const r=1+Math.floor(num(cf("maxSp"))/100)+Math.floor(i/6)+(i>=120?Math.floor((i-120)/2)+4:0);
-  return spRecPct()?Math.floor(r*(1+spRecPct()/100)):r};
+  // Magnificat (a party Priest's): natural SP regen ×2
+  return (spRecPct()?Math.floor(r*(1+spRecPct()/100)):r)*(typeof pbSum==="function"&&pbSum("pb_sp_regen2")>0?2:1)};
 // HP: natural regen is floor(VIT/5) + max(1, floor(MaxHP/200)) per 6s (rAthena, not checked in game), unless typed;
 // "HP Recovery +x%" from gear (Muka, Zombie, Wooden Golem, Merman Cards…) raises it by x%; a typed regen already has it
 const hpRecPct=()=>{const c=C();return c.bx?num(c.bx.hpRec):0};
@@ -342,7 +370,7 @@ const vitPct=()=>C().mode!=="build"&&CRD().vitata?num(CRD().spBonus):0;
 let CONS_SUM={k:null,v:{}};
 const consSum=t=>{const c=C(),rows=ownRows(c),k=rows.map(r=>r.eff).join("\n");
   if(CONS_SUM.k!==k){const v={};rows.forEach(r=>parseCons(r.eff).lines.forEach(([x,,,n])=>v[x]=(v[x]||0)+num(n)));CONS_SUM={k,v}}return (CONS_SUM.v[t]||0)+pbSum(t)};
-const spCostMul=()=>{const c=C();return Math.max(0,1+(c.bx?num(c.bx.spCost):0)/100+(SKFX?SKFX.spCost:0)/100+vitPct()/100+consSum("sp_cost_percent")/100)};
+const spCostMul=()=>{const c=C();return Math.max(0,1+(c.bx?num(c.bx.spCost):0)/100+(SKFX?SKFX.spCost:0)/100+vitPct()/100+consSum("sp_cost_percent")/100+pbSum("pb_sp_cost")/100)};
 // SP / HP per second from consumables such as Small Mana Potion (5% of Max SP every 5 s); like cards it keeps going when you're overweight
 const consSPPerSec=()=>consSum("sp_regen")+consSum("sp_regen_pct")*num(cf("maxSp"))/100;
 const consHPPerSec=()=>consSum("hp_regen")+consSum("hp_regen_pct")*num(cf("maxHp"))/100;
@@ -362,9 +390,10 @@ const spNeedPerSec=()=>isSF()?sgUpkeep()+defSP()+hsFullSP()*hsSustain():skillSPP
 // SP back per second: natural regen and Increase SP Recovery (stop when you're overweight) plus SP from cards and consumables, which keep going
 const regenPerSec=(m=SG_MOB||calcMob())=>(spRegen8()/8+isrPer10()/10)*(1-poisonUp(m))+cardSPPerSec()+consSPPerSec();
 // items per second when auto SP items are on (covers the gap); otherwise you rest, which stretches fight time
-// the SP item is the one picked in Consumables (spItemAmt: SP it restores, spItemPrice: what it costs)
-const itemsPerSec=()=>isSF()?sgItemsPerSec():C().autoSp&&spItemAmt()>0?Math.max(0,spNeedPerSec()-regenPerSec())/spItemAmt():0;
-const restFactor=()=>{if(isSF())return 1;if(C().autoSp&&spItemAmt()>0)return 1;const need=spNeedPerSec(),r=regenPerSec();return need>r&&r>0?need/r:need>0&&r<=0?Infinity:1};
+// the SP item is the one picked in HP & SP recovery items (Session tab) (spItemAmt: SP it restores, spItemPrice: what it costs)
+// an SP item picked (not None) is drunk whenever the attack uses SP faster than regen brings it back; None means you rest
+const itemsPerSec=()=>isSF()?sgItemsPerSec():spItemAmt()>0?Math.max(0,spNeedPerSec()-regenPerSec())/spItemAmt():0;
+const restFactor=()=>{if(isSF())return 1;if(spItemAmt()>0)return 1;const need=spNeedPerSec(),r=regenPerSec();return need>r&&r>0?need/r:need>0&&r<=0?Infinity:1};
 const rawFight=m=>{const u=usesPerKill(m);return isFinite(u)?u*useSec()/targets():Infinity};
 // raw: rawFight(m) when the caller already has it
 const fightSec=(m,raw)=>{const f=healShare(m);return f>=1?Infinity:(raw??rawFight(m))*restFactor()/(1-f)};
@@ -483,7 +512,7 @@ const sgItemsOn=()=>!NO_ITEMS&&hsOnNow()&&spItemAmt()>0; // SP items go with Hin
 // how full your SP is: the fullest band your regen can hold after the attack's own SP, else where SP items keep it, else nearly empty
 // NO_ITEMS: worked out as if you carry no SP items (Farm without items, see susKill)
 let NO_ITEMS=false;
-const itemsOnNow=()=>isSF()?sgItemsOn():!NO_ITEMS&&!!C().autoSp&&spItemAmt()>0;
+const itemsOnNow=()=>isSF()?sgItemsOn():!NO_ITEMS&&spItemAmt()>0;
 // its hits that land on you per second: a swing every interval, times "swings reach you", less what you dodge
 // swingsOnYou: one monster's swings that reach you a second; hitsOnYou: every monster on you, less what you dodge
 const swingsOnYou=m=>!m||m.atkMin==null?0:Math.max(0,num(C().hitScale,1))/Math.max(.3,num(C().mobInterval,1.5));

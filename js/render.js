@@ -17,8 +17,8 @@ const syncChar=()=>{
   $("preset").innerHTML=JOBS[state.job].p.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join("")+'<option value="-1">Custom</option>';
   $("preset").value=String(c.preset??0);renderSkills();
   ["baseLv","jobLv","atkTxt","matkTxt","hitTxt","fleeTxt","aspd","defTxt","maxHp","maxSp","intTxt","wAtk","fctSec","normalPct","myElPct","ignDef","ignMdef","mastery","rangePct","skillPct","crit","critDmg","fixedShare","vctPct","fctPct","acdPct","dmgBonus","atkPct","matkPct","nameSel","namePct","itemSp","itemPrice","itemHp","itemHpPrice","mobInterval","hitScale"].forEach(k=>$(k).value=c[k]??"");["curW","maxW","gymLv"].forEach(k=>$(k).value=num(c[k])>0?c[k]:"");$("wAtk").value=num(c.wAtk)>0?c.wAtk:"";
-  $("spRegen").value=num(c.spRegen)>0?c.spRegen:"";$("hpRegen6").value=num(c.hpRegen6)>0?c.hpRegen6:"";
-  $("weapon").value=c.weapon;$("wElem").value=c.wElem;$("dualRow").hidden=state.job!=="Assassin";$("lw").value=c.lw||"";$("lwElem").value=c.lwElem||"Neutral";$("lwAtk").value=num(c.lwAtk)>0?c.lwAtk:"";handsUi(c);$("nameType").value=c.nameType||"phys";$("autoSp").checked=!!c.autoSp;{const o=`<option value="">none</option><option value="auto">best per monster / map</option>${convEls().flatMap(el=>convSkLv(el)>0?[[el,`${el} · ${convSk(el).name.trim()}`],...(CONV_ITEMS[el]?[[el+":item",`${el} converter`]]:[])]:[[el,/converter/.test(convName(el))?convName(el):`${el} · ${convName(el)}`]]).map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}`;if($("convSel").innerHTML!==o)$("convSel").innerHTML=o}$("convSel").value=!c.converters?"":convFixed()?convFixed()+(convSkLv(convFixed())>0&&convItemOn(convFixed())?":item":""):"auto";$("potOn").checked=!!c.potOn;potInfo();$("yggOn").checked=!!c.yggOn;$("convNote").textContent=c.converters&&c.a.el!=="W"?"(this attack has its own element, so these don't change it)":"";
+  $("hpRegen6").value=num(c.hpRegen6)>0?c.hpRegen6:"";
+  $("weapon").value=c.weapon;$("wElem").value=c.wElem;$("dualRow").hidden=state.job!=="Assassin";$("lw").value=c.lw||"";$("lwElem").value=c.lwElem||"Neutral";$("lwAtk").value=num(c.lwAtk)>0?c.lwAtk:"";handsUi(c);$("nameType").value=c.nameType||"phys";renderConvTiles(c);potInfo();$("yggOn").checked=!!c.yggOn;$("convNote").textContent=c.converters&&c.a.el!=="W"?"(this attack has its own element, so these don't change it)":"";
   const a=c.a;$("aType").value=a.type;$("aPct").value=a.pct;$("aHits").value=a.hits;$("aElem").value=a.el;$("aCast").value=a.cast;$("aDelay").value=a.delay;$("aSp").value=a.sp;$("aTargets").value=a.targets;$("aZeny").value=a.zeny||"";$("cartW").value=c.cartW||"";$("cartWrap").hidden=!num(a.cart);
   {const ac=AC();$("acSpell").innerHTML=Object.keys(AC_SPELLS).map(n=>`<option>${esc(n)}</option>`).join("");$("acOn").checked=!!ac.on;$("acSpell").value=ac.spell;$("acLv").value=ac.lv;$("acPct").value=ac.pct}
   ["bonus","dropBonus"].forEach(k=>{if(document.activeElement!==$(k))$(k).value=100+num(state[k])});$("deathRate").value=String(deathRate());
@@ -62,7 +62,7 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
   // the items in use, each with its icon and what players pay for it (bought from players), and how many an hour; skills (Enchant Poison,
   // the Sage's Endows) with their SP, and the Point an Endow uses up (from an NPC, so no price box). Not while you type in a price
   // a job with the skill gets a Lv box in that element's row, kept in step with the skill tree; its "converter" uses the item instead
-  if(!$("convItems").contains(document.activeElement)){const els=C().converters?convFixed()?[convFixed()]:convEls():[];$("convItems").innerHTML=els.map(el=>{
+  renderConvTiles();if(!$("convItems").contains(document.activeElement)){const els=C().converters?convFixed()?[convFixed()]:convEls():[];$("convItems").innerHTML=els.map(el=>{
     const ids=convIds(el),hr=convUsesHr(el),lv=convIsSk(el)&&convSkLv(el),r=lv&&convSkRow(el,lv),min=convMin(el),s=convSk(el);
     const box=s?`<label class="bar" title="${hasTree(C())?"the level in your skill tree":"until you set a skill tree"}">${esc(s.name.trim())} <select class="w-xl" data-convlv="${el}" aria-label="${esc(s.name.trim())} level">${
       (CONV_ITEMS[el]?`<option value="item"${lv?"":" selected"}>converter</option>`:"")+Array.from({length:s.max},(_,i)=>i+1).map(v=>`<option value="${v}"${v===lv?" selected":""}>Lv ${v}</option>`).join("")}</select></label>`:"";
@@ -92,8 +92,9 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
   const us=useSec(),need=spNeedPerSec()*60,reg=regenPerSec()*60,ips=itemsPerSec(),rf=restFactor();
   {const oc=skRate("overcharge");$("mercNote").textContent=oc?`Overcharge: NPCs pay you +${oc}%`:""}
   renderUseItems();
-  {const p=recPick("sp");$("spItemUse").innerHTML=p?`<b>${esc(p.name)}</b> (${fmtSig(p.avg)} SP, ${p.price==null?"no price":fmtSig(p.price)+" z"})`:REC().spItem==="none"?'<span class="muted">no SP item (None): you rest</span>':""}
-  $("itemInfo").textContent=c.autoSp?(ips>0?`≈ ${(ips*60).toFixed(1)} items/min · ${fmtN(ips*3600*spItemPrice())} z/hr`:"not needed: regen covers it"):"";
+  // with an SP item picked, how many you drink and what they cost (its name and price are in the picker); no line for None
+  $("spItemRow").hidden=!(spItemAmt()>0);
+  $("itemInfo").textContent=spItemAmt()>0?(ips>0?`≈ ${(ips*60).toFixed(1)} items/min · ${fmtN(ips*3600*spItemPrice())} z/hr`:"not needed: regen covers it"):"";
   const atk=a.type==="magic"||a.type==="spellfist"?`MATK ${fmtN(matkOf())}`:`ATK ${fmtN(sumStat(c.atkTxt))}`;
   syncCardRows();
   {const cd=CRD(),m=calcMob(),k0=SG_MOB;SG_MOB=m;try{const hf=hfHpPerSec(),hs=m?healsPerSec(m):0,sh=m?healShare(m):0,parts=[];
@@ -121,8 +122,9 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
   if(state.job==="Sage"){const t=a.type;$("fsInfo").textContent=!G().fsOn?"":hasTree(c)&&!skLv(c,"foresight")?"not learned":t!=="magic"&&t!=="phys"||!(castSec(0)<castSec())?"only for attacks with a variable cast time"
     :fsUsed()?`saves ${(plainUseSec()-fsUseSec()).toFixed(2)} s per cast (${plainUseSec().toFixed(2)} → ${fsUseSec().toFixed(2)} s, its own cast included)`:`not worth it: ${fsUseSec().toFixed(2)} s per cast with it vs ${plainUseSec().toFixed(2)} s without`}
   $("charTiles").innerHTML=charOutTiles()+`<div class="tile det"><div class="k">${a.type==="auto"||a.type==="spellfist"?"Time per attack":"Time per cast"}</div><div class="v mono">${us.toFixed(2)}s</div><div class="s">${a.type==="auto"||a.type==="spellfist"?`${atkPerSec().toFixed(2)} hits/s${critChance()>0?` · ${Math.round(critChance()*100)}% crits`:""}`:`cast ${castSec().toFixed(2)}s${castSec()<num(a.cast)?` (base ${num(a.cast)}s)`:""}${fsUsed()?`, ${castSec(0.5).toFixed(2)}s with Foresight (+ ${(fsCastSec()/FS_USES).toFixed(2)}s a cast for Foresight's own)`:""}${castEff()>castSec()+0.005?` <span class="warnc">≈ ${castEff().toFixed(2)}s with hits interrupting it</span>`:""} + delay ${delaySec().toFixed(2)}s${castEff()+delaySec()<1/atkPerSec()?" · held by your attack interval (ASPD), not cast + delay":""}${critChance()>0?` · ${Math.round(critChance()*100)}% crits`:""}`} · ${atk}</div></div>
-   <div class="tile det aspdT"><div class="k">ASPD</div><div class="v mono">${aspdEff()}</div><div class="s">${(w=>w.length?`with ${w.map(esc).join(", ")}`:"no ASPD potion or buffs")(aspdFrom(c))}${a.type==="auto"||a.type==="spellfist"?"":" · casts can't go faster than it"}</div></div>
-   <div class="tile det ${need>reg&&!c.autoSp?"":"now"}"><div class="k">SP use vs regen</div><div class="v mono">${fmtN(need)} / ${fmtN(reg)}</div><div class="s">per minute · regen ${spRegen8()} per 8s${isrPer10()?` + ${isrPer10()} per 10s (Increase SP Recovery)`:""}${consSPPerSec()>0?` + ${fmtSig(consSPPerSec()*60)}/min from consumables`:""}${a.type==="spellfist"?(ips>0?` · ${(ips*60).toFixed(1)} SP items/min`:hsChance()>0&&hsSustain()<1?` · <span class="bad">Hindsight fires ${Math.round(hsSustain()*100)}% as often</span>`:""):need>reg?(c.autoSp?` · items cover ${fmtN(need-reg)}/min`:` · <span class="bad">you rest ${Math.round((1-1/rf)*100)}% of the time</span>`):""}</div></div>`;
+   <div class="tile det aspdT"><div class="k">ASPD</div><div class="v mono">${aspdEff()}</div><div class="s">${(w=>w.length?`with ${w.map(esc).join(", ")}`:"no ASPD potion or buffs")(aspdFrom(c))}</div></div>
+   <div class="tile det ${need>reg&&!(spItemAmt()>0)?"":"now"}"><div class="k">SP use vs regen</div><div class="v mono">${fmtN(need)} / ${fmtN(reg)}</div><div class="s">per minute · regen ${spRegen8()} per 8s${isrPer10()?` + ${isrPer10()} per 10s (Increase SP Recovery)`:""}${consSPPerSec()>0?` + ${fmtSig(consSPPerSec()*60)}/min from consumables`:""}${a.type==="spellfist"?(ips>0?` · ${(ips*60).toFixed(1)} SP items/min`:hsChance()>0&&hsSustain()<1?` · <span class="bad">Hindsight fires ${Math.round(hsSustain()*100)}% as often</span>`:""):need>reg?(c.autoSp?` · items cover ${fmtN(need-reg)}/min`:` · <span class="bad">you rest ${Math.round((1-1/rf)*100)}% of the time</span>`):""}</div></div>`;
+  if(typeof renderNumWin==="function")renderNumWin();
 }
 
 // items skills use up: casts per kill for this job's support skills and a price box for every item in play (c.supCasts, c.itemPrices,
@@ -147,7 +149,7 @@ function renderUseItems(){const c=C(),a=c.a,ui=useItems(),sup=supShown(),fb=Obje
     parts.push(!m?"pick a monster to see the cost per hour":!h?`can't hurt ${esc(m.name)}`:`vs ${esc(m.name)}: ~${fmtN(h.z)} z/hr${h.items.length?` (${h.items.map(x=>`${fmtN(x.n)} ${esc(consName(x.id))}`).join(", ")})`:""}, taken off zeny/hr`
       +(h.w>0?` · uses ~${h.w<10?h.w.toFixed(1):fmtN(h.w)} weight/hr${mw>0?`; restock every ${fmtDur(mw/h.w).split("\n").pop()} (Max Weight ${fmtN(mw)})`:""}`:""))}
   $("useInfo").innerHTML=parts.join(" · ")}
-// ---- render: Consumables: the HP / SP item picks and every item's cost per HP / SP, and uses per hour on a map ----
+// ---- render: HP & SP recovery items (Session tab): the HP / SP item picks and every item's cost per HP / SP, and uses per hour on a map ----
 const fmtSig=n=>n==null||!isFinite(n)?"n/a":n>=100?fmtN(n):String(+n.toPrecision(3));
 const fmtQty=n=>n==null||!isFinite(n)?"–":n<10?n.toFixed(1):fmtN(n);
 const REC_SRC={disc:"Discount",npc:"NPC",player:"players"};

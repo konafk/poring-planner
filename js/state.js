@@ -96,14 +96,21 @@ for(const j in state.chars){let c=state.chars[j];if(!c||typeof c!=="object"){del
     (b.alts||[]).forEach(a=>{if(a.name!=null&&typeof a.name!=="string")delete a.name});if(b.setName!=null&&typeof b.setName!=="string")delete b.setName;
     loadoutsIn(b)}
   if(c.gearEdit==="alt")c.gearEdit="alt0";
+  // SP regen is always worked out now: a tick typed before is dropped (the model's spRegen stays only for tests)
+  delete c.spRegen;
+  // "SP items: auto-use when needed" is gone: an SP item picked is drunk. A save that had it off rests, so its SP item becomes None
+  if(c.autoSp===false&&c.recovery&&typeof c.recovery==="object"&&c.recovery.spItem&&c.recovery.spItem!=="none")c.recovery.spItem="none";
+  delete c.autoSp;
   // "HP back per minute" (hpRegen) became "HP regen per 6s" (hpRegen6, blank = worked out): a typed value carries over as 10 ticks a minute
+  // the Element card's old "Best per monster / map" (Element on, no element picked) is gone: Element off
+  if(c.converters&&!c.convEl)c.converters=false;
   if(c.hpRegen!=null){const v=+c.hpRegen;if(v>0&&c.hpRegen6==null)c.hpRegen6=Math.max(1,Math.round(v/10));delete c.hpRegen}
   if(c.skills!=null)c.skills=Object.fromEntries(Object.entries(numMap(c.skills)).map(([k,v])=>[k,Math.max(0,Math.round(v))]).filter(([,v])=>v>0));
   if(c.build&&typeof c.build==="object"&&c.build.check!=null)c.build.check=numMap(c.build.check);
   // your price per skill item (item id → zeny) and support casts per kill: numbers of 0 or more
   if(c.itemPrices!=null)c.itemPrices=Object.fromEntries(Object.entries(numMap(c.itemPrices)).filter(([k,v])=>/^\d+$/.test(k)&&v>=0));
   if(c.supCasts!=null)c.supCasts=Object.fromEntries(Object.entries(numMap(c.supCasts)).filter(([,v])=>v>=0));
-  // recovery items (the Consumables card): the HP / SP item picked (text: an item id, "none" or "custom"; the old "auto", the cheapest, reads as "none") and your values per item
+  // recovery items (the HP & SP recovery items card, Session tab): the HP / SP item picked (text: an item id, "none" or "custom"; the old "auto", the cheapest, reads as "none") and your values per item
   // (numbers of 0 or more). A save from before it with its own SP item typed (not the 37 SP for 200 z default) keeps that as the Custom SP item
   if(c.recovery==null&&((c.itemSp!=null&&+c.itemSp!==37)||(c.itemPrice!=null&&+c.itemPrice!==200)))c.recovery={spItem:"custom"};
   if(c.recovery!=null){const r=c.recovery&&typeof c.recovery==="object"&&!Array.isArray(c.recovery)?c.recovery:{},o=r.overrides&&typeof r.overrides==="object"?r.overrides:{},keys=(x,ks)=>Object.fromEntries(Object.entries(numMap(x)).filter(([k,v])=>ks.includes(k)&&v>=0));
@@ -223,6 +230,12 @@ const STORE_MAX={items:300,sets:50},STORE_NOTE_MAX=60;
     sets:(Array.isArray(t.sets)?t.sets:[]).filter(x=>x&&typeof x==="object"&&x.gear&&typeof x.gear==="object"&&!Array.isArray(x.gear)).slice(0,STORE_MAX.sets).map(x=>({
       ...words(x,"name",SET_NAME_MAX),...words(x,"note",STORE_NOTE_MAX),...(typeof x.job==="string"&&JOBS[x.job]?{job:x.job}:{}),gear:x.gear,stones:objOr(x.stones),special:objOr(x.special),t:when(x)}))}}
 // whether Storage floats over the page, whether that window is closed (shut), and where it was dragged (px from the window's top left; null: the bottom right corner)
+// the slot the gear editor shows (one of each Equipped Items tab: a gear row, a costume / ring / shadow shield / special piece), and
+// whether its From storage list is open
+{const t=objOr(state.gearSel),ok=v=>typeof v==="string"&&/^[a-z][a-zA-Z0-9]{0,11}$/.test(v);state.gearSel={normal:ok(t.normal)?t.normal:"weapon",special:ok(t.special)?t.special:"upper",storeOpen:t.storeOpen===true}}
+// Your numbers (js/numbers.js): floating or pinned beside the cards, where it was dragged, and which of its sections are open
+{const t=objOr(state.numWin),px=v=>v!=null&&v!==""&&Number.isFinite(+v)?Math.round(+v):null,o=objOr(t.secs),d={abil:true,cond:true,off:false,farm:true};
+  state.numWin={on:t.on===true,x:px(t.x),y:px(t.y),secs:Object.fromEntries(Object.keys(d).map(k=>[k,typeof o[k]==="boolean"?o[k]:d[k]]))}}
 {const t=objOr(state.storeFloat),px=v=>v!=null&&v!==""&&Number.isFinite(+v)?Math.round(+v):null;state.storeFloat={on:t.on===true,shut:t.shut===true,x:px(t.x),y:px(t.y)}}
 // the Stylist tab (stylist.js): the job, gender, hair style, hair colour, clothes colour, transcendent look, riding the Halter Lead's mount (ride),
 // headgear and costumes being tried (a job it
@@ -242,7 +255,7 @@ if(state.minLv!=null||state.maxLv!=null){const lo=Math.round(+state.minLv)||1,hi
 // Job EXP bonus % is gone: the Base EXP % box counts for job EXP too. The shop's death item (5% instead of 10%) is Death penalty 50%.
 // Base EXP % and Drop rate % can't go under 100%, so a bonus saved below 0 counts as 0
 delete state.jobBonus;if(state.deathRate==null&&state.dieItem)state.deathRate=50;delete state.dieItem;
-// Death penalty 50% was the Account Death Penalty Buff: it's ticked in Consumables now, on the server's 100%
+// Death penalty 50% was the Account Death Penalty Buff: it's ticked in Buffs now, on the server's 100%
 if(+state.deathRate===50&&!state.deathBuffMoved){state.acctBuffs=state.acctBuffs&&typeof state.acctBuffs==="object"?state.acctBuffs:{};
   state.acctBuffs["Account Death Penalty Buff"]=true;state.deathRate=100}state.deathBuffMoved=true;
 ["bonus","dropBonus"].forEach(k=>{if(state[k]!=null&&!(+state[k]>0))state[k]=0});

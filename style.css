@@ -276,12 +276,9 @@ details.sub>summary::before{content:"";align-self:center;width:6px;height:6px;ma
 details.sub:not([open])>summary::before{transform:rotate(-45deg)}
 details.sub>summary>b{font-weight:600}
 details.sub details.sub{background:var(--surface)}
-/* Build from gear: its folds (Status, Gear, Equipment, Special equipment, Check) are sections divided by a rule, not cards in a card */
-#buildPanel details.sub{background:none;border-radius:0;padding:0 0 6px;border:0;border-top:1px solid var(--line)}
-#buildPanel details.sub:first-of-type{border-top:0}
-#buildPanel details.sub:not([open]){padding-bottom:0}
-#buildPanel details.sub>summary{padding-top:14px}
-#buildPanel details.sub:not([open])>summary{padding-bottom:12px}
+/* Build from gear: Status, Equipment and Storage, cards spaced as the character card's others */
+#buildPanel:not([hidden]){display:flex;flex-direction:column;gap:16px}
+#buildPanel>#buildNote:empty{display:none}
 /* the sets and their buttons on one row; on your gear the set's buttons are hidden but keep their room, so nothing below moves */
 .gsetBar{flex-wrap:wrap;row-gap:8px}
 .gsetActs{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:auto}
@@ -292,7 +289,6 @@ details.sub details.sub{background:var(--surface)}
 @media (max-width:760px){.row2{grid-template-columns:1fr}}
 .build{display:flex;flex-direction:column;gap:10px}
 .eqlist{display:flex;flex-direction:column;gap:6px}
-#buffList label.bar{flex-wrap:wrap;column-gap:6px;row-gap:2px}
 
 /* ---- form grids ---- */
 .form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;align-items:end}
@@ -457,7 +453,7 @@ td .map{cursor:default}
 #storeTable td{vertical-align:middle;font-family:var(--body);text-align:left}#storeTable th{text-align:left}
 #storeTable .itemBox{display:flex;align-items:center;gap:8px;min-width:240px}
 #storeTable input{padding:4px 8px;font-size:13px;width:100%;min-width:140px}
-#storeTable .storeDet{display:flex;flex-direction:column;gap:3px;margin-top:4px;font-size:12px;color:var(--muted);white-space:normal;max-width:520px}#storeTable .storeCard{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}#storeTable .storeCardName{display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:var(--fg)}#storeTable .storeFx{white-space:normal}#storeTable .storeOpts{display:flex;flex-wrap:wrap;gap:4px}#storeTable .storeActs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+:is(#storeTable,#slotStore) .storeDet{display:flex;flex-direction:column;gap:3px;margin-top:4px;font-size:12px;color:var(--muted);white-space:normal;max-width:520px}:is(#storeTable,#slotStore) .storeCard{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}:is(#storeTable,#slotStore) .storeCardName{display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:var(--fg)}:is(#storeTable,#slotStore) .storeFx{white-space:normal}:is(#storeTable,#slotStore) .storeOpts{display:flex;flex-wrap:wrap;gap:4px}:is(#storeTable,#slotStore) .storeActs{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 #storeTable tr.muted td:first-child{opacity:.6}
 #storeTable .storeSet{max-width:520px;white-space:normal}
 #enchTable td.name,#enchFxHead{text-align:left}
@@ -479,7 +475,7 @@ td .map{cursor:default}
 #gearTable .cards>.fxLine{margin-top:-4px}
 #buildPanel.fxOff .fxLine{display:none}
 /* a refine bonus under a gear row: reached, the next to reach, or further off */
-#storeTable .storeRefOf{color:var(--muted)}
+:is(#storeTable,#slotStore) .storeRefOf{color:var(--muted)}
 /* the item sets the gear being edited completes, under the Equipment table */
 #gearSets{margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;display:flex;flex-direction:column;gap:4px}#gearSets[hidden]{display:none}#gearSets .gearSet{color:var(--muted)}#gearSets .gearSet b{color:var(--fg);font-weight:600}
 :is(.fxLine,.storeRef,#gearSets) .ref-on{color:var(--good);font-weight:500}:is(.fxLine,.storeRef,#gearSets) .ref-next{color:var(--warn)}:is(.fxLine,.storeRef,#gearSets) .ref-off{opacity:.6}#storeTable .storeSetFx b{font-weight:600}
@@ -492,8 +488,6 @@ td .map{cursor:default}
 .sumOpts{display:inline-flex;flex-wrap:wrap;align-items:center;align-self:center;gap:4px 12px;margin-left:auto;font-weight:400}
 .sumOpts>span:empty{display:none}
 /* Consumables: the ASPD potion row, tick and icon then the potion picker and what it gives, like the item rows below it */
-.potRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.potRow>.pbName{min-width:0}
 .agiUpAmt{gap:4px;white-space:nowrap}
 /* a switch: the checkbox drawn as a 28x16 track with a 12px knob; muted off, the accent on, the knob sliding across */
 input.switch[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;width:28px;height:16px;padding:0;border:0;border-radius:calc(8px*var(--sq));
@@ -635,8 +629,25 @@ table.formulas td.chg{background:var(--accent-soft)}
 .sumCard .tile .s{font-size:12px}
 /* what you farm for (kill time, EXP, zeny) first, then the attack's own numbers under a line */
 .sumCard .tile.out{border-color:var(--line-strong)}
+/* Your numbers' sections (js/numbers.js): a header that opens and closes each, then Total abilities in a grid of name and value */
+.numHead{display:flex;align-items:center;gap:8px}.numHead>span{flex:1}.numHead button{font-size:11px;padding:2px 8px}
+.numSec+.numSec{border-top:1px solid var(--line)}
+.numSum{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;padding:8px 4px;font:inherit;font-size:12px;font-weight:600;color:var(--fg);cursor:pointer;text-align:left}
+.numSum::before{content:"";width:6px;height:6px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px 3px 2px;transition:transform .12s}
+.numSec.shut .numSum::before{transform:rotate(-45deg);margin-bottom:0}
+.numSec.shut>.numBody{display:none}.numSec>.numBody{padding:0 4px 10px}
+.numGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));column-gap:14px;row-gap:2px;font-size:12px}
+.numRow{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted var(--line)}.numRow>span:first-child{flex:1}
+.numRow>.numFt{font-size:12px;white-space:nowrap}.numRow>.numFt b{color:var(--text)}.numRow>b:last-child{min-width:52px;text-align:right}.numRow span{color:var(--muted)}.numRow b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.numList{display:flex;flex-direction:column;gap:2px;font-size:12px}
+.numMore{display:none}
+/* floating: over the page, dragged by its title; a sheet along the bottom on phones */
+.sumCard.floating{position:fixed;z-index:32;transition:none;width:min(440px,calc(100vw - 32px));max-height:min(78vh,760px);overflow:auto;box-shadow:var(--shadow-pop);border-color:var(--line-strong)}
+.sumCard.floating .numHead{cursor:move;touch-action:none;user-select:none;position:sticky;top:-10px;z-index:1;background:var(--surface);margin:-10px -10px 0;padding:10px 14px 8px}
+.sumCard.floating .calc{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:700px){.sumCard.floating{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:70vh}.sumCard.floating .numHead{cursor:default}}
 .sumCard .tile.out+.tile.det{margin-top:6px}
-.charMain :is(#charCard,#buildPanel,#statPanel,#eqPanel,#atkPanel,#cardRow,#sagePanel,#weightPanel,#skillCard,#recCard,#gearCmpCard,#backupCard){scroll-margin-top:72px}
+.charMain :is(#charCard,#buildPanel,#statPanel,#eqPanel,#advPanel,#atkPanel,#cardRow,#sagePanel,#weightPanel,#skillCard,#consPanel,#gearCmpCard,#backupCard){scroll-margin-top:72px}
 /* every other tab's section links (js/start.js pageNav): a column beside the cards on wide screens */
 .pageNav[hidden]{display:none}
 .hasPageNav>[data-tab],.hasPageNav .card{scroll-margin-top:72px}
@@ -653,17 +664,22 @@ table.formulas td.chg{background:var(--accent-soft)}
   .secNav::-webkit-scrollbar{display:none}
   .secNav .secHead{display:none}
   .secNav a{flex:none;white-space:nowrap;padding:5px 11px}
-  .sumCard{order:2;position:sticky;bottom:12px;z-index:4;padding:6px;border-radius:calc(14px*var(--sq));box-shadow:var(--shadow-pop);
+  .sumCard:not(.floating){order:2;position:sticky;bottom:12px;z-index:4;padding:6px;border-radius:calc(14px*var(--sq));box-shadow:var(--shadow-pop);
     background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-  .sumCard .secHead,.sumCard .tile .s{display:none}
+  .sumCard:not(.floating) .secHead,.sumCard:not(.floating) .tile .s{display:none}
   /* the dock shows only the outcome; a message (no monster yet) spans it with its line showing */
-  .sumCard .tile.det{display:none}
-  .sumCard .tile.out:not(.wide)~.tile.aspdT{display:block} /* and your ASPD, once there are numbers */
-  .sumCard .tile.wide{grid-column:1/-1}.sumCard .tile.wide .s{display:block;font-size:12px}
-  .sumCard .calc{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px} /* its 4 or 5 tiles in one row */
-  .sumCard .tile{padding:7px 10px}
-  .sumCard .tile .v{font-size:1rem}
-  .charMain :is(#charCard,#buildPanel,#statPanel,#eqPanel,#atkPanel,#cardRow,#sagePanel,#weightPanel,#skillCard,#recCard,#gearCmpCard,#backupCard){scroll-margin-top:108px}
+  .sumCard:not(.floating) .tile.det{display:none}
+  .sumCard:not(.floating) .tile.out:not(.wide)~.tile.aspdT{display:block} /* and your ASPD, once there are numbers */
+  .sumCard:not(.floating) .calc:not(:has(.tile.out)) .tile.det{display:block} /* no monster or map picked yet: time per attack, ASPD, SP */
+  .sumCard:not(.floating) .tile.wide{grid-column:1/-1}.sumCard:not(.floating) .tile.wide .s{display:block;font-size:12px}
+  .sumCard:not(.floating) .calc{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px} /* its 4 or 5 tiles in one row */
+  .sumCard:not(.floating) .tile{padding:7px 10px}
+  .sumCard:not(.floating) .tile .v{font-size:1rem}
+  /* the dock: only the farming numbers and a button for the whole window */
+  .sumCard:not(.floating) .numSec:not([data-numsec=farm]),.sumCard:not(.floating) .numSum{display:none}.sumCard:not(.floating) .numSec{border:0}
+  .sumCard:not(.floating) .numSec.shut>.numBody{display:block}.sumCard:not(.floating) .numBody{padding:0}
+  .sumCard:not(.floating){display:flex;align-items:center;gap:6px}.sumCard:not(.floating) .numSec{flex:1;min-width:0}.sumCard:not(.floating) .numMore{display:block;flex:none;padding:4px 7px;font-size:11px}
+  .charMain :is(#charCard,#buildPanel,#statPanel,#eqPanel,#advPanel,#atkPanel,#cardRow,#sagePanel,#weightPanel,#skillCard,#consPanel,#gearCmpCard,#backupCard){scroll-margin-top:108px}
   .pageNav{order:0}
   .hasPageNav>[data-tab],.hasPageNav .card{scroll-margin-top:108px}
 }
@@ -1478,3 +1494,40 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 @media (max-width:640px) and (prefers-reduced-motion:reduce){.jump.eqDlg[open]{animation:none}}
 /* Taming Ring tab */
 .ringTable th,.ringTable td.fx{text-align:left}.ringTable td.fx{white-space:normal;min-width:170px;line-height:1.35}.ringTable td.fx .ringFx{margin:2px 0 0 37px}
+/* the gear editor: the Equipped Items window picks a slot, the tables show its row only */
+#gearTable tbody tr:not(.sel),#specialTable tbody tr:not(.sel){display:none}
+/* the one row showing isn't tinted: the window's outline says which slot it is */
+#gearTable tr.sel td,#specialTable tr.sel td{background:none}
+#equipWin .ewSlot.on{outline:2px solid var(--accent,#2f6fd6);outline-offset:-2px}
+.refSlideRow{display:flex;flex-direction:row;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--muted)}
+.refSlideRow>span{flex:none;width:auto}
+.refSlideRow input[type=range]{flex:1;max-width:320px}
+.refAdd{color:inherit;font-weight:500}
+.slotStore{margin-top:8px;border:1px solid var(--line);border-radius:calc(10px*var(--sq));padding:8px 12px;background:var(--surface)}
+.slotStore>summary{cursor:pointer;font-weight:500}
+.slotStoreList{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.slotStoreRow{display:flex;align-items:flex-start;gap:8px;justify-content:space-between;padding:6px 8px;border:1px solid var(--line);border-radius:calc(8px*var(--sq))}
+.slotStoreRow>.itemBox{display:flex;align-items:flex-start;gap:8px;min-width:0;flex:1}
+.slotStoreRow>button{flex:none}
+/* Buffs: a heading per kind, then a grid of tiles (name with its checkbox and icon, a level or a pick, its
+   effect under them); a tile that's on is tinted. Lines you type yourself ("+ Add") stay a list */
+#consPanel .consSec{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--text)}
+#consPanel .consSec .muted{font-weight:400;font-size:12px}
+.consGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+.consGrid>.eqrow,.consGrid>#agiUpRow>.eqrow,.consGrid>#potTiles>.eqrow{flex-wrap:wrap;align-items:center;gap:4px 8px;border:1px solid var(--line);border-radius:calc(8px*var(--sq));padding:6px 8px;background:var(--surface);min-width:0;align-content:flex-start}
+.consGrid #agiUpRow,.consGrid #potTiles{display:contents}
+.consGrid>.pbJob{grid-column:1/-1;margin:4px 0 0;font-size:12px;font-weight:600;color:var(--muted)}
+.pbTog{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:2px 4px 2px 0;border-radius:4px}
+.pbTog::before{content:"";width:6px;height:6px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg);transition:transform .15s;margin:0 2px 3px 2px}
+.pbTog[aria-expanded="false"]::before{transform:rotate(-45deg);margin:0 3px 0 0}
+.pbTog:hover{color:var(--fg)}
+.pbTog:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pbOnN{font-weight:500;color:var(--accent)}
+.consBlk.shut>:not(h3.consSec){display:none}
+.consAll{margin-left:auto;align-self:center}
+.secTog{gap:4px}.secTog .muted{margin-left:2px}
+.consGrid .pbName{min-width:0;flex:1 1 auto;font-weight:500}
+.consGrid .eqrow>.note{flex-basis:100%;font-size:12px;line-height:1.35}
+.consGrid [data-food] .pbName{flex-wrap:wrap}
+.consGrid [data-food] select{width:100%;min-width:0}
+.consGrid .eqrow:has(>.pbName input[data-f=on]:checked),.consGrid .eqrow[data-food]:not(:has(option:checked[value=""])){border-color:var(--accent);background:var(--accent-soft)}

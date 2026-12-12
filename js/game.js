@@ -27,7 +27,8 @@ const elemMult=(m,atkEl)=>{const r=ET[m.el||"Neutral"];if(!r)return 100;const ro
 // weapon size modifiers from the official guide: roz.mygnjoy.com/en/intro/guide/12 (applies to basic attacks and physical skills, not magic)
 const WEAPONS={"Bare hands":[100,100,100],"Dagger":[100,75,50],"One-handed sword":[75,100,75],"Two-handed sword":[75,75,100],"One-handed spear":[75,75,100],"Two-handed spear":[75,75,100],"One-handed axe":[50,75,100],"Two-handed axe":[50,75,100],"One-handed mace":[75,100,100],"Two-handed mace":[75,100,100],"One-handed staff":[100,100,100],"Two-handed staff":[100,100,100],"Bow":[100,100,75],"Katar":[75,100,75],"Knuckle":[100,100,75],"Musical instrument":[75,100,75],"Whip":[75,100,75],"Book":[100,100,50]};
 const WREN={"Bare hand":"Bare hands","Spear":"Two-handed spear","Axe":"Two-handed axe","Mace":"One-handed mace","Staff / Rod":"One-handed staff","Instrument":"Musical instrument"};
-const sizeMod=(m,w)=>{const t=WEAPONS[w]||WEAPONS[WREN[w]]||WEAPONS["Bare hands"];return t[{S:0,M:1,L:2}[m.size]??1]};
+// Weapon Perfection (Buffs) takes the size penalty away
+const sizeMod=(m,w)=>{if(typeof pbSum==="function"&&pbSum("pb_nosize")>0)return 100;const t=WEAPONS[w]||WEAPONS[WREN[w]]||WEAPONS["Bare hands"];return t[{S:0,M:1,L:2}[m.size]??1]};
 
 // ---- jobs and attack presets: max-level values from Ragnarok Zero's skill tree ----
 // type: phys / magic / auto · pct per hit · hits per use · el ("W" = weapon/arrow element) · cast = base cast (lower it for your DEX/gear) · delay = cooldown · sp · targets
@@ -116,7 +117,7 @@ const SUPPORT=[{key:"ankle-snare",sk:"anklesnare",name:"Ankle Snare",jobs:["Hunt
   {key:"freezing-trap",name:"Freezing Trap",jobs:["Hunter"],items:[["Trap",2]]},{key:"skid-trap",name:"Skid Trap",jobs:["Hunter"],items:[["Trap",1]]},
   {key:"stone-curse",name:"Stone Curse",jobs:["Mage","Wizard","Sage"],items:[["Red Gemstone",1]]},
   {key:"bomb",name:"Bomb (Demonstration)",jobs:["Alchemist"],items:[["Bottle Grenade",1]]}];
-// Sage ground buffs (switched on in the Skills card): one item per cast, recast every 60 s × level (rAthena Duration1)
+// Sage ground buffs (switched on under Your skills in Buffs): one item per cast, recast every 60 s × level (rAthena Duration1)
 // Zero's skill text: "Consumes 1 Blue Gemstone"; recasting one of the three while a zone is up uses none
 const FIELD_ITEM={volcano:"Blue Gemstone",deluge:"Blue Gemstone",whirlwind:"Blue Gemstone"};
 // Rogue Plagiarism: one copied skill at Lv10, appended so saved preset indexes stay put. Only skills with no weapon a Rogue can't hold
@@ -166,10 +167,10 @@ const acDmg=m=>{if(!AC().on||C().a.type!=="auto")return 0;const s=acSpell();retu
 const acChance=()=>Math.min(100,Math.max(0,num(AC().pct)))/100;
 const MAGIC_JOBS=["Mage","Wizard","Sage"];
 const charDefault=job=>{const J=JOBS[job]||JOBS.Novice;const mag=J.p[0].type==="magic";
-  const c={baseLv:60,atkTxt:mag?"60+50":"120+200",matkTxt:mag?"100+200":"40+30",hitTxt:"300",fleeTxt:"250",aspd:170,defTxt:"40+60",maxHp:6000,maxSp:600,intTxt:mag?"60+10":"10",spRegen:0,weapon:J.w,wElem:"Neutral",
+  const c={baseLv:60,atkTxt:mag?"60+50":"120+200",matkTxt:mag?"100+200":"40+30",hitTxt:"300",fleeTxt:"250",aspd:170,defTxt:"40+60",maxHp:6000,maxSp:600,intTxt:mag?"60+10":"10",weapon:J.w,wElem:"Neutral",
     preset:0,a:{...J.p[0]},dmgBonus:0,eq:[],
     nameType:MAGIC_JOBS.includes(job)?"magic":"phys", // name bonus defaults to the job's damage type
-    autoSp:false,itemSp:37,itemPrice:200,itemHp:175,itemHpPrice:180,potOn:false,potType:"",mobInterval:1.5,hitScale:0.3,hpRegen6:0,curW:0,maxW:0};
+    itemSp:37,itemPrice:200,itemHp:175,itemHpPrice:180,potOn:false,potType:"",mobInterval:1.5,hitScale:0.3,hpRegen6:0,curW:0,maxW:0};
   if(job==="Sage")Object.assign(c,{matkTxt:"100+200",intTxt:"40+10",maxSp:800,maxHp:4000,sage:{hsLv:10},cards:{vitata:true},ec:{on:true}});
   return c};
 
