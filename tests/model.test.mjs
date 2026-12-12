@@ -4565,6 +4565,68 @@ t("a monster's world map opens on the world with the most of its spawns", () => 
   assert.equal(most([]), -1);
 });
 
+// Show the working (js/working.js): every number's working comes from the maths itself and ends on the number the page shows
+t("Show the working: each breakdown ends on the number shown, for several jobs and attacks", () => {
+  // what the page shows for each number, worked out as render.js does (mobRow picks the element), and its working
+  const shown = `(m=>{const w=walkSec(),r=mobRow(m,w);return {dmg:withEl(r.el2,()=>dmgPerHit(m)),hit:r.hitc,uses:r.uses,time:r.tot,exp:r.epm,zeny:r.zph,hp:r.hpm,aspd:aspdEff(),sp:[spNeedPerSec(),regenPerSec()]}})`;
+  const check = (label, keys = ["dmg", "hit", "uses", "time", "exp", "zeny", "hp", "aspd", "sp"]) => {
+    const want = run(`${shown}(${MOB})`);
+    for (const k of keys) {
+      const o = run(`(()=>{const o=working(${JSON.stringify(k)},${MOB});return {v:o.v,shown:o.shown,steps:o.steps.map(s=>[s.l,s.v])}})()`);
+      const tag = `${label}: ${k}`;
+      assert.ok(o.steps.length >= 2, `${tag} has steps`);
+      if (k === "sp") { near(o.v[0], want.sp[0], tag); near(o.v[1], want.sp[1], tag); continue }
+      assert.equal(o.v, want[k], tag);
+      // the last step is the number itself, said as a result
+      const [l, v] = o.steps[o.steps.length - 1];
+      assert.match(l, /^=/, `${tag} ends on a result`);
+      if (isFinite(want[k])) near(k === "hit" ? v : v, want[k], `${tag} last step`);
+      // no result line comes twice (a nested call writing its steps again)
+      const eqs = o.steps.filter(([s]) => /^= /.test(s)).map(([s]) => s);
+      assert.equal(new Set(eqs).size, eqs.length, `${tag}: ${eqs.join(" | ")}`);
+    }
+  };
+  const preset = (job, name) => `C().a={...JOBS[${JSON.stringify(job)}].p.find(p=>p.name.startsWith(${JSON.stringify(name)}))};C().preset=JOBS[${JSON.stringify(job)}].p.findIndex(p=>p.name.startsWith(${JSON.stringify(name)}))`;
+  const base = { baseLv: 90, jobLv: 50, atkTxt: "300+250", matkTxt: "400+150", hitTxt: "320", fleeTxt: "200", defTxt: "60+40", crit: 20, maxHp: 8000, maxSp: 800, aspd: 175, cons: [], consStat: {}, pbuffs: {}, buffs: {}, skills: {} };
+  // Knight: Bowling Bash (STR adds to the %), then a basic attack with crits, a race card and ignore DEF
+  setup("Knight", { ...base, weapon: "Two-handed spear", wElem: "Neutral", st: { str: "80", agi: "60", vit: "40", dex: "50", luk: "30" }, intTxt: "10" });
+  run(preset("Knight", "Bowling Bash")); check("Knight Bowling Bash");
+  run(preset("Knight", "Basic attack") + `;C().bx=null;C().ignDef=30;C().dmgBonus=15`); check("Knight basic attack");
+  // Assassin: dual wield basic attacks (left hand on each use)
+  setup("Assassin", { ...base, weapon: "One-handed sword", wAtk: 150, wElem: "Wind", lw: "Dagger", lwAtk: 60, lwElem: "Neutral", st: { str: "70", agi: "90", vit: "20", dex: "40", luk: "20" }, intTxt: "1" });
+  run(preset("Assassin", "Basic attack")); check("Assassin dual wield");
+  // Wizard: Storm Gust (magic, + INT %) and a bolt
+  setup("Wizard", { ...base, weapon: "One-handed staff", st: { str: "1", agi: "1", vit: "30", dex: "70", luk: "1" }, intTxt: "90" });
+  run(preset("Wizard", "Storm Gust")); check("Wizard Storm Gust");
+  run(preset("Wizard", "Fire Bolt")); check("Wizard Fire Bolt");
+  // Hunter: the falcon (always hits, no DEF) and Double Strafe
+  setup("Hunter", { ...base, weapon: "Bow", wElem: "Neutral", st: { str: "10", agi: "80", vit: "10", dex: "90", luk: "30" }, intTxt: "10" });
+  run(preset("Hunter", "Blitz Beat")); check("Hunter Blitz Beat");
+  run(preset("Hunter", "Double Strafe")); check("Hunter Double Strafe");
+  // Sage: Spell Fist (bolts and the physical hit)
+  setup("Sage", { ...base, weapon: "Book", wElem: "Neutral", st: { str: "10", agi: "40", vit: "20", dex: "50", luk: "10" }, intTxt: "80" });
+  run(preset("Sage", "Spell Fist")); check("Sage Spell Fist");
+  // Crusader: Martyr's Reckoning (HP-based hits, HP spent)
+  setup("Crusader", { ...base, weapon: "One-handed sword", wElem: "Neutral", st: { str: "50", agi: "30", vit: "80", dex: "30", luk: "10" }, intTxt: "10" });
+  run(preset("Crusader", "Basic attack + Martyr")); check("Crusader Martyr's Reckoning");
+  // a character in Build from gear: ASPD's working from the build simulator's own parts
+  setup("Knight", { mode: "build", baseLv: 50, jobLv: 40, build: { base: { str: 50, agi: 40, vit: 1, int: 1, dex: 30, luk: 1 }, gear: { weapon: { id: 1457 } } }, cons: [], consStat: {}, pbuffs: {}, buffs: {}, skills: {} });
+  run(preset("Knight", "Pierce")); check("Knight in Build from gear");
+  const asp = run(`working("aspd").steps.map(s=>s.l)`);
+  assert.ok(asp.some(l => /^Base ASPD/.test(l)) && asp.some(l => /AGI and DEX/.test(l)), asp.join(" | "));
+  // a map's mix: its time a kill, EXP a minute and net zeny an hour
+  setup("Knight", { ...base, weapon: "Two-handed spear", wElem: "Neutral", st: { str: "80", agi: "60", vit: "40", dex: "50", luk: "30" }, intTxt: "10" });
+  run(preset("Knight", "Basic attack"));
+  const mp = run(`Object.keys(MAPMOBS).find(k=>mapStats(k,walkSec()))`);
+  const ms = run(`(r=>({mtime:r.secT,mexp:r.epm,mzeny:r.net}))(mapStats(${JSON.stringify(mp)},walkSec()))`);
+  for (const k of ["mtime", "mexp", "mzeny"]) {
+    const o = run(`(o=>({v:o.v,last:o.steps[o.steps.length-1]}))(working(${JSON.stringify(k)},${JSON.stringify(mp)}))`);
+    near(o.v, ms[k], k); near(o.last.v, ms[k], `${k} last step`);
+  }
+  // the working leaves the page as it was: nothing is still being written down
+  assert.equal(run(`WK`), null);
+});
+
 t("Heal & potions tab: Heal at every level, the Vitata Card's, and every HP / SP item, from the farming numbers' own functions", () => {
   setup("Priest", { baseLv: 60, intTxt: "50", matkTxt: "200+50", st: {}, cons: [], potOn: false, cards: { vitata: false } });
   run(`C().skills={heal:10};C().consItems={"Ale's Blessing":true};C().bx={...(C().bx||{}),healRecv:2,healPow:3}`);

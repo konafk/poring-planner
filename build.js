@@ -343,8 +343,10 @@ const BUILD=(()=>{
     // ASPD1 = floor(base − shield penalty + stat term + potion/skill value × AGI/200); ASPD = floor(ASPD1 + (195 − ASPD1) × ASPD % + flat
     // gear ASPD), cap 190. "aspd_mod" lines carry the potion/skill values (Concentration Potion 4, Two-Hand Quicken 7...). The 1e-9 is a
     // safety net against a floating-point sum landing a hair under a whole number (no stat or % mix tried so far does)
-    let aspd0=null;
-    if(ab!=null){const a0=ab-(shield?SHIELD_ASPD[job]||0:0)-(dual?LEFT_ASPD[lw]:0)+S.aspdTerm,a1=f(a0+A.aspdMod*tot.agi/200);aspd=Math.min(190,f(a1+(195-a1)*A.aspdPct/100+A.aspd+1e-9));aspd0=Math.min(190,f(a0+1e-9))}
+    // aspdWk: its parts, for Show the working (js/model.js aspdWk)
+    let aspd0=null,aspdWk=null;
+    if(ab!=null){const a0=ab-(shield?SHIELD_ASPD[job]||0:0)-(dual?LEFT_ASPD[lw]:0)+S.aspdTerm,a1=f(a0+A.aspdMod*tot.agi/200);aspd=Math.min(190,f(a1+(195-a1)*A.aspdPct/100+A.aspd+1e-9));aspd0=Math.min(190,f(a0+1e-9));
+      aspdWk={ab,shield:shield?SHIELD_ASPD[job]||0:0,dual:dual?LEFT_ASPD[lw]:0,term:S.aspdTerm,agi:tot.agi,dex:tot.dex,mod:A.aspdMod,a1,pct:A.aspdPct,flat:A.aspd,aspd}}
     // each number before and after the added-up bonuses (Your numbers' Total abilities): stats without gear and buffs (base + job
     // bonus), the flat lines less their bonus, Max HP / SP and ASPD worked out again without their flat and % bonuses
     const gearDefAll=gearDef+refDef+A.def,orig={atk:S.atk+gearSide-A.atk,matk:matkTot-A.matk,hit:S.hit,flee:S.flee,pd:1+f(tot.luk/10),crit:Math.round(S.crit*10)/10,
@@ -359,7 +361,7 @@ const BUILD=(()=>{
       maxHp,maxSp,aspd,crit:Math.round((S.crit+A.crit)*10)/10,critDmg:A.critDmg,
       vctPct:A.vct,fctPct:A.fct,acdPct:A.acd,ignDef:A.ignDef,ignMdef:A.ignMdef,
       lw:dual?lw:"",lwAtk:dual?f((wpnL.atk||0)+refineAt(wpnL,(gear.shield||{}).refine)[0]):0,lwElem:dual&&wpnL.el?cap(wpnL.el):"Neutral"};
-    return {fields,acc:A,shield,jobBonus:jb,total:tot,status:S,orig,fin,hardMdef:gearMdef+A.mdef,worn:worn.map(w=>({name:w.it.name,slot:w.slot,refine:w.r,cards:w.cards.map(c=>c.name)})),unmodelled:A.unmodelled}}
+    return {fields,acc:A,shield,jobBonus:jb,total:tot,status:S,orig,fin,hardMdef:gearMdef+A.mdef,worn:worn.map(w=>({name:w.it.name,slot:w.slot,refine:w.r,cards:w.cards.map(c=>c.name)})),unmodelled:A.unmodelled,aspdWk}}
 
   // the equipment window names gear by its cards: "+7 Double Healing Shining Clip" is a +7 Shining Clip with two Vitata Cards.
   // Each card adds its name (affix in data/cards.js, the client's in data/client.js) before the item's, or after it (affixPos

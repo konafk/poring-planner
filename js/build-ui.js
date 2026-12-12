@@ -315,14 +315,16 @@ function applyConsumables(){EFF=null;const c=C();if(!addOnTop(c))return;const li
   const atkSt=as+d("atk"),atkGear=ag+g("atk");
   const matkSt=ms+d("matk"),matkTot=matkSt+mg+g("matk"); // MATK % isn't in the window either: matkPct
   // ASPD as in build.js: stat term and potion/skill value × AGI/200 go into ASPD1, then ASPD % and flat ASPD, rounded down
-  let aspd=num(c.aspd,170)+d("aspdTerm")+g("aspd_mod")*(statVal(tmp,"agi")||0)/200;aspd=Math.min(190,Math.floor(aspd+(195-aspd)*g("aspd_percent")/100+g("aspd")+1e-9));
+  let aspd=num(c.aspd,170)+d("aspdTerm")+g("aspd_mod")*(statVal(tmp,"agi")||0)/200;const a1=aspd;aspd=Math.min(190,Math.floor(aspd+(195-aspd)*g("aspd_percent")/100+g("aspd")+1e-9));
+  // its parts, for Show the working (js/model.js aspdWk)
+  const aspdWk={typed:num(c.aspd,170),term:d("aspdTerm"),mod:g("aspd_mod"),agi:statVal(tmp,"agi")||0,a1,pct:g("aspd_percent"),flat:g("aspd"),aspd};
   const vit0=statVal(c,"vit"),vit1=statVal(tmp,"vit"),int0=statVal(c,"int"),int1=statVal(tmp,"int");
   // Angelus's VIT-based DEF % goes on the soft DEF (needs the VIT you typed)
   const vitDef=vit1!=null?BUILD.vitDefAdd(vit1,g("vit_def_percent")):0;
   const hp=num(c.maxHp)>0?f((num(c.maxHp)*(vit0!=null?(100+vit1)/(100+vit0):1)+g("hp"))*(1+g("hp_percent")/100)):c.maxHp;
   const sp=num(c.maxSp)>0?f((num(c.maxSp)*(100+int1)/(100+int0)+g("sp"))*(1+g("sp_percent")/100)):c.maxSp;
   EFF={atkTxt:`${atkSt}+${atkGear}`,matkTxt:`${matkSt}+${matkTot-matkSt}`,hitTxt:String(sumStat(c.hitTxt)+d("hit")+g("hit")),fleeTxt:String(sumStat(c.fleeTxt)+d("flee")+g("flee")),
-    atkPct:num(c.atkPct)+g("atk_percent"),matkPct:num(c.matkPct)+g("matk_percent"),defTxt:`${ds+d("def")+vitDef}+${dh+g("def")}`,crit:num(c.crit)+d("crit")+g("crit"),aspd,maxHp:hp,maxSp:sp,st:tmp.st,intTxt:tmp.intTxt}}
+    atkPct:num(c.atkPct)+g("atk_percent"),matkPct:num(c.matkPct)+g("matk_percent"),defTxt:`${ds+d("def")+vitDef}+${dh+g("def")}`,crit:num(c.crit)+d("crit")+g("crit"),aspd,aspdWk,maxHp:hp,maxSp:sp,st:tmp.st,intTxt:tmp.intTxt}}
 function renderCons(){const c=C(),it=consItemsOf(c),ac=acctBuffsOf();
   // Blessing of Yggdrasil: the item's icon (23481, from the MVP Subjugation Reward Boxes), opening its details
   $("yggIcon").innerHTML=`<a href="#" data-info="item:23481" title="Blessing of Yggdrasil">${itemIcon(23481)}</a>`;

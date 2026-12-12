@@ -272,7 +272,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         </div>
       </details>
       <details class="card sub" id="atkPanel">
-        <summary><b>Attack details</b> <span class="note" id="atkSummary"></span></summary>
+        <summary><b>Attack details</b> <span class="note" id="atkSummary"></span><span class="note" id="atkHow"></span></summary>
         <div class="form c4">
           <label>Type<select id="aType"><option value="phys">Physical</option><option value="magic">Magic</option><option value="auto">Basic attacks</option><option value="spellfist">Spell Fist (Sage)</option></select></label>
           <label>Damage % per hit<input id="aPct" type="number" step="1"></label>
@@ -1069,6 +1069,10 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
   <div class="eqDlgBody" id="infoDlgBody" tabindex="-1"></div>
   <div class="bar infoActs" id="infoDlgActs"></div>
 </dialog>
+<dialog class="jump eqDlg wkDlg" id="wkDlg" aria-labelledby="wkDlgTitle">
+  <div class="eqDlgHead"><div class="grow"><b id="wkDlgTitle"></b><div class="note" id="wkDlgSub"></div></div><button type="button" class="dlgBtn" id="wkDlgClose" aria-label="Close" title="Close (Esc)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="eqDlgBody" id="wkDlgBody" tabindex="-1"></div>
+</dialog>
 <dialog class="jump eqDlg mktDlg" id="addDlg" aria-labelledby="addDlgTitle">
   <div class="eqDlgHead"><div class="grow"><b id="addDlgTitle">Add an item</b><div class="note" id="addNote"></div></div><button type="button" class="dlgBtn" data-addclose aria-label="Close" title="Close (Esc)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="eqDlgBody">
@@ -1117,6 +1121,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
 <script src="js/recipes.js"></script>
 <script src="js/craftsim.js"></script>
 <script src="js/info.js"></script>
+<script src="js/working.js"></script>
 <script src="js/memorial.js"></script>
 <script src="js/star.js"></script>
 <script src="js/dailies.js"></script>

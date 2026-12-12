@@ -205,6 +205,14 @@ try {
     await goTab(page, "char");
     const keys = await page.$$eval("#charTiles .tile .k", ks => ks.map(k => k.textContent));
     assert.deepEqual(keys.slice(1), ["Damage / s", "EXP / min", "Zeny / hr", "Time per attack", "ASPD", "SP use vs regen"]);
+    // Show the working: the map's EXP / min opens its steps, which end on the number the tile shows
+    await page.$eval('#charTiles [data-wk="mexp"]', b => b.click());   // the first-visit tour offer can sit over it, and a later test needs the offer
+    assert.ok(await page.isVisible("#wkDlg"));
+    const tileV = await page.$eval('#charTiles [data-wk="mexp"]', b => b.closest(".tile").querySelector(".v").textContent);
+    const lastV = await page.$eval("#wkDlg .wkSteps li:last-child b", b => b.textContent);
+    assert.equal(Math.round(+lastV.replace(/,/g, "")).toLocaleString("en-GB"), tileV);
+    await page.keyboard.press("Escape");
+    assert.ok(!await page.isVisible("#wkDlg"));
     assert.match(await page.getAttribute("#charTiles .tile", "title"), /walk/);
     await goTab(page, "track");
     assert.ok(await page.isVisible("#bestTable") && !await page.isVisible("#huntTable"));

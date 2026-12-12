@@ -1234,6 +1234,25 @@ button.naviMark.warp:hover{transform:translate(-50%,-50%) scale(1.4)}
 .infoDlg .eqDlgBody>*+*{margin-top:16px}
 .infoDlg .eqDlgBody>details.infoSec{padding-top:16px;border-top:1px solid var(--line)}
 .infoDlg .eqDlgBody>details.infoSec:first-child{padding-top:0;border-top:0}
+/* Show the working (js/working.js): the info icon beside a number, and its steps */
+.wkHow{display:inline-flex;align-items:center;justify-content:center;margin-left:4px;padding:1px;border:0;border-radius:999px;background:none;color:var(--muted);vertical-align:-3px;cursor:pointer}
+.wkHow .ic{width:15px;height:15px;stroke-width:1.9}
+.wkHow:hover,.wkHow:focus-visible{color:var(--accent);background:var(--accent-soft)}
+.wkDlg .eqDlgBody{gap:16px}
+.wkSteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.wkSteps li{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid var(--line)}
+.wkSteps li:first-child{border-top:0}
+.wkSteps li>div{min-width:0}
+.wkSteps li .note{font-size:12px;line-height:1.45;margin-top:2px}
+.wkSteps li>b{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wkSteps li.wkEq{font-weight:600}
+.wkSteps li.wkEq>b{font-weight:700;color:var(--fg)}
+.wkSteps li.wkHead{padding-top:14px;font-family:var(--display);font-weight:600}
+.wkSteps li.wkHead:first-child{padding-top:0}
+.wkSteps li:last-child{border-top:2px solid var(--line-strong)}
+.wkOff{font-size:13px;color:var(--muted)}
+.wkOff b{color:var(--fg);font-weight:600}
+.wkOff ul{margin:4px 0 0;padding-left:18px}
 .infoSec h3{margin:0 0 8px;font-family:var(--display);font-size:15px;font-weight:600;line-height:1.4;color:var(--fg)}
 details.infoSec>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;border-radius:calc(6px*var(--sq))}
 details.infoSec>summary h3{margin:0}
