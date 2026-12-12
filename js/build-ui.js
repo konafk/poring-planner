@@ -203,6 +203,10 @@ const PBUFF=[
   {k:"ladyLuck",job:"Dancer",one:"dance",name:"Lady Luck",lv:[1,10,10],fx:l=>[["crit",l],["crit_dmg",2*l]]},
   {k:"gypsy",job:"Dancer",one:"dance",name:"Gypsy's Kiss",lv:[1,10,10],fx:l=>[["sp_percent",l<10?9+l:20],["pb_sp_cost",-(5+l)]]},
   {k:"battleTheme",job:"Bard",one:"ens",name:"Battle Theme (ensemble)",lv:[1,5,5],fx:l=>[["atk",15+5*l],["def",15*l]]},
+  // Acoustic Rhythm: Earth, Water, Fire and Wind resistance +3% a level (damage taken from monsters of those elements); its status
+  // ailment resistance isn't part of the farming maths
+  {k:"acoustic",job:"Bard",one:"ens",name:"Acoustic Rhythm (ensemble)",lv:[1,5,5],fx:l=>[["pb_res4",3*l]],
+    eff:l=>`Damage from Earth, Water, Fire and Wind monsters −${3*l}%, status ailment resistance +${5*l}% (not counted)`},
   {k:"mental",job:"Bard",one:"ens",name:"Mental Sensing (ensemble)",lv:[1,5,5],fx:l=>[["exp_base",10+10*l],["exp_job",10+10*l]]},
   // Wind Walker: FLEE and movement speed, but neither its skill text nor the client's says how much FLEE, so it's the box (0 until you type
   // what it gives in game)
@@ -227,7 +231,7 @@ const PB_ORDER=["Acolyte / Priest","Merchant / Blacksmith","Bard / Dancer","Hunt
 // each buff's skill, for its icon
 const PB_ICON={blessing:"blessing",clementia:"clementia",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",assumptio:"assumptio",canto:"cantocandidus",riff:"impressive-riff",adren:"adrenaline-rush",endowFire:"endow-blaze",endowWater:"endow-tsunami",endowWind:"endow-tornado",endowEarth:"endow-quake",volcano:"volcano",deluge:"deluge",whirlwind:"whirlwind",
   gloria:"gloria",magnificat:"magnificat",suffragium:"suffragium",aspersio:"aspersio",uproar:"crazy-uproar",pthrust:"power-thrust",tablature:"perfect-tablature",
-  strings:"magic-strings",lutie:"song-of-lutie",ballet:"focus-ballet",ladyLuck:"lady-luck",gypsy:"gypsys-kiss",battleTheme:"battle-theme",mental:"mental-sensing",epoison:"enchant-poison",windWalker:"wind-walker"};
+  strings:"magic-strings",lutie:"song-of-lutie",ballet:"focus-ballet",ladyLuck:"lady-luck",gypsy:"gypsys-kiss",battleTheme:"battle-theme",mental:"mental-sensing",epoison:"enchant-poison",windWalker:"wind-walker",acoustic:"acoustic-rhythm"};
 const pbuffOf=c=>{if(!c.pbuffs||typeof c.pbuffs!=="object")c.pbuffs={};return c.pbuffs};
 const pbLv=(b,o)=>b.lv?Math.min(b.lv[1],Math.max(b.lv[0],num(o.lv,b.lv[2]))):0;
 // what it does at level lv (the level you typed, else the default)
