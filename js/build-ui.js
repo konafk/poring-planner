@@ -259,7 +259,7 @@ const PB_LABEL={aspd_percent:v=>`ASPD +${v}%`,aspd_mod:v=>`potion/skill value ${
 const pbEff=(b,lv=b.lv?b.lv[2]:0)=>(typeof b.eff==="function"?b.eff(lv):b.eff)||b.fx(lv).map(([t,v])=>PB_LABEL[t]?PB_LABEL[t](v):`${t.toUpperCase()} +${v}`).filter(Boolean).join(", ")+(b.how?` (${b.how})`:"");
 // the tile's text, an element named in it ("Weapon element Fire", "Fire damage +20%") in its colour as elsewhere
 const pbEffHtml=(b,lv)=>esc(pbEff(b,lv)).replace(new RegExp(`\\b(${AE.join("|")})\\b(?= damage| spells| and | monsters(?!')|$|,)`,"g"),'<span class="el $1">$1</span>');
-// a buff counts when ticked and it fits your weapon. It doesn't stack with the same buff switched on in your Skills card, and
+// a buff counts when ticked and it fits your weapon. It doesn't stack with the same buff switched on under Your skills, and
 // Clementia (the advanced Blessing) replaces Blessing, Canto Candidus (the advanced Increase AGI) replaces Increase AGI: a character
 // has one of each pair, so ticking one unticks the other, and it replaces your own Blessing / Increase AGI from the Skills card too
 const PB_SELF={blessing:"blessing",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",adren:"adrenaline-rush",volcano:"volcano",deluge:"deluge",whirlwind:"whirlwind",
@@ -351,7 +351,7 @@ function renderAspdBuffs(){const c=C(),k=potKey(c),act=document.activeElement;$(
     ${b.lv?b.lv[3]?`<label class="bar">${b.lv[3]} <input data-f="lv" type="number" min="${b.lv[0]}" max="${b.lv[1]}" value="${pbLv(b,o)}" class="w-xs"></label>`
       // a skill level: picked from its levels (a Job Lv, as Clementia's, stays a box)
       :`<label class="bar">Lv <select data-f="lv" aria-label="${esc(b.name)} level">${Array.from({length:b.lv[1]-b.lv[0]+1},(_,i)=>b.lv[0]+i).map(n=>`<option value="${n}"${n===pbLv(b,o)?" selected":""}>${n}</option>`).join("")}</select></label>`:""}
-    <span class="note"><span data-pbeff>${pbEffHtml(b,pbLv(b,o))}</span>${off?' · <span class="warnc">not with this weapon</span>':own&&!(PB_OVER[b.k]&&pbTicked(PB_OVER[b.k],c))?" · on in your Skills card, counted there":repl?` · replaces your ${esc(PBUFF.find(x=>x.k===base).name)} from the Skills card`:""}</span></div>`}).join("")}).join("");
+    <span class="note"><span data-pbeff>${pbEffHtml(b,pbLv(b,o))}</span>${off?' · <span class="warnc">not with this weapon</span>':own&&!(PB_OVER[b.k]&&pbTicked(PB_OVER[b.k],c))?" · on under Your skills, counted there":repl?` · replaces your ${esc(PBUFF.find(x=>x.k===base).name)} from the Skills card`:""}</span></div>`}).join("")}).join("");
   // how many of each job's buffs are on (kept up to date even while the list isn't redrawn)
   $("pbuffList").querySelectorAll(".pbTog").forEach(b=>{const n=PBUFF.filter(x=>pbGroup(x.job)===b.dataset.pbjob&&(pbuffOf(c)[x.k]||{}).on).length;b.querySelector(".pbOnN").textContent=n?`· ${n} on`:""})}
 // each section of Buffs (Your skills, Skill buffs, Element… Manual) opens and closes from its heading, kept in this browser

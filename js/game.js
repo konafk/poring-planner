@@ -117,7 +117,7 @@ const SUPPORT=[{key:"ankle-snare",sk:"anklesnare",name:"Ankle Snare",jobs:["Hunt
   {key:"freezing-trap",name:"Freezing Trap",jobs:["Hunter"],items:[["Trap",2]]},{key:"skid-trap",name:"Skid Trap",jobs:["Hunter"],items:[["Trap",1]]},
   {key:"stone-curse",name:"Stone Curse",jobs:["Mage","Wizard","Sage"],items:[["Red Gemstone",1]]},
   {key:"bomb",name:"Bomb (Demonstration)",jobs:["Alchemist"],items:[["Bottle Grenade",1]]}];
-// Sage ground buffs (switched on in the Skills card): one item per cast, recast every 60 s × level (rAthena Duration1)
+// Sage ground buffs (switched on under Your skills in Buffs): one item per cast, recast every 60 s × level (rAthena Duration1)
 // Zero's skill text: "Consumes 1 Blue Gemstone"; recasting one of the three while a zone is up uses none
 const FIELD_ITEM={volcano:"Blue Gemstone",deluge:"Blue Gemstone",whirlwind:"Blue Gemstone"};
 // Rogue Plagiarism: one copied skill at Lv10, appended so saved preset indexes stay put. Only skills with no weapon a Rogue can't hold

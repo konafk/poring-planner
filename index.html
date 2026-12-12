@@ -363,7 +363,6 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     <div id="skillTrees" class="trees"></div>
     <div class="sktip" id="skTip" role="tooltip" hidden></div>
     <div class="note bad" id="skillNote"></div>
-    <div id="buffList" class="eqlist"></div>
   </section>
 
   <section class="card" id="recCard">
@@ -395,8 +394,8 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     <details class="card sub" id="consPanel" open>
       <summary><b>Buffs</b><button type="button" class="small consAll" id="consAll">Close all</button></summary>
       <div class="warnc" id="consOff" hidden>Not added: the status window box above says your numbers already include buffs and items.</div>
-      <!-- your own job's self-buffs, learned in the Skills card: the same switches as there -->
-      <div id="selfBuffWrap" class="consBlk" data-blk="self" hidden><h3 class="consSec">Your skills</h3><div id="selfBuffs" class="eqlist consGrid"></div></div>
+      <!-- your own job's self-buffs, learned in the Skills card and switched on here -->
+      <div id="selfBuffWrap" class="consBlk" data-blk="self" hidden><h3 class="consSec">Your skills <span class="muted">read your status window with them off</span></h3><div id="selfBuffs" class="eqlist consGrid"></div></div>
       <div class="consBlk" data-blk="skill"><h3 class="consSec">Skill buffs</h3>
       <div id="pbuffList" class="eqlist consGrid"></div></div>
       <!-- the weapon's element from an item or your own skill: converters, Cursed Water, Aspersio Scroll, Enchant Poison -->

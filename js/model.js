@@ -2,7 +2,7 @@
 let EL_OVR=null;
 // a party Sage's Endow from Buffs from others ({el, lv, name}, the first ticked), and your weapon's element with it: the one you typed, else
 // the Endow's. Spell Fist and Hindsight hit with the bolt's element, so neither changes them
-// a party Sage's Volcano / Deluge / Whirlwind that counts (ticked, not your own switched on in the Skills card): {el, pct}
+// a party Sage's Volcano / Deluge / Whirlwind that counts (ticked, not your own switched on under Your skills): {el, pct}
 const pGround=(c=C())=>{const b=typeof PBUFF!=="undefined"&&PBUFF.find(x=>x.gel&&pbOn(x,c));return b?{el:b.gel,pct:PB_GROUND_PCT[pbLv(b,pbuffOf(c)[b.k])]}:null};
 const pEndow=(c=C())=>{const b=typeof PBUFF!=="undefined"&&PBUFF.find(x=>x.el&&pbTicked(x.k,c));return b?{el:b.el,lv:pbLv(b,pbuffOf(c)[b.k]),name:b.name}:null};
 const wElNow=()=>(pEndow()||{}).el||C().wElem;
