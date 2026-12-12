@@ -3531,7 +3531,17 @@ t("Stylist: a saved look is cleaned, and drawn as the job's body allows", () => 
   app(`state.stylist.ride=true`);
   assert.equal(app("JSON.stringify((({key,ride,dyes})=>({key,ride,dyes}))(styleOf()))"),
     JSON.stringify({ key: "Knight+~", ride: true, dyes: app("JOB_SPRITES.rideTransPal.Knight.m.c.length") }));
-  app(`state.stylist.ride=false`);
+  // a Knight's or Crusader's Peco Peco (Peco Peco Ride): a Lord Knight's own mounted body, with its own clothes colours; offered
+  // beside the Halter Lead, and only to those two jobs
+  app(`state.stylist.ride="peco"`);
+  assert.equal(app("JSON.stringify((({key,ride,dyes,canRide,canPeco})=>({key,ride,dyes,canRide,canPeco}))(styleOf()))"),
+    JSON.stringify({ key: "Knight+@", ride: "peco", dyes: app("JOB_SPRITES.pecoTransPal.Knight.m.c.length"), canRide: true, canPeco: true }));
+  assert.equal(app("styName(styleOf())"), "Lord Knight on a Peco Peco");
+  assert.deepEqual(app(`JSON.stringify(Object.keys(JOB_SPRITES.peco).concat(Object.keys(JOB_SPRITES.pecoTrans)))`), JSON.stringify(["Knight", "Crusader", "Knight", "Crusader"]));
+  assert.equal(app(`state.stylist.job="Crusader";state.stylist.trans=false;JSON.stringify((({key,ride})=>({key,ride}))(styleOf()))`), JSON.stringify({ key: "Crusader@", ride: "peco" }));
+  assert.equal(app(`state.stylist.job="Hunter";JSON.stringify((({key,ride,canPeco})=>({key,ride,canPeco}))(styleOf()))`), JSON.stringify({ key: "Hunter", ride: false, canPeco: false }));
+  assert.equal(load({ stylist: { ride: "peco" } })("state.stylist.ride"), "peco");
+  app(`state.stylist.job="Knight";state.stylist.trans=true;state.stylist.ride=false`);
   // the Knight's transcendent look has its own clothes colours; a number past the last falls back to the first
   assert.equal(app("JSON.stringify((({job,trans,sex,dye,dyes})=>({job,trans,sex,dye,dyes}))(styleOf()))"),
     JSON.stringify({ job: "Knight", trans: true, sex: "m", dye: 3, dyes: app("JOB_SPRITES.transPal.Knight.m.c.length") }));
@@ -3594,6 +3604,10 @@ t("Stylist share link: the look and what's worn, read back as it's drawn", () =>
   assert.equal(app(`hashStyle("#skill/knight/bash")`), null);
   assert.equal(app(`JSON.stringify(hashStyle("#STYLIST/Dancer/H0/cu19794/hg${hat}/zz9/ride"))`),
     JSON.stringify({ job: "Dancer", sex: "m", hair: 1, color: 0, dye: 0, trans: false, ride: true, cos: {}, gear: {} }));
+  // a Peco Peco goes in the link as peco
+  app(`state.stylist={job:"Crusader",sex:"f",hair:1,color:0,dye:0,trans:false,ride:"peco",cos:{},gear:{}}`);
+  assert.match(app("styUrl()"), /#stylist\/crusader\/f\/h1\/c0\/d0\/peco$/);
+  assert.equal(app(`hashStyle("#stylist/crusader/f/peco").ride`), "peco");
 });
 
 t("Stylist costumes: worn by slot, drawn on the look from the client's sheets", () => {
@@ -3641,7 +3655,9 @@ t("Stylist costumes: worn by slot, drawn on the look from the client's sheets", 
   // the newer garments (Wings of Raguel, view 56), one SPR every job's ACT shares: drawn on every body, still and turning
   assert.equal(app(`JSON.stringify(COSTUME_LOOKS.items[20578])`), JSON.stringify(["r", 56]));
   assert.equal(app(`Object.values(COSTUME_LOOKS.robe.bodies).every(b=>b.at[56])`), true);
-  assert.equal(app(`["56-Knight-m","56-Knight+-f","56-Novice~-m"].every(k=>LOOK_FILES.robe.includes(k))`), true);
+  assert.equal(app(`["56-Knight-m","56-Knight+-f","56-Novice~-m","56-Knight@-m","56-Crusader+@-f"].every(k=>LOOK_FILES.robe.includes(k))`), true);
+  // the Peco Peco bodies: still, moving, and their garment sheets
+  assert.equal(app(`["Knight@","Knight+@","Crusader@","Crusader+@"].every(k=>COSTUME_LOOKS.robe.bodies[k]&&["m","f"].every(s=>LOOK_FILES.body.includes(k+"-"+s)))`), true);
   // a headgear that draws nothing facing you (the Low Ponytail, behind the head): offered, adds nothing to the still look, and its
   // turning preview has it
   assert.equal(app(`JSON.stringify(COSTUME_LOOKS.head.at[1617])`), JSON.stringify({ m: [0, 0, 0, 0, 0, 0], f: [0, 0, 0, 0, 0, 0] }));

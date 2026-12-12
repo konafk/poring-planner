@@ -237,11 +237,11 @@ const STORE_MAX={items:300,sets:50},STORE_NOTE_MAX=60;
 {const t=objOr(state.numWin),px=v=>v!=null&&v!==""&&Number.isFinite(+v)?Math.round(+v):null,o=objOr(t.secs),d={abil:true,cond:true,off:false,farm:true};
   state.numWin={on:t.on===true,x:px(t.x),y:px(t.y),secs:Object.fromEntries(Object.keys(d).map(k=>[k,typeof o[k]==="boolean"?o[k]:d[k]]))}}
 {const t=objOr(state.storeFloat),px=v=>v!=null&&v!==""&&Number.isFinite(+v)?Math.round(+v):null;state.storeFloat={on:t.on===true,shut:t.shut===true,x:px(t.x),y:px(t.y)}}
-// the Stylist tab (stylist.js): the job, gender, hair style, hair colour, clothes colour, transcendent look, riding the Halter Lead's mount (ride),
+// the Stylist tab (stylist.js): the job, gender, hair style, hair colour, clothes colour, transcendent look, riding the Halter Lead's mount (ride: true) or a Peco Peco ("peco"),
 // headgear and costumes being tried (a job it
 // has no look for falls back when drawn)
 {const t=objOr(state.stylist),n=(v,lo)=>Math.max(lo,Math.round(+v)||lo);
-  state.stylist={job:typeof t.job==="string"?t.job:"",sex:t.sex==="f"?"f":"m",hair:n(t.hair,1),color:n(t.color,0),dye:n(t.dye,0),trans:!!t.trans,ride:!!t.ride,
+  state.stylist={job:typeof t.job==="string"?t.job:"",sex:t.sex==="f"?"f":"m",hair:n(t.hair,1),color:n(t.color,0),dye:n(t.dye,0),trans:!!t.trans,ride:t.ride==="peco"?"peco":!!t.ride,
     // the costumes and normal headgear worn, by slot: item ids
     ...Object.fromEntries(["cos","gear"].map(w=>[w,Object.fromEntries(Object.entries(objOr(t[w])).filter(([k,v])=>["upper","middle","lower","garment"].includes(k)&&Number.isInteger(+v)&&+v>0).map(([k,v])=>[k,+v]))]))}}
 ["teleSec"].forEach(k=>{if(state[k]!=null&&!(Number.isFinite(+state[k])&&+state[k]>=0))delete state[k]});

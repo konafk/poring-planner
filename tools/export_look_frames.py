@@ -17,7 +17,7 @@ headgear and garments are drawn in their own colours, from RGBA PNGs beside. One
 data/looks/<kind>/<key>.js, which calls LOOKS_ADD("<kind>/<key>", {...}), and for headgear and garments its sheet,
 img/looks/<kind>/<hash of its contents>.png: many pieces share one (a garment's pictures are the same on most jobs, a headgear's on both
 genders), so each is stored once.
-Keys: body <job>-<m|f> (<job>+-<m|f> for the transcendent look, <job>~ / <job>+~ riding the Halter Lead's mount), hair <style>-<m|f>, head <view>-<m|f>, robe <view>-<job>-<m|f>.
+Keys: body <job>-<m|f> (<job>+-<m|f> for the transcendent look, <job>~ / <job>+~ riding the Halter Lead's mount, <job>@ / <job>+@ a Peco Peco), hair <style>-<m|f>, head <view>-<m|f>, robe <view>-<job>-<m|f>.
 Writes data/looks/index.js too (LOOK_FILES: which keys exist). Standard library only.
 """
 import base64, hashlib, json, os, struct, sys
@@ -197,7 +197,7 @@ def main():
                     os.remove(os.path.join(png(kind), f))
     with open(index_path, "w", encoding="utf-8", newline="\n") as f:
         f.write("// The Stylist's animated looks (tools/export_look_frames.py, from the game client): the pieces exported, by kind (body: <job>-<m|f>,\n"
-                "// \"<job>+\" the transcendent look, \"<job>~\" / \"<job>+~\" riding the Halter Lead's mount; hair: <style>-<m|f>; head: <headgear view>-<m|f>; robe: <garment view>-<job>-<m|f>). Each is\n"
+                "// \"<job>+\" the transcendent look, \"<job>~\" / \"<job>+~\" riding the Halter Lead's mount, \"<job>@\" / \"<job>+@\" a Peco Peco; hair: <style>-<m|f>; head: <headgear view>-<m|f>; robe: <garment view>-<job>-<m|f>). Each is\n"
                 "// data/looks/<kind>/<key>.js, loaded when the preview first shows it.\n")
         f.write("const LOOK_FILES=" + json.dumps(files, separators=(",", ":")) + ";\n")
     for k, n in sizes.items():

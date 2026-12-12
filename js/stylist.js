@@ -1,21 +1,22 @@
 // ---- Stylist tab (Simulators): a job's look in every clothes colour, hair style and hair colour the game client has, and its headgear
-// and costumes, to try styles on any job, standing or riding the Halter Lead's mount. Saved per account in state.stylist = {job, sex,
+// and costumes, to try styles on any job, standing or riding the Halter Lead's mount (or a Knight's or Crusader's Peco Peco). Saved per account in state.stylist = {job, sex,
 // hair, color, dye, trans, ride, gear: the normal
 // headgear, cos: the costumes, each {upper, middle, lower, garment: item id}}; "Use as my look" copies the look (not what's worn) to the
 // equipment window's (state.look), "Start from my look" brings yours in, "Share" copies a link to it ----
 // the look as it can be drawn: the job (yours, else Novice, when none is picked), its body (the transcendent one for a 2nd job with trans
-// on), riding the Halter Lead's mount (ride, each with its own clothes colours), the gender it has (Bards are male, Dancers female), and
+// on), riding the Halter Lead's mount (ride: true) or a Peco Peco ("peco"), each with its own clothes colours, the gender it has (Bards are male, Dancers female), and
 // how many hair styles, hair colours and clothes colours there are
 function styleOf(){const S=JOB_SPRITES,t=state.stylist,job=S.body[t.job]?t.job:S.body[state.job]?state.job:"Novice";
   const canTrans=!!(EW_TRANS[job]&&S.trans&&S.trans[job]),lb=lookBody(job,t.trans,t.ride),bj=lb.set,sex=bj[t.sex]?t.sex:Object.keys(bj)[0];
   const pal=((S[lb.pal]||{})[job]||{})[sex],dyes=pal?pal.c.length:1,hairs=ewHairs(sex),hair=t.hair<=hairs?t.hair:1,colors=ewColors(sex,hair);
-  return {job,trans:lb.trans,canTrans,ride:lb.ride,canRide:!!((S[lb.trans?"rideTrans":"ride"]||{})[job]),key:lb.key,sex,one:Object.keys(bj).length<2,
+  return {job,trans:lb.trans,canTrans,ride:lb.ride,canRide:!!((S[lb.trans?"rideTrans":"ride"]||{})[job]),
+    canPeco:!!((S[lb.trans?"pecoTrans":"peco"]||{})[job]),key:lb.key,sex,one:Object.keys(bj).length<2,
     hair,hairs,color:t.color<colors?t.color:0,colors,dye:t.dye<dyes?t.dye:0,dyes,pal}}
 // the Halter Lead's mount for each job's branch, as the client draws it
 const STY_MOUNT={Novice:"Poring",Swordsman:"Peco Peco",Knight:"lion",Crusader:"lion",Mage:"fox",Wizard:"fox",Sage:"fox",Archer:"ostrich",
   Hunter:"ostrich",Bard:"ostrich",Dancer:"ostrich",Acolyte:"alpaca",Priest:"alpaca",Monk:"alpaca",Merchant:"boar",Blacksmith:"boar",
   Alchemist:"boar",Thief:"Cerberus",Assassin:"Cerberus",Rogue:"Cerberus"};
-const styName=v=>(v.trans?EW_TRANS[v.job]:v.job)+(v.ride?` on a ${STY_MOUNT[v.job]||"mount"}`:"");
+const styName=v=>(v.trans?EW_TRANS[v.job]:v.job)+(v.ride?` on a ${v.ride==="peco"?"Peco Peco":STY_MOUNT[v.job]||"mount"}`:"");
 let styPick=null;
 // what can be worn: normal headgear (gear; normal garments show nothing on the character in game, so it has no garment slot) and
 // costumes (cos), by slot, each with a look in the client (data/costumelooks.js), by name. A costume in a slot covers the headgear there
@@ -84,7 +85,9 @@ function renderStylist(){if(typeof JOB_SPRITES==="undefined")return;const v=styl
   $("stySex").innerHTML=`<span class="seg" role="radiogroup" aria-label="Gender">${["m","f"].map(s=>`<button type="button" role="radio" data-stysex="${s}" aria-checked="${v.sex===s}"${v.one&&v.sex!==s?` disabled title="${esc(v.job)}s are ${v.sex==="f"?"female":"male"} only"`:` title="${s==="f"?"Female":"Male"}"`}>${s==="f"?"F":"M"}</button>`).join("")}</span>`+
     // a 2nd job's own look or its transcendent job's, side by side
     (v.canTrans?`<span class="seg" role="radiogroup" aria-label="Look" title="${esc(`Ragnarok Zero has no transcendent jobs, so a ${v.job} can look like a ${EW_TRANS[v.job]}. A Costume Change Ticket switches the look in game`)}">${[[0,v.job],[1,EW_TRANS[v.job]]].map(([x,n])=>`<button type="button" role="radio" data-stytrans="${x}" aria-checked="${v.trans===!!x}">${esc(n)}</button>`).join("")}</span>`:"")+
-    (v.canRide?`<span class="seg" role="radiogroup" aria-label="Halter Lead" title="${esc(`Halter Lead: rides a ${STY_MOUNT[v.job]||"mount"}. The Halter Lead (from a Boarding Halter Box) lets every job ride a mount of its branch, with its own clothes colours`)}">${[[0,"On foot"],[1,"Halter Lead"]].map(([x,n])=>`<button type="button" role="radio" data-styride="${x}" aria-checked="${v.ride===!!x}">${n}</button>`).join("")}</span>`:"");
+    // on foot, on the Halter Lead's mount, or (Knights and Crusaders) on a Peco Peco
+    (v.canRide||v.canPeco?`<span class="seg" role="radiogroup" aria-label="Mount">${[[0,"On foot",false,"Standing"],...v.canRide?[[1,"Halter Lead",true,`Halter Lead: rides a ${STY_MOUNT[v.job]||"mount"}. The Halter Lead (from a Boarding Halter Box) lets every job ride a mount of its branch, with its own clothes colours`]]:[],
+      ...v.canPeco?[["peco","Peco Peco","peco",`Peco Peco Ride: a ${v.job} rides a Peco Peco from the Pecopeco Trainer, with its own clothes colours`]]:[]].map(([x,n,r,tip])=>`<button type="button" role="radio" data-styride="${x}" aria-checked="${v.ride===r}" title="${esc(tip)}">${n}</button>`).join("")}</span>`:"");
   // clothes colours on the whole look without its costumes (which can cover the clothes and reach past a tile; only the preview wears
   // them); hair styles (each in your hair colour, or its first where it has fewer) and hair colours as heads
   $("styDyes").innerHTML=Array.from({length:v.dyes},(_,d)=>styOpt("dye",d,d===v.dye,styStage(v.job,{...L,dye:d,cos:{},gear:{}},v.trans),d?`Clothes colour ${d}`:"Clothes colour 0: undyed")).join("");
@@ -96,7 +99,7 @@ function renderStylist(){if(typeof JOB_SPRITES==="undefined")return;const v=styl
 $("styCard").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const t=state.stylist,v=styleOf(),d=b.dataset;
   // a choice keeps the rest of the look as it's drawn now (a new gender or job starts from the hair and colours that fit it)
   const keep=()=>Object.assign(t,{job:v.job,sex:v.sex,hair:v.hair,color:v.color,dye:v.dye,trans:v.trans,ride:v.ride});
-  if(d.stysex){keep();t.sex=d.stysex}else if(d.stytrans){keep();t.trans=d.stytrans==="1"}else if(d.styride){keep();t.ride=d.styride==="1"}else if(d.stydye){keep();t.dye=+d.stydye}
+  if(d.stysex){keep();t.sex=d.stysex}else if(d.stytrans){keep();t.trans=d.stytrans==="1"}else if(d.styride){keep();t.ride=d.styride==="peco"?"peco":d.styride==="1"}else if(d.stydye){keep();t.dye=+d.stydye}
   else if(d.styhair){keep();t.hair=+d.styhair}else if(d.stycolor){keep();t.color=+d.stycolor}
   else if(d.styslot){STY_AT=d.styslot.split(",");renderStyCos(v);return}
   else if(d.styturn){STY_ANIM.dir=(STY_ANIM.dir+ +d.styturn+8)%8;renderStylist();return}
@@ -107,26 +110,26 @@ $("styCard").addEventListener("click",e=>{const b=e.target.closest("button");if(
 // garment (one that's a costume, "[Costume] ...", goes in the costume row) and the costumes in Special equipment. Pieces the client
 // has no look for are left out
 function styFromMine(){const b=state.job&&typeof gearSet==="function"?gearSet(C()):null;
-  const w=wornFromSet(b);state.stylist={job:state.job||"Novice",...state.look,ride:!!state.stylist.ride,cos:w.cos,gear:w.gear}}
+  const w=wornFromSet(b);state.stylist={job:state.job||"Novice",...state.look,ride:state.stylist.ride||false,cos:w.cos,gear:w.gear}}
 $("styMine").addEventListener("click",()=>{styFromMine();save();renderStylist()});
 $("styCosQ").addEventListener("input",()=>renderStyCos(styleOf()));
 // each section folds away, remembered like a card (state.collapsed)
 [["styFoldCos","Stylist: costumes"],["styFoldDye","Stylist: clothes colours"],["styFoldHair","Stylist: hair styles"],["styFoldColor","Stylist: hair colours"]].forEach(([id,key])=>{const d=$(id);d.open=!(state.collapsed||{})[key];
   d.addEventListener("toggle",()=>{const c=state.collapsed=state.collapsed||{};if(d.open===!c[key])return;if(d.open)delete c[key];else c[key]=true;save()})});
 // ---- a link to a look: #stylist/knight/f/h5/c3/d2/trans/ride/cu19930/hm2220 opens the Stylist tab on it: the job, gender, hair style
-// (h), hair colour (c), clothes colour (d), the transcendent look, the Halter Lead's mount, and what's worn by kind (c costume, h
+// (h), hair colour (c), clothes colour (d), the transcendent look, the Halter Lead's mount (ride) or a Peco Peco (peco), and what's worn by kind (c costume, h
 // headgear), slot (u upper, m middle, l lower, g garment) and item id. It's read as the look is drawn, so a piece the job can't wear
 // or a number past the last falls back as it does here. Opening one replaces the look being tried ----
 const STY_LINK_SLOT={u:"upper",m:"middle",l:"lower",g:"garment"};
 function styUrl(){const v=styleOf(),t=state.stylist,p=[v.job.toLowerCase(),v.sex,`h${v.hair}`,`c${v.color}`,`d${v.dye}`];
-  if(v.trans)p.push("trans");if(v.ride)p.push("ride");
+  if(v.trans)p.push("trans");if(v.ride)p.push(v.ride==="peco"?"peco":"ride");
   STY_KINDS.forEach(([kd])=>STY_SLOTS.forEach(([k])=>{if(t[kd][k])p.push(`${kd==="cos"?"c":"h"}${k[0]}${t[kd][k]}`)}));
   return location.origin+location.pathname+location.search+"#stylist/"+p.join("/")}
 function hashStyle(h){const m=/^#stylist\/([a-z]+)((?:\/[a-z0-9]+)*)\/?$/i.exec(h||"");if(!m||typeof JOB_SPRITES==="undefined")return null;
   const job=Object.keys(JOB_SPRITES.body).find(j=>j.toLowerCase()===m[1].toLowerCase());if(!job)return null;
   const s={job,sex:"m",hair:1,color:0,dye:0,trans:false,ride:false,cos:{},gear:{}};
   for(const x of m[2].toLowerCase().split("/").filter(Boolean)){let r;
-    if(x==="m"||x==="f")s.sex=x;else if(x==="trans")s.trans=true;else if(x==="ride")s.ride=true;
+    if(x==="m"||x==="f")s.sex=x;else if(x==="trans")s.trans=true;else if(x==="ride")s.ride=true;else if(x==="peco")s.ride="peco";
     else if((r=/^([hcd])(\d{1,3})$/.exec(x)))s[{h:"hair",c:"color",d:"dye"}[r[1]]]=Math.max(r[1]==="h"?1:0,+r[2]);
     else if((r=/^([ch])([umlg])(\d{1,9})$/.exec(x))&&typeof COSTUME_LOOKS!=="undefined"){const kd=r[1]==="c"?"cos":"gear",k=STY_LINK_SLOT[r[2]],id=+r[3];
       if(COSTUME_LOOKS.items[id]&&stySlotsOf(kd,id).includes(k)&&(kd==="cos"||k!=="garment"))s[kd][k]=id}}

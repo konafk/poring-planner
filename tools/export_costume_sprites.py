@@ -18,7 +18,7 @@ Many entries are DES-encoded; export_minimaps' DesGrf reads them.
 Writes data/costumelooks.js (COSTUME_LOOKS: items {item id: ["h" | "r", view]}, gear {item id: [slots]} for the normal gear among them,
 the headgear sheet with each view's [x, y, w, h on the
 sheet, left, top from the head anchor] per gender (all 0 for one that draws nothing facing you: a ponytail behind the head), and per body (job, "<job>+" for the transcendent look, "<job>~" riding the Halter
-Lead's mount, "<job>+~" both: export_sprites.BODIES) a garment sheet with each
+Lead's mount, "<job>+~" both, "<job>@" / "<job>+@" riding a Peco Peco: export_sprites.BODIES) a garment sheet with each
 robe's [x, y, w, h, left, top from the feet] per gender, plus the robes on the client's top layer), img/costume-head.png and
 img/costume-robe-<job>.png (RGBA, packed in rows). Standard library only.
 """
@@ -154,7 +154,7 @@ def main():
                 images.append((w, h, px)); robe_at.setdefault(view, {})[sx] = (len(images) - 1, L + dx, T + dy)
         if not images:
             continue
-        file = f"img/costume-robe-{key.lower().replace('+', '-trans').replace('~', '-ride')}.png"
+        file = f"img/costume-robe-{key.lower().replace('+', '-trans').replace('~', '-ride').replace('@', '-peco')}.png"
         at, v, size = write_sheet(images, os.path.join(ROOT, *file.split("/")))
         total += size
         robe_sheets[key] = {"file": file, "v": v, "at": {str(view): {sx: [*at[k], images[k][0], images[k][1], l, t] for sx, (k, l, t) in g2.items()}
@@ -169,7 +169,7 @@ def main():
                 "// items: {item id: [\"h\" (headgear) | \"r\" (garment), view]}; gear: the normal gear among them {item id: [slots]}; cos: the\n"
                 "// costumes only the gear data has, with their slots (the rest are data/costumes.js's); head: the headgear sheet and per view and gender (m/f) [x,y,w,h on the sheet, left,top from the\n"
                 "// body's head anchor]; robe.bodies: per job (\"<job>+\": its transcendent look, \"<job>~\"\n"
-                "// riding the Halter Lead's mount, \"<job>+~\" both) a garment sheet and per robe and gender\n"
+                "// riding the Halter Lead's mount, \"<job>+~\" both, \"<job>@\" / \"<job>+@\" riding a Peco Peco) a garment sheet and per robe and gender\n"
                 "// [x,y,w,h, left,top from the feet]; robe.top: the robes that, when drawn in front (seen from the back), go over the headgear too. Sheets are RGBA.\n")
         f.write("const COSTUME_LOOKS=" + json.dumps(out, separators=(",", ":"), ensure_ascii=False) + ";\n")
     print(f"{sum(i in costumes for i in items)} of {len(costumes)} costumes and {sum(i in gear for i in items)} of {len(gear)} normal headgear and garments have a look")
