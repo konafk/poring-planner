@@ -2074,6 +2074,9 @@ t("consumables: cooking dishes; an old save's stat table and food buffs become d
   assert.equal(run(`statVal(C(),"str")`), 60); assert.equal(run(`statVal(C(),"agi")`), 80 + 7);  // STR 50 + 10 (not 17); AGI dish 5 < 7
   run(`C().consItems={"Premium Course Meal":true};applyConsumables()`);
   assert.equal(run(`statVal(C(),"str")`), 65);
+  // Mixed Dish Lv.9: every stat +9, not added to a stat dish or Yggdrasil (the highest counts); the course meal still on top
+  run(`C().food={str:12075,mix:100079};applyConsumables()`);
+  assert.equal(run(`statVal(C(),"str")`), 65); assert.equal(run(`statVal(C(),"agi")`), 80 + 9 + 5); // STR dish 10 > 9; AGI 9 > 7, + meal 5
   run(`C().food={};C().cons=[];C().consItems={};applyConsumables()`);
   assert.equal(run(`sumStat(cf("hitTxt"))-sumStat(C().hitTxt)`), 5 + 7 + 2); // HIT +5, DEX +7, LUK +7
   assert.equal(run(`sumStat(cf("fleeTxt"))-sumStat(C().fleeTxt)`), 5 + 7 + 1); // FLEE +5, AGI +7, LUK +7

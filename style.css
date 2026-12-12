@@ -1520,6 +1520,7 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 .consGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
 .consGrid>.eqrow,.consGrid>#agiUpRow>.eqrow{flex-wrap:wrap;align-items:center;gap:4px 8px;border:1px solid var(--line);border-radius:calc(8px*var(--sq));padding:6px 8px;background:var(--surface);min-width:0;align-content:flex-start}
 .consGrid #agiUpRow{display:contents}
+.consGrid>.pbJob{grid-column:1/-1;margin:4px 0 0;font-size:12px;font-weight:600;color:var(--muted)}
 .consGrid .pbName{min-width:0;flex:1 1 auto;font-weight:500}
 .consGrid .eqrow>.note{flex-basis:100%;font-size:12px;line-height:1.35}
 .consGrid [data-food] .pbName{flex-wrap:wrap}

@@ -49,6 +49,10 @@ const dishes=()=>{if(DISHES_)return DISHES_;const o={};if(typeof COOKBOOKS==="un
   Object.values(o).forEach(l=>l.sort((a,b)=>a[1]-b[1]));return DISHES_=o};
 const foodOf=c=>{if(!c.food||typeof c.food!=="object")c.food={};return c.food};
 const dishVal=(k,id)=>((dishes()[k]||[]).find(d=>d[0]===+id)||[])[1]||0;
+// Mixed Dish Lv.5 to Lv.10 (client: "A Level N assorted dish. All State +N. Recovers N% HP and SP."): every stat +N, c.food.mix = its id.
+// Like a stat dish it doesn't add to the others: per stat the highest of the stat dish, the Mixed Dish and Blessing of Yggdrasil counts
+const MIXED_DISH=[[100075,5],[100076,6],[100077,7],[100078,8],[100079,9],[100080,10]];
+const mixVal=id=>(MIXED_DISH.find(d=>d[0]===+id)||[])[1]||0;
 // older saves had a stat table for food (c.consStat: {str: {n, p}}: STR + and +%), and before it AGI / DEX food among the buffs from
 // others. Once: a stat's +1 to +10 (with no %) becomes that stat's dish; anything else one row in Consumables effects, "Stat food"
 const foodToRow=c=>{const cs=c.consStat&&typeof c.consStat==="object"?c.consStat:{},pb=c.pbuffs||{},fd=foodOf(c);
@@ -109,7 +113,7 @@ const CONS_PRESETS=[
   {name:"Small Mana Potion",id:23203,eff:"SP +5% every 5s"},
   {name:"Small Healing Potion",id:22817,eff:"HP +5% every 5s"},
   {name:"Unlimited Drink",id:23607,eff:"Max HP/Max SP +5%, Crit damage +5%, Ranged damage +5%, Magic damage +5%, Casting cannot be interrupted"},
-  {name:"Premium Course Meal",id:23604,sec:"food",eff:"All stats +5, ATK/MATK +20"}, // the mixed dish: under Food
+  {name:"Premium Course Meal",id:23604,eff:"All stats +5, ATK/MATK +20"},
   {name:"Enriched Abrasive",id:102892,eff:"CRIT +30"},
   {name:"Growth Elixir",id:105743,eff:"Base/Job EXP +50%",note:"doesn't stack with another growth elixir"},
   // client: "Increases item drop rate from monsters by 100% for 30 minutes"
@@ -150,7 +154,7 @@ const clanLines=c=>{const x=c.mode==="build"&&CLANS[c.clan];return x?[...x.st.ma
 const clanEff=x=>`${x.st.map(k=>k.toUpperCase()+" +1").join(", ")}, Max HP +30, Max SP +10`;
 const consLines=()=>{const lines=[],bad=[],ygg=Object.fromEntries(C().yggOn?YGG_FX:[]),fd=foodOf(C());
   Object.entries(ygg).forEach(([t,v])=>{if(!STAT6_UI.includes(t))lines.push([t,null,null,v])});
-  STAT6_UI.forEach(k=>{const n=Math.max(dishVal(k,fd[k]),ygg[k]||0);if(n)lines.push([k,null,null,n])});
+  STAT6_UI.forEach(k=>{const n=Math.max(dishVal(k,fd[k]),mixVal(fd.mix),ygg[k]||0);if(n)lines.push([k,null,null,n])});
   lines.push(...clanLines(C()));
   ownRows(C()).forEach(r=>{const o=parseCons(r.eff);lines.push(...o.lines);bad.push(...o.bad.map(x=>`${r.name||r.what}: ${x}`))});return {lines,bad}};
 // ---- ASPD potions and buffs from others, from the RO樂園攻速計算機 sheet (2026-09-07, "增益"). "aspd_mod" is the sheet's potion/skill
@@ -164,29 +168,29 @@ const potOk=(k,job=state.job,lv)=>potJobOk(k,job)&&potLvOk(k,lv);
 // the potion in use: the one picked, else the strongest this job can drink (older saves had a flat "+ASPD" box instead)
 const potKey=c=>potOk(c.potType)?c.potType:["bers","awak","conc"].find(k=>potOk(k));
 const AXE_MACE=["One-handed axe","Two-handed axe","One-handed mace","Two-handed mace"];
-// lv: [min, max, default, label]; fx(level) -> bonus lines; eff: what it does, when the lines don't say it plainly; how: where the numbers come from.
+// job: the class that casts it, the heading it's listed under; lv: [min, max, default, label]; fx(level) -> bonus lines; eff: what it does, when the lines don't say it plainly; how: where the numbers come from.
 // Skill values are Zero's in-game skill text (data/skills.js), which differs from classic RO for several of them
 const PBUFF=[
-  {k:"blessing",name:"Blessing",lv:[1,10,10],fx:l=>[["str",l],["int",l],["dex",l],["hit",2*l]]},
+  {k:"blessing",job:"Acolyte",name:"Blessing",lv:[1,10,10],fx:l=>[["str",l],["int",l],["dex",l],["hit",2*l]]},
   // Clementia: Blessing Lv 10 (stats +10, HIT +20) and Job Lv / 10 on each: a Job Lv 70 Priest shows STR, INT, DEX +17 and HIT +27 (2026-11-14)
-  {k:"clementia",name:"Clementia (Priest, advanced Blessing)",lv:[1,70,50,"Priest Job Lv"],fx:j=>{const v=10+Math.floor(j/10);return [["str",v],["int",v],["dex",v],["hit",v+10]]},
+  {k:"clementia",job:"Priest",name:"Clementia (advanced Blessing)",lv:[1,70,50,"Priest Job Lv"],fx:j=>{const v=10+Math.floor(j/10);return [["str",v],["int",v],["dex",v],["hit",v+10]]},
     how:"Blessing Lv 10 + Priest Job Lv/10"},
-  {k:"incAgi",name:"Increase AGI",lv:[1,10,10],fx:l=>[["agi",2+l],["aspd_percent",l]]},
+  {k:"incAgi",job:"Acolyte",name:"Increase AGI",lv:[1,10,10],fx:l=>[["agi",2+l],["aspd_percent",l]]},
   // Canto Candidus: Increase AGI Lv 10 (AGI +12, ASPD +10%) and Priest Job Lv / 10 on each, as Clementia: a Job Lv 70 Priest gives AGI +19,
   // ASPD +17%. Defaults to Job Lv 70, the value it had before it took a level
-  {k:"canto",name:"Canto Candidus (Priest, advanced Increase AGI)",lv:[1,70,70,"Priest Job Lv"],fx:j=>{const v=Math.floor(j/10);return [["agi",12+v],["aspd_percent",10+v]]},
+  {k:"canto",job:"Priest",name:"Canto Candidus (advanced Increase AGI)",lv:[1,70,70,"Priest Job Lv"],fx:j=>{const v=Math.floor(j/10);return [["agi",12+v],["aspd_percent",10+v]]},
     how:"Increase AGI Lv 10 + Priest Job Lv/10"},
   // Angelus on Zero: Max HP +50 and VIT-based DEF +5% per level (the VIT / 2 part of soft DEF), 30 s × level, the caster's whole party
-  {k:"angelus",name:"Angelus",lv:[1,10,10],fx:l=>[["hp",50*l],["vit_def_percent",5*l]]},
-  {k:"impositio",name:"Impositio Manus (Priest)",lv:[1,5,5],fx:l=>[["atk",5*l],["matk",5*l]],how:"Zero: ATK and MATK, not only weapon ATK"},
-  {k:"assumptio",name:"Assumptio (Priest)",lv:[1,5,5],fx:l=>[["def",50*l],["heal_pct",2*l]],how:"Zero: flat DEF, not classic's half damage"},
+  {k:"angelus",job:"Acolyte",name:"Angelus",lv:[1,10,10],fx:l=>[["hp",50*l],["vit_def_percent",5*l]]},
+  {k:"impositio",job:"Priest",name:"Impositio Manus",lv:[1,5,5],fx:l=>[["atk",5*l],["matk",5*l]],how:"Zero: ATK and MATK, not only weapon ATK"},
+  {k:"assumptio",job:"Priest",name:"Assumptio",lv:[1,5,5],fx:l=>[["def",50*l],["heal_pct",2*l]],how:"Zero: flat DEF, not classic's half damage"},
   // Impressive Riff: After Attack Delay −2% a level, so +20% at Lv 10 (the client's SkillDescript_enUS, 2026-11-12)
-  {k:"riff",name:"Impressive Riff (Bard)",lv:[1,10,10],fx:l=>[["aspd_percent",2*l]]},
-  {k:"adren",name:"Adrenaline Rush (Blacksmith)",w:AXE_MACE,lv:[1,5,5],fx:l=>[["aspd_mod",6],["aspd_percent",10],["hit",5+3*l]],how:"axes and maces; HIT +5 + 3 per level from Zero's skill text"},
+  {k:"riff",job:"Bard",name:"Impressive Riff",lv:[1,10,10],fx:l=>[["aspd_percent",2*l]]},
+  {k:"adren",job:"Blacksmith",name:"Adrenaline Rush",w:AXE_MACE,lv:[1,5,5],fx:l=>[["aspd_mod",6],["aspd_percent",10],["hit",5+3*l]],how:"axes and maces; HIT +5 + 3 per level from Zero's skill text"},
   // a party Sage's Endow: your weapon's element (both hands) at no cost to you, and +1% a level to your spells of that element. One at
   // a time (a new Endow replaces the old one); a converter or skill picked under Weapon element goes over it (see pEndow in model.js)
   ...[["endowFire","Endow Blaze","Fire"],["endowWater","Endow Tsunami","Water"],["endowWind","Endow Tornado","Wind"],["endowEarth","Endow Quake","Earth"]]
-    .map(([k,name,el])=>({k,name,el,lv:[1,5,5],fx:()=>[],eff:l=>`weapon element ${el}, ${el} spells +${l}%`}))];
+    .map(([k,name,el])=>({k,job:"Sage",name,el,lv:[1,5,5],fx:()=>[],eff:l=>`weapon element ${el}, ${el} spells +${l}%`}))];
 // each buff's skill, for its icon
 const PB_ICON={blessing:"blessing",clementia:"clementia",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",assumptio:"assumptio",canto:"cantocandidus",riff:"impressive-riff",adren:"adrenaline-rush",endowFire:"endow-blaze",endowWater:"endow-tsunami",endowWind:"endow-tornado",endowEarth:"endow-quake"};
 const pbuffOf=c=>{if(!c.pbuffs||typeof c.pbuffs!=="object")c.pbuffs={};return c.pbuffs};
@@ -256,7 +260,10 @@ function renderCons(){const c=C(),it=consItemsOf(c),ac=acctBuffsOf();
   const fd=foodOf(c);$("consFood").innerHTML=STAT6_UI.map(k=>{const id=+fd[k]||0,v=dishVal(k,id),K=k.toUpperCase();
     return `<div class="eqrow" data-food="${k}"><label class="bar pbName">${v?`<a href="#" data-info="item:${id}" title="${esc(itemName(id))}">${itemIcon(id)}</a>`:""}${K} food
       <select data-f="dish" aria-label="${K} dish"><option value="">none</option>${(dishes()[k]||[]).map(([d,n])=>`<option value="${d}"${d===id&&v?" selected":""}>${K} +${n} · ${esc(itemName(d))}</option>`).join("")}</select></label>
-      ${v?`<span class="note">${K} +${v} · the higher of this and Blessing of Yggdrasil counts</span>`:""}</div>`}).join("")+CONS_PRESETS.filter(p=>p.sec==="food").map(ciTile).join("");
+      ${v?`<span class="note">${K} +${v} · the highest of this, Mixed Dish and Blessing of Yggdrasil counts</span>`:""}</div>`}).join("")+(()=>{const id=+fd.mix||0,v=mixVal(id);
+    return `<div class="eqrow" data-food="mix"><label class="bar pbName">${v?`<a href="#" data-info="item:${id}" title="${esc(itemName(id))}">${itemIcon(id)}</a>`:""}Mixed Dish
+      <select data-f="dish" aria-label="Mixed Dish"><option value="">none</option>${MIXED_DISH.map(([d,n])=>`<option value="${d}"${d===id?" selected":""}>All stats +${n} · Lv.${n}</option>`).join("")}</select></label>
+      ${v?`<span class="note">All stats +${v} · per stat the highest of a stat dish, this and Blessing of Yggdrasil counts; its HP/SP recovery isn't counted</span>`:""}</div>`})();
   OWN_LISTS.forEach(L=>$(L.list).innerHTML=rowsOf(c,L.key).map((r,i)=>`<div class="eqrow" data-i="${i}">
     <input type="checkbox" data-f="on" ${r.on?"checked":""} aria-label="Use it">
     <input data-f="name" value="${esc(r.name||"")}" placeholder="name" class="w-2xl">
@@ -270,11 +277,12 @@ function renderAspdBuffs(){const c=C(),k=potKey(c),act=document.activeElement;$(
     return `<option value="${key}"${key===k?" selected":""}${lvOk?"":" disabled"}>${p.name} (${p.mod})${lvOk?"":` · Base Lv ${p.lv}+`}</option>`}).join("");
   // the potion in use, its icon opening its details like the other item names
   $("potIcon").innerHTML=k?`<a href="#" data-info="item:${ASPD_POT[k].id}" title="${esc(ASPD_POT[k].name)}">${itemIcon(ASPD_POT[k].id)}</a>`:"";
-  if(!$("pbuffList").contains(act))$("pbuffList").innerHTML=PBUFF.map(b=>{const o=pbuffOf(c)[b.k]||{},off=b.w&&!b.w.includes(c.weapon),own=PB_SELF[b.k]&&(c.buffs||{})[PB_SELF[b.k]]&&skLv(c,PB_SELF[b.k]),
+  // grouped by the job that casts them, in the order the jobs first come up in PBUFF
+  if(!$("pbuffList").contains(act))$("pbuffList").innerHTML=[...new Set(PBUFF.map(b=>b.job))].map(j=>`<h4 class="pbJob">${esc(j)}</h4>`+PBUFF.filter(b=>b.job===j).map(b=>{const o=pbuffOf(c)[b.k]||{},off=b.w&&!b.w.includes(c.weapon),own=PB_SELF[b.k]&&(c.buffs||{})[PB_SELF[b.k]]&&skLv(c,PB_SELF[b.k]),
       base=Object.keys(PB_OVER).find(x=>PB_OVER[x]===b.k),repl=o.on&&base&&PB_SELF[base]&&(c.buffs||{})[PB_SELF[base]]&&skLv(c,PB_SELF[base]);
     return `<div class="eqrow" data-pb="${b.k}"><label class="bar pbName"><input type="checkbox" data-f="on" ${o.on?"checked":""}>${PB_ICON[b.k]?iconHtml("skill",PB_ICON[b.k]):""}${esc(b.name)}</label>
     ${b.lv?`<label class="bar">${b.lv[3]||"Lv"} <input data-f="lv" type="number" min="${b.lv[0]}" max="${b.lv[1]}" value="${pbLv(b,o)}" class="w-xs"></label>`:""}
-    <span class="note"><span data-pbeff>${esc(pbEff(b,pbLv(b,o)))}</span>${off?' · <span class="warnc">not with this weapon</span>':own&&!(PB_OVER[b.k]&&pbTicked(PB_OVER[b.k],c))?" · on in your Skills card, counted there":repl?` · replaces your ${esc(PBUFF.find(x=>x.k===base).name)} from the Skills card`:""}</span></div>`}).join("")}
+    <span class="note"><span data-pbeff>${esc(pbEff(b,pbLv(b,o)))}</span>${off?' · <span class="warnc">not with this weapon</span>':own&&!(PB_OVER[b.k]&&pbTicked(PB_OVER[b.k],c))?" · on in your Skills card, counted there":repl?` · replaces your ${esc(PBUFF.find(x=>x.k===base).name)} from the Skills card`:""}</span></div>`}).join("")).join("")}
 $("pbuffList").addEventListener("input",e=>{const f=e.target.dataset.f,row=e.target.closest("[data-pb]");if(!f||!row)return;const o=pbuffOf(C())[row.dataset.pb]||(pbuffOf(C())[row.dataset.pb]={});
   o[f]=f==="on"?e.target.checked:num(e.target.value);
   // one Endow at a time, and one of Blessing / Clementia and of Increase AGI / Canto Candidus: ticking one unticks the others
