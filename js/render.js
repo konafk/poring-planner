@@ -46,22 +46,23 @@ function crowdInfo(){const c=C(),m=calcMob();if(document.activeElement!==$("crow
 // Your numbers starts with what you farm for: the time a kill takes, damage per second, EXP and zeny on the session's map or monster
 // (the bottom dock on narrower screens shows only these). The attack's own numbers (time per attack or cast, SP) follow them; walking
 // is in the kill time's line, and where it comes from in its tooltip
-function charOutTiles(){const m=calcMob(),tile=(k,v,sub,tip)=>`<div class="tile out"${tip?` title="${esc(tip)}"`:""}><div class="k">${k}</div><div class="v mono">${v}</div><div class="s">${sub}</div></div>`;
+// how: a Show the working button (wkHow, js/working.js) beside the tile's name
+function charOutTiles(){const m=calcMob(),tile=(k,v,sub,tip,how)=>`<div class="tile out"${tip?` title="${esc(tip)}"`:""}><div class="k">${k}${how||""}</div><div class="v mono">${v}</div><div class="s">${sub}</div></div>`;
   const dpsTile=(d,sub)=>d!=null&&isFinite(d)?tile("Damage / s",fmtN(Math.round(d)),sub):"";
   if(!charSet())return `<div class="tile out wide"><div class="k">No stats yet</div><div class="s">Fill in your stats below to see your kill time, EXP and zeny</div></div>`;
   if(!m)return "";// no monster picked: only the attack's own numbers
   // a whole map farmed (Farm here) and no one monster picked: the map's mix, the numbers Where to farm ranked it by
   {const ss=cur(),mp=sessMap(ss),r=!state.calcMobId&&sessMobs(ss).length>1&&mp?mapStats(mp,walkSec()):null;
-    if(r&&isFinite(r.secT))return tile(`on ${esc(mapName(mp)||mapCode(mp))}`,`${r.secT.toFixed(1)}s`,`a kill: ${r.sec.toFixed(1)}s fighting + ${(r.secT-r.sec).toFixed(1)}s walking`,walkSrcTxt())+
+    if(r&&isFinite(r.secT))return tile(`on ${esc(mapName(mp)||mapCode(mp))}`,`${r.secT.toFixed(1)}s`,`a kill: ${r.sec.toFixed(1)}s fighting + ${(r.secT-r.sec).toFixed(1)}s walking`,walkSrcTxt(),wkHow("mtime",mp,"the time a kill on the map"))+
       dpsTile(mapDps(mp,walkSec(),r.el2),"while fighting, averaged over the map's monsters, misses included")+
-      tile("EXP / min",fmtN(r.epm),`${fmtN(r.epk)} EXP a kill`)+tile("Zeny / hr",fmtN(r.net),"net: loot after HP and SP items")}
+      tile("EXP / min",fmtN(r.epm),`${fmtN(r.epk)} EXP a kill`,"",wkHow("mexp",mp,"EXP a minute on the map"))+tile("Zeny / hr",fmtN(r.net),"net: loot after HP and SP items","",wkHow("mzeny",mp,"zeny an hour on the map"))}
   const r=mobRow(m,walkSec());if(!r||!isFinite(r.tot))return `<div class="tile out wide"><div class="k">vs ${esc(m.name)}</div><div class="v mono">can't hurt it</div><div class="s">Check your attack and its element</div></div>`;
   // damage per second while fighting it, with the element the EXP/min picks (none for Spell Fist, which has no single damage per use)
   const dps=withEl(r.el2,()=>dpsOf(m));
-  return tile(`vs ${esc(m.name)}`,`${r.tot.toFixed(1)}s`,`a kill: ${r.sec.toFixed(1)}s fighting + ${(r.tot-r.sec).toFixed(1)}s walking`,walkSrcTxt())+
+  return tile(`vs ${esc(m.name)}`,`${r.tot.toFixed(1)}s`,`a kill: ${r.sec.toFixed(1)}s fighting + ${(r.tot-r.sec).toFixed(1)}s walking`,walkSrcTxt(),wkHow("time",m.id,"the time a kill"))+
     dpsTile(dps,`vs its ${fmtN(m.hp)} HP, misses included`)+
-    tile("EXP / min",m.expUnknown?"?":fmtN(r.epm)+(m.expUnsure?"*":""),m.expUnknown?"no EXP data for it yet":`${m.expUnsure?"* EXP unconfirmed · ":""}job ${fmtN(r.jpm)} / min`)+
-    tile("Zeny / hr",fmtN(r.zph),"loot after skill and SP items")}
+    tile("EXP / min",m.expUnknown?"?":fmtN(r.epm)+(m.expUnsure?"*":""),m.expUnknown?"no EXP data for it yet":`${m.expUnsure?"* EXP unconfirmed · ":""}job ${fmtN(r.jpm)} / min`,"",m.expUnknown?"":wkHow("exp",m.id,"EXP a minute"))+
+    tile("Zeny / hr",fmtN(r.zph),"loot after skill and SP items","",wkHow("zeny",m.id,"zeny an hour"))}
 function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fist's element is its bolts: no Weapon element panel
   {const w=maxWCalc(C());$("maxW").placeholder=w?String(w.total):"off"}// Max Weight worked out from STR, job and skills
   renderAspdBuffs();potInfo();eqMaxNote();crowdInfo();
@@ -106,6 +107,8 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
   if(a.shw){const s=shieldWR(c);$("atkSummary").textContent+=c.mode==="build"&&!s.name?" · no shield in the Shield row, so no shield bonus"
     :` · ${s.name?s.name+": ":""}shield weight ${s.w} + 4 × refine ${s.r} = +${shieldPct(c)}%: ${Math.round(pctEff())}% per hit`}
   if(dualOn()){const h=handPct();$("atkSummary").textContent+=a.type==="auto"?` · dual wield: right hand ${h.right}% + left ${c.lw} ${h.left}% (${leftEl()})`:" · dual wield: skills use the right hand only"}
+  // against the monster picked: damage per hit and hit chance, each with its working
+  {const m=calcMob(),r=m&&charSet()&&mobRow(m,walkSec());$("atkHow").innerHTML=r?` · vs ${esc(m.name)}: ${fmtN(withEl(r.el2,()=>dmgPerHit(m)))} a hit ${wkHow("dmg",m.id,"damage per hit")} · ${Math.round(r.hitc)}% land ${wkHow("hit",m.id,"hit chance")}`:""}
   const us=useSec(),need=spNeedPerSec()*60,reg=regenPerSec()*60,ips=itemsPerSec(),rf=restFactor();
   {const oc=skRate("overcharge");$("mercNote").textContent=oc?`Overcharge: NPCs pay you +${oc}%`:""}
   renderUseItems();
@@ -142,8 +145,8 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
   if(state.job==="Sage"){const t=a.type;$("fsInfo").textContent=!G().fsOn?"":hasTree(c)&&!skLv(c,"foresight")?"not learned":t!=="magic"&&t!=="phys"||!(castSec(0)<castSec())?"only for attacks with a variable cast time"
     :fsUsed()?`saves ${(plainUseSec()-fsUseSec()).toFixed(2)} s per cast (${plainUseSec().toFixed(2)} → ${fsUseSec().toFixed(2)} s, its own cast included)`:`not worth it: ${fsUseSec().toFixed(2)} s per cast with it vs ${plainUseSec().toFixed(2)} s without`}
   $("charTiles").innerHTML=charOutTiles()+`<div class="tile det"><div class="k">${a.type==="auto"||a.type==="spellfist"?"Time per attack":"Time per cast"}</div><div class="v mono">${us.toFixed(2)}s</div><div class="s">${a.type==="auto"||a.type==="spellfist"?`${atkPerSec().toFixed(2)} hits/s${critChance()>0?` · ${Math.round(critChance()*100)}% crits`:""}`:`cast ${castSec().toFixed(2)}s${castSec()<num(a.cast)?` (base ${num(a.cast)}s)`:""}${fsUsed()?`, ${castSec(0.5).toFixed(2)}s with Foresight (+ ${(fsCastSec()/FS_USES).toFixed(2)}s a cast for Foresight's own)`:""}${castEff()>castSec()+0.005?` <span class="warnc">≈ ${castEff().toFixed(2)}s with hits interrupting it</span>`:""} + delay ${delaySec().toFixed(2)}s${castEff()+delaySec()<1/atkPerSec()?" · held by your attack interval (ASPD), not cast + delay":""}${critChance()>0?` · ${Math.round(critChance()*100)}% crits`:""}`} · ${atk}</div></div>
-   <div class="tile det aspdT"><div class="k">ASPD</div><div class="v mono">${aspdEff()}</div><div class="s">${(w=>w.length?`with ${w.map(esc).join(", ")}`:"no ASPD potion or buffs")(aspdFrom(c))}</div></div>
-   <div class="tile det ${need>reg&&!(spItemAmt()>0)?"":"now"}"><div class="k">SP use vs regen</div><div class="v mono">${fmtN(need)} / ${fmtN(reg)}</div><div class="s">per minute · regen ${spRegen8()} per 8s${isrPer10()?` + ${isrPer10()} per 10s (Increase SP Recovery)`:""}${consSPPerSec()>0?` + ${fmtSig(consSPPerSec()*60)}/min from consumables`:""}${a.type==="spellfist"?(ips>0?` · ${(ips*60).toFixed(1)} SP items/min`:hsChance()>0&&hsSustain()<1?` · <span class="bad">Hindsight fires ${Math.round(hsSustain()*100)}% as often</span>`:""):need>reg?(c.autoSp?` · items cover ${fmtN(need-reg)}/min`:` · <span class="bad">you rest ${Math.round((1-1/rf)*100)}% of the time</span>`):""}</div></div>`;
+   <div class="tile det aspdT"><div class="k">ASPD${wkHow("aspd")}</div><div class="v mono">${aspdEff()}</div><div class="s">${(w=>w.length?`with ${w.map(esc).join(", ")}`:"no ASPD potion or buffs")(aspdFrom(c))}</div></div>
+   <div class="tile det ${need>reg&&!(spItemAmt()>0)?"":"now"}"><div class="k">SP use vs regen${wkHow("sp")}</div><div class="v mono">${fmtN(need)} / ${fmtN(reg)}</div><div class="s">per minute · regen ${spRegen8()} per 8s${isrPer10()?` + ${isrPer10()} per 10s (Increase SP Recovery)`:""}${consSPPerSec()>0?` + ${fmtSig(consSPPerSec()*60)}/min from consumables`:""}${a.type==="spellfist"?(ips>0?` · ${(ips*60).toFixed(1)} SP items/min`:hsChance()>0&&hsSustain()<1?` · <span class="bad">Hindsight fires ${Math.round(hsSustain()*100)}% as often</span>`:""):need>reg?(c.autoSp?` · items cover ${fmtN(need-reg)}/min`:` · <span class="bad">you rest ${Math.round((1-1/rf)*100)}% of the time</span>`):""}</div></div>`;
   if(typeof renderNumWin==="function")renderNumWin();
 }
 
@@ -535,9 +538,9 @@ function dlTxt(m,el2){if(C().a.type!=="auto"||isSF())return null;const d=withEl(
   return `Basic ${fmtN(r.lo)} · Duple Light magic ${fmtN(d.mag)} (${Math.round(DL_MAGIC*100)}%) · physical ${fmtN(d.phys)} (${Math.round(d.hc*100)}% hit) · ${fmtN(r.avg)} per hit on average`}
 // a monster's numbers for your character, for its details popup (js/info.js): EXP / min, per kill, defence, farming without items, weight
 function mobYouTiles(m){const r=mobRow(m,walkSec()),L=lvExp(num(C().baseLv))||null;
-  return `<div class="tile now"><div class="k">EXP / min</div><div class="v mono">${m.expUnknown?"?":r.epm?fmtN(r.epm)+(m.expUnsure?"*":""):"–"}</div><div class="s">${m.expUnknown?"EXP unknown (no data yet) · ":m.expUnsure?"* EXP unconfirmed · ":""}${r.el2&&convOn()?`with ${esc(convWith(r.el2))} · `:""}${isFinite(r.sec)?r.sec.toFixed(1)+"s fight + "+walkSec().toFixed(1)+"s walk":"can't hurt it"}${L&&r.epm?` · ~${pct(r.epm*60/L*100)}/hr at Lv ${C().baseLv}`:""}</div></div>
-   <div class="tile"><div class="k">Per kill</div><div class="v mono">${isFinite(r.uses)?r.uses.toFixed(1):"–"} uses</div><div class="s">${dlTxt(m,r.el2)??(withEl(r.el2,()=>hitRange(m))?`${withEl(r.el2,()=>hitTxt(m))} per hit, average (low–high)`:`${fmtN(withEl(r.el2,()=>dmgPerHit(m)))}${dualHit()?` + ${fmtN(withEl(r.el2,()=>leftDmg(m)))} left hand`:""} per hit`)} · ${Math.round(r.hitc)}% land · ${fmtN(num(C().a.sp)*spCostMul()*r.uses/targets())} SP</div></div>
-   <div class="tile" title="${esc(hpTip(r))}"><div class="k">Defence</div><div class="v mono">${r.hpm==null?"–":fmtN(r.hpm)}</div><div class="s">HP lost/min${r.hpm>0&&vitHeals()?" (your Heals cover it)":""}${r.pz>0.005?` · poisoned ${Math.round(r.pz*100)}%`:""}${crowdN(m)>1?` · rampage of ${fmtP(crowdN(m))}`:""} · you dodge ${r.dodge??"–"}%</div></div>
+  return `<div class="tile now"><div class="k">EXP / min${m.expUnknown||!r.epm?"":wkHow("exp",m.id,"EXP a minute")}</div><div class="v mono">${m.expUnknown?"?":r.epm?fmtN(r.epm)+(m.expUnsure?"*":""):"–"}</div><div class="s">${m.expUnknown?"EXP unknown (no data yet) · ":m.expUnsure?"* EXP unconfirmed · ":""}${r.el2&&convOn()?`with ${esc(convWith(r.el2))} · `:""}${isFinite(r.sec)?r.sec.toFixed(1)+"s fight + "+walkSec().toFixed(1)+"s walk":"can't hurt it"}${L&&r.epm?` · ~${pct(r.epm*60/L*100)}/hr at Lv ${C().baseLv}`:""}</div></div>
+   <div class="tile"><div class="k">Per kill${wkHow("uses",m.id,"uses per kill")}</div><div class="v mono">${isFinite(r.uses)?r.uses.toFixed(1):"–"} uses</div><div class="s">${dlTxt(m,r.el2)??(withEl(r.el2,()=>hitRange(m))?`${withEl(r.el2,()=>hitTxt(m))} per hit, average (low–high)`:`${fmtN(withEl(r.el2,()=>dmgPerHit(m)))}${dualHit()?` + ${fmtN(withEl(r.el2,()=>leftDmg(m)))} left hand`:""} per hit`)} ${wkHow("dmg",m.id,"damage per hit")} · ${Math.round(r.hitc)}% land ${wkHow("hit",m.id,"hit chance")} · ${fmtN(num(C().a.sp)*spCostMul()*r.uses/targets())} SP</div></div>
+   <div class="tile" title="${esc(hpTip(r))}"><div class="k">Defence${r.hpm==null?"":wkHow("hp",m.id,"HP lost a minute")}</div><div class="v mono">${r.hpm==null?"–":fmtN(r.hpm)}</div><div class="s">HP lost/min${r.hpm>0&&vitHeals()?" (your Heals cover it)":""}${r.pz>0.005?` · poisoned ${Math.round(r.pz*100)}%`:""}${crowdN(m)>1?` · rampage of ${fmtP(crowdN(m))}`:""} · you dodge ${r.dodge??"–"}%</div></div>
 ${withEl(r.el2,()=>susTile(susMob(m,walkSec()),"vs "+esc(m.name)))}
 ${weightTile(m)}`}
 // a monster that is a version of another (data/client.js): "Boss Bathory", "Enhanced Owl Duke"

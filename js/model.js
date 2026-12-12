@@ -1,3 +1,14 @@
+// ---- Show the working (js/working.js shows it): while WK is set, the maths writes down each step it takes, so the working always ends on
+// the number the page shows. A step: t, the number it belongs to (dmg, hit, uses, time, exp, zeny, hp, sp, aspd, and map for a map's mix);
+// l, the step in plain words ("× size: …", "= …" for a result); v, its value; u, how to show it ("%", "×", "s", "" plain); n, a note.
+// wkRun(t, fn) keeps only t's steps; wkM runs a nested call whose steps would come twice with the steps off. WK is null otherwise, and
+// every step is written as WK&&wk(…), so the maths pays nothing for it
+let WK=null;
+const wk=(t,l,v,u,n)=>{if(WK&&!WK.mute&&WK.t===t)WK.steps.push({l,v,u:u||"",n:n||""});return v};
+const wkM=(f,...a)=>{if(!WK)return f(...a);WK.mute++;try{return f(...a)}finally{WK.mute--}};
+const wkRun=(t,fn)=>{const k=WK;WK={t,steps:[],mute:0};try{const v=fn();return {v,steps:WK.steps}}finally{WK=k}};
+// numbers in a step's words
+const wkN=(v,d=2)=>v==null||Number.isNaN(v)?"–":!isFinite(v)?"∞":(+v).toLocaleString("en-GB",{maximumFractionDigits:Math.abs(v)>=100?Math.min(d,1):d});
 // ---- attack model ----
 let EL_OVR=null;
 // a party Sage's Endow from Buffs from others ({el, lv, name}, the first ticked), and your weapon's element with it: the one you typed, else
@@ -79,7 +90,23 @@ const elRateHtml=(el,v)=>`<span class="el ${el}">${el}</span> <span class="${elR
 // damage maths read cf(k): the typed (or built) stat plus consumables, see applyConsumables
 let EFF=null;const cf=k=>EFF&&EFF[k]!==undefined?EFF[k]:C()[k];
 // the potion and buffs reach ASPD through their bonus lines (build-ui.js aspdBuffLines), so cf("aspd") already has them
-const aspdEff=()=>Math.min(190,Math.max(100,num(cf("aspd"),170)));
+const aspdEff=()=>{const v=Math.min(190,Math.max(100,num(cf("aspd"),170)));if(WK)aspdWk(v);return v};
+// the working of ASPD: Build from gear writes its steps (BUILD_LAST.aspdWk, build.js), buffs on a typed status window theirs (EFF.aspdWk)
+function aspdWk(v){const c=C(),s=t=>wk("aspd",...t),B=c.mode==="build"&&BUILD_LAST&&BUILD_LAST.aspdWk,E=EFF&&EFF.aspdWk;
+  if(B){s([`Base ASPD: ${state.job} with ${c.weapon==="Bare hands"?"bare hands":"a "+String(c.weapon).toLowerCase()}`,B.ab]);
+    if(B.shield)s(["− shield",B.shield]);if(B.dual)s([`− left-hand ${String(c.lw).toLowerCase()}`,B.dual]);
+    s(["+ AGI and DEX: √(AGI² / 2 + DEX² / "+(RANGED.includes(c.weapon)?7:5)+") / 4",B.term,"",`AGI ${B.agi}, DEX ${B.dex}`]);
+    if(B.mod)s([`+ potion and skill ASPD ${wkN(B.mod)} × AGI ${B.agi} / 200`,B.mod*B.agi/200]);
+    s(["= round down",B.a1]);
+    if(B.pct)s([`+ (195 − ${B.a1}) × ASPD ${wkN(B.pct)}%`,(195-B.a1)*B.pct/100]);
+    if(B.flat)s(["+ flat ASPD from gear and buffs",B.flat]);
+    s(["= round down, at most 190",B.aspd])}
+  else if(E){s(["ASPD you typed (status window)",E.typed]);if(E.term)s(["+ AGI and DEX from buffs",E.term]);
+    if(E.mod)s([`+ potion and skill ASPD ${wkN(E.mod)} × AGI ${E.agi} / 200`,E.mod*E.agi/200]);
+    if(E.pct)s([`+ (195 − ${wkN(E.a1)}) × ASPD ${wkN(E.pct)}%`,(195-E.a1)*E.pct/100]);if(E.flat)s(["+ flat ASPD from buffs",E.flat]);
+    s(["= round down, at most 190",E.aspd])}
+  else s([cf("aspd")==null||cf("aspd")===""?"No ASPD typed: 170 is used":"ASPD you typed (status window)",num(cf("aspd"),170)]);
+  s(["= ASPD (kept within 100–190)",v,"",`${wkN(1000/((200-v)*20))} attacks a second: 1000 / ((200 − ASPD) × 20)`])}
 // Merchant line: Overcharge raises what NPCs pay you, Discount cuts what NPCs charge you; Lv 1–10 give 7, 9, … 23, 24% in Zero,
 // read from the learned level's description in data/skills.js ("Markup rate: 24%", "Discount rate: 24%")
 const skRate=slug=>{const lv=skLv(C(),slug);if(!lv)return 0;for(const t of SKILLS[state.job]||[])for(const s of t.skills)if(s.slug===slug){const r=String((s.lv[lv-1]||[])[7]||"").match(/(\d+)%/);return r?+r[1]:0}return 0};
@@ -160,8 +187,15 @@ const shieldPct=(c=C())=>{const s=shieldWR(c);return s.w+4*s.r};
 const weaponW=(c=C())=>{if(c.mode==="build"){const g=((c.build&&c.build.gear)||{}).weapon,it=g&&g.id&&BUILD.item(g.id);return it?{w:num(it.w),name:it.name}:{w:0,name:""}}
   return {w:Math.max(0,num(c.weaponW))}};
 // a.wpct: extra % with a weapon type (Raging Quadruple Blow doubles with a knuckle); a.mvit: + N × the monster's VIT % (Acid Bomb), only when m is given
-const pctEff=m=>{const c=C(),a=c.a;let p=a.asura?(8+Math.floor(num(cf("maxSp"))/10))*100:num(a.pct);(a.sadd||[]).forEach(([k,f])=>{const v=statVal(c,k);if(v!=null)p+=v*f});if(num(a.cart))p+=num(a.cart)*Math.min(8000,Math.max(0,num(c.cartW)))/8000;if(a.shw)p+=shieldPct(c);
-  if(a.wgt)p+=weaponW(c).w;if(a.wpct)p+=num(a.wpct[c.weapon]);if(m&&a.mvit)p+=num(a.mvit)*num(m.vit);if(!a.blv)return p;const lv=num(c.baseLv,99);return p*(a.blvBug?lv:Math.max(100,lv))/100};
+// while the working is written down, its parts go into a step of their own when there's more to it than the skill's own %
+const pctEff=m=>{const c=C(),a=c.a,N=WK?[]:null;let p=a.asura?(8+Math.floor(num(cf("maxSp"))/10))*100:num(a.pct);N&&N.push(a.asura?`(8 + Max SP ${wkN(num(cf("maxSp")))} / 10) × 100%`:`${wkN(p)}%`);
+  (a.sadd||[]).forEach(([k,f])=>{const v=statVal(c,k);if(v!=null){p+=v*f;N&&N.push(`${k.toUpperCase()} ${wkN(v)} × ${wkN(f)}%`)}});
+  if(num(a.cart)){const x=num(a.cart)*Math.min(8000,Math.max(0,num(c.cartW)))/8000;p+=x;N&&N.push(`cart weight ${wkN(x)}%`)}if(a.shw){p+=shieldPct(c);N&&N.push(`shield ${wkN(shieldPct(c))}%`)}
+  if(a.wgt){p+=weaponW(c).w;N&&N.push(`weapon weight ${wkN(weaponW(c).w)}%`)}if(a.wpct){p+=num(a.wpct[c.weapon]);N&&num(a.wpct[c.weapon])&&N.push(`${c.weapon} ${wkN(num(a.wpct[c.weapon]))}%`)}
+  if(m&&a.mvit){p+=num(a.mvit)*num(m.vit);N&&N.push(`${a.mvit} × its VIT ${wkN(num(m.vit))}%`)}
+  const lv=num(c.baseLv,99),r=!a.blv?p:p*(a.blvBug?lv:Math.max(100,lv))/100;if(a.blv&&N&&(a.blvBug||lv>100))N.push(`then × base level ${lv} / 100`);
+  if(N&&N.length>1)wk("dmg","Skill % with your stats and gear",r,"%",N.join(" + ").replace(/ \+ then/," then"));
+  return r};
 const targets=()=>Math.max(1,num(C().a.targets,1));
 // magic: true for magic damage (spells, Spell Fist, Shadow Spell auto-casts). Each race / size / element / name bonus is
 // physical-only, magic-only or both (race / size / element default to both, as before the setting existed)
@@ -185,27 +219,36 @@ const distPct=(c=C())=>c.bx&&c.bx.dist?c.bx.dist[isRangedHit(c.a,c.weapon)?"rang
 // damage bonuses in two groups. post: race, size, monster element, boss / normal, monster name, "all" and your attack element %, which on a
 // physical hit only scale weapon + equipment ATK (each its own multiplier); full: the extra damage %, consumables' ranged / magic %
 // and skill passives' damage % (Power Thrust, Advanced Katar Mastery), on the whole hit. Spells take both on the whole hit
-const bonusParts=(m,magic=false)=>{const c=C();let post=1,full=1+num(c.dmgBonus)/100;
+// parts (only while the working is written down, WK): [post or full, what it is, × it gives], for the working's notes
+const bonusParts=(m,magic=false)=>{const c=C();let post=1,full=1+num(c.dmgBonus)/100;const P=WK?[]:null,pt=(g,l,x)=>{if(x!==1)P.push([g,l,x])};
+  P&&pt("full","extra damage % (Advanced)",full);
   const on=t=>t==="both"||(t==="magic")===magic;
-  const nm=String(c.nameSel||"").trim().toLowerCase();if(nm&&on(c.nameType||"phys")&&String(m.name).toLowerCase().includes(nm))post*=1+num(c.namePct)/100;
+  const nm=String(c.nameSel||"").trim().toLowerCase();if(nm&&on(c.nameType||"phys")&&String(m.name).toLowerCase().includes(nm)){post*=1+num(c.namePct)/100;P&&pt("post",`monsters named "${c.nameSel}"`,1+num(c.namePct)/100)}
   const B=c.bx?(magic?c.bx.magic:c.bx.phys):null,el=m.el||"Neutral";
-  if(B)post*=(1+(B.race[m.race]||0)/100)*(1+(B.size[m.size]||0)/100)*(1+(B.ele[el]||0)/100)*(1+(B.all||0)/100)*(1+(B.kind[m.boss?"boss":"normal"]||0)/100)*groupMul(B,m);
-  if(!m.boss)post*=1+num(c.normalPct)/100;
-  post*=1+num(c.myElPct)/100;if(magic&&c.bx)post*=1+((c.bx.myEle||{})[atkEl()]||0)/100;
+  if(B){post*=(1+(B.race[m.race]||0)/100)*(1+(B.size[m.size]||0)/100)*(1+(B.ele[el]||0)/100)*(1+(B.all||0)/100)*(1+(B.kind[m.boss?"boss":"normal"]||0)/100)*groupMul(B,m);
+    if(P){pt("post",`vs ${m.race} (race)`,1+(B.race[m.race]||0)/100);pt("post",`vs ${({S:"small",M:"medium",L:"large"})[m.size]||m.size} size`,1+(B.size[m.size]||0)/100);
+      pt("post",`vs ${el} element`,1+(B.ele[el]||0)/100);pt("post","vs every monster",1+(B.all||0)/100);pt("post",`vs ${m.boss?"bosses":"normal monsters"}`,1+(B.kind[m.boss?"boss":"normal"]||0)/100);
+      pt("post","vs its kind of monster (by name)",groupMul(B,m))}}
+  if(!m.boss){post*=1+num(c.normalPct)/100;P&&pt("post","vs normal monsters (box)",1+num(c.normalPct)/100)}
+  post*=1+num(c.myElPct)/100;P&&pt("post","your attack element % (box)",1+num(c.myElPct)/100);
+  if(magic&&c.bx){post*=1+((c.bx.myEle||{})[atkEl()]||0)/100;P&&pt("post",`${atkEl()} magic damage from gear`,1+((c.bx.myEle||{})[atkEl()]||0)/100)}
   // consumables: magic damage % (Unlimited Drink) on spells, ranged damage % on ranged physical attacks
-  full*=1+consSum(magic?"magic_dmg":isRangedHit(c.a,c.weapon)?"range_dmg":"")/100;
+  {const k=magic?"magic_dmg":isRangedHit(c.a,c.weapon)?"range_dmg":"";full*=1+consSum(k)/100;P&&pt("full",magic?"magic damage from consumables":"ranged damage from consumables",1+consSum(k)/100)}
   // learned passives and buffs: physical damage % (Advanced Katar Mastery, Power Thrust), element % for spells (Endow, Volcano...)
   // and, for an element's plain "Damage" bonus (Volcano, Deluge, Whirlwind), for physical attacks of that element too
-  if(SKFX){if(!magic){full*=1+SKFX.pct/100;post*=1+(SKFX.physEle[atkEl()]||0)/100}else post*=1+(SKFX.myEle[atkEl()]||0)/100}
+  if(SKFX){if(!magic){full*=1+SKFX.pct/100;post*=1+(SKFX.physEle[atkEl()]||0)/100;P&&(pt("full","physical damage from your skills",1+SKFX.pct/100),pt("post",`${atkEl()} damage from your skills`,1+(SKFX.physEle[atkEl()]||0)/100))}
+    else{post*=1+(SKFX.myEle[atkEl()]||0)/100;P&&pt("post",`${atkEl()} spells from your skills`,1+(SKFX.myEle[atkEl()]||0)/100)}}
   // Basilica: physical damage vs Undead (by race or element)
-  if(SKFX&&!magic)for(const k in SKFX.physVs||{})if(m.race===k||m.el===k)post*=1+SKFX.physVs[k]/100;
+  if(SKFX&&!magic)for(const k in SKFX.physVs||{})if(m.race===k||m.el===k){post*=1+SKFX.physVs[k]/100;P&&pt("post",`vs ${k} from your skills`,1+SKFX.physVs[k]/100)}
   // a party Sage's Endow: +Lv% to your spells of its element (not on top of your own Endow buff of that element)
-  if(magic){const pe=pEndow(c),own=pe&&CONV_SKILL[pe.el]&&CONV_SKILL[pe.el].sl;if(pe&&pe.el===atkEl()&&!((c.buffs||{})[own]&&skLv(c,own)))post*=1+pe.lv/100}
+  if(magic){const pe=pEndow(c),own=pe&&CONV_SKILL[pe.el]&&CONV_SKILL[pe.el].sl;if(pe&&pe.el===atkEl()&&!((c.buffs||{})[own]&&skLv(c,own))){post*=1+pe.lv/100;P&&pt("post",`a party Sage's ${pe.name}`,1+pe.lv/100)}}
   // a party Sage's ground skill: its element's damage, physical and spells
-  {const g=pGround(c);if(g&&g.el===atkEl())post*=1+g.pct/100}
+  {const g=pGround(c);if(g&&g.el===atkEl()){post*=1+g.pct/100;P&&pt("post",`a party Sage's ${g.el} ground skill`,1+g.pct/100)}}
   // a party Blacksmith's Power Thrust: physical damage
-  if(!magic)full*=1+pbSum("pb_phys")/100;
-  return {post,full}};
+  if(!magic){full*=1+pbSum("pb_phys")/100;P&&pt("full","a party Blacksmith's Power Thrust",1+pbSum("pb_phys")/100)}
+  return {post,full,parts:P}};
+// a list of bonus parts as words: "vs Brute (race) +20%, …"
+const wkParts=(P,g)=>(P||[]).filter(x=>x[0]===g).map(([,l,x])=>`${l} ${x>=1?"+":"−"}${wkN(Math.abs(x-1)*100)}%`).join(", ");
 const bonusMul=(m,magic=false)=>{const b=bonusParts(m,magic);return b.post*b.full};
 // build mode: gear EXP bonus % (plus vs a monster's race), and damage taken from its race / size / element / boss-normal kind
 const expGear=m=>{const c=C();return c.bx?(c.bx.exp.all||0)+((c.bx.exp.race||{})[m.race]||0):0};
@@ -213,7 +256,11 @@ const expGear=m=>{const c=C();return c.bx?(c.bx.exp.all||0)+((c.bx.exp.race||{})
 // matching the in-game kills noted at partyN). Gear EXP and the Base EXP % box (state.bonus: what's over 100%) count for base and
 // job EXP; a consumable's "EXP +X%" is base EXP only and "Job EXP +X%" job EXP only
 const partyCut=(v,s=cur())=>Math.floor(v*(100+partyBonus(s))/100/partyN(s));
-const killExp=(m,s=cur())=>Math.floor(partyCut(m.exp,s)*(1+(expGear(m)+num(state.bonus)+consSum("exp_base"))/100));
+const killExp=(m,s=cur())=>{const pc=partyCut(m.exp,s),b=expGear(m)+num(state.bonus)+consSum("exp_base"),v=Math.floor(pc*(1+b/100));
+  if(WK){const w=(...q)=>wk("exp",...q);w(`${m.name}'s base EXP`,m.exp);if(pc!==m.exp)w(`your party share: × (100 + ${partyBonus(s)})% ÷ ${partyN(s)}, round down`,pc);
+    if(b)w(`× EXP +${wkN(b)}%, round down`,v,"",[expGear(m)?`gear ${wkN(expGear(m))}%`:"",num(state.bonus)?`the Base EXP box ${wkN(num(state.bonus))}%`:"",consSum("exp_base")?`consumables ${wkN(consSum("exp_base"))}%`:""].filter(Boolean).join(" + ")+" (added together)");
+    w("= EXP a kill",v)}
+  return v};
 const killJobExp=(m,s=cur())=>Math.floor(partyCut(m.job,s)*(1+(expGear(m)+num(state.bonus)+consSum("exp_job"))/100));
 // each kind of cut counts only down to −70% (official guide, Option Maximum Limit System); more of it does nothing
 const TAKEN_CAP=-70,takenPct=v=>Math.max(TAKEN_CAP,v||0);
@@ -242,11 +289,24 @@ const atkParts=()=>{const p=String(cf("atkTxt")||"0").split("+").map(x=>parseFlo
   const w=num(C().wAtk)>0?Math.min(num(C().wAtk),gear):gear,lw=dualOn()?Math.min(num(C().lwAtk),Math.max(0,gear-w)):0;
   // weapon ATK +0.5% per STR (melee) or DEX (bow, instrument, whip)
   const c=C(),main=statVal(c,RANGED.includes(c.weapon)?"dex":"str");const wb=main!=null?1+main/200:1;
-  return {st,gear,weapon:w*wb,left:lw*wb,eq:Math.max(0,gear-w-lw)}};
+  return {st,gear,weapon:w*wb,left:lw*wb,eq:Math.max(0,gear-w-lw),wRaw:w,lwRaw:lw,wb,wStat:RANGED.includes(c.weapon)?"DEX":"STR",main}};
+const SIZE_NAME={S:"small",M:"medium",L:"large"};
 // one hand's ATK before the skill %: post ATK (weapon ATK × size penalty + equipment ATK) × the post bonuses, plus post ATK × ATK %
 // (added, not multiplied with the cards), all × the weapon's element; then status ATK × Neutral, outside the cards and ATK %
-const handAtk=(m,w,wType,el,front)=>{const P=atkParts(),post=w*sizeMod(m,wType)/100+P.eq+impoAtk();
-  return post*(bonusParts(m).post+num(cf("atkPct"))/100)*elemMult(m,el)/100+front*elemMult(m,"Neutral")/100};
+// left: the left hand's (dual wield), for the working's words
+const handAtk=(m,w,wType,el,front,left)=>{const P=atkParts(),sz=sizeMod(m,wType),im=impoAtk(),post=w*sz/100+P.eq+im,bp=bonusParts(m),ap=num(cf("atkPct")),e=elemMult(m,el),en=elemMult(m,"Neutral");
+  const v=post*(bp.post+ap/100)*e/100+front*en/100;
+  if(WK){const s=(...a)=>wk("dmg",...a),raw=left?P.lwRaw:P.wRaw;
+    s(left?"Left-hand weapon ATK":"Weapon ATK",w,"",P.wb!==1&&raw?`${wkN(raw)} × (1 + ${P.wStat} ${wkN(P.main)} / 200)`:"");
+    s(`× size: ${String(wType).toLowerCase()} vs ${SIZE_NAME[m.size]||"medium"}`,sz,"%",sz===100&&(WEAPONS[wType]||WEAPONS[WREN[wType]]||[])[{S:0,M:1,L:2}[m.size]??1]!==100?"no size penalty (Weapon Perfection or the Drake Card)":"");
+    if(P.eq)s("+ equipment ATK",P.eq,"","the status window's gear ATK less the weapon's");
+    if(im)s("+ Impositio Manus from the Owl Duke Card",im,"","ATK +15, for the share of the time it's up");
+    s("= weapon and equipment ATK",post);
+    if(bp.post!==1||ap)s("× damage bonuses"+(ap?" + ATK %":""),bp.post+ap/100,"×",[wkParts(bp.parts,"post")||"none",ap?`then ATK ${wkN(ap)}% added`:""].filter(Boolean).join("; ")+(bp.post!==1&&ap?" (the bonuses multiply, ATK % adds)":""));
+    s(`× element: ${el} vs ${m.el||"Neutral"} ${m.elv||1}`,e,"%");
+    s(`+ status ATK ${wkN(front)} × Neutral ${en}%`,front*en/100,"",left?"once for the left hand":dualOn()&&C().a.type!=="auto"?"once: a skill while dual wielding":"status ATK counts twice; damage bonuses and element don't touch it");
+    s("= ATK before the skill",v)}
+  return v};
 // status ATK counts twice; a skill while dual-wielding counts it once (basic attacks: right hand twice, left hand once)
 const frontAtk=()=>atkParts().st*(dualOn()&&C().a.type!=="auto"?1:2);
 // ---- Assassin dual wield (rAthena renewal battle.cpp; its ASPD table is the Zero one, see BUILD.LEFT_ASPD) ----
@@ -265,19 +325,49 @@ const hitPctOf=m=>{const a=C().a;if(a.falcon)return elemMult(m,"Neutral");if(a.t
   return pctEff(m)*handAtk(m,P.weapon,C().weapon,atkEl(),frontAtk())/tot*bonusParts(m).full};
 // hit chance = 100 + your HIT − the monster's "100% hit" value, 5–100%; magic always lands
 // (Double Attack's HIT bonus adds its % to the hit chance of basic attacks with a dagger)
-const hitChance=m=>{if(C().a.type==="magic"||C().a.type==="spellfist"||C().a.falcon||C().a.mr)return 100;if(m.hit100==null)return Math.min(100,95+daSkill().hit);return Math.max(5,Math.min(100,100+sumStat(cf("hitTxt"))-m.hit100+daSkill().hit))};
+const hitChance=m=>{const a=C().a;if(a.type==="magic"||a.type==="spellfist"||a.falcon||a.mr){WK&&wk("hit",a.type==="magic"?"Spells always land":a.type==="spellfist"?"Spell Fist's bolts always land (its physical hit rolls on its own)":a.falcon?"The falcon always hits":"Martyr's Reckoning always hits",100,"%"),wk("hit","= hit chance",100,"%");return 100}
+  const da=daSkill().hit;if(m.hit100==null){const v=Math.min(100,95+da);WK&&(wk("hit","No HIT data for this monster: 95% is used",95,"%"),da&&wk("hit",`+ Double Attack Lv ${daSkill().lv}`,da,"%"),wk("hit","= hit chance (at most 100%)",v,"%"));return v}
+  const h=sumStat(cf("hitTxt")),x=100+h-m.hit100+da,v=Math.max(5,Math.min(100,x));
+  if(WK){const s=(...q)=>wk("hit",...q);s("Start at 100%",100,"%");s("+ your HIT",h,"",EFF&&EFF.hitTxt!==undefined&&sumStat(C().hitTxt)!==h?`status window ${wkN(sumStat(C().hitTxt))}, with your buffs`:"the status window's");
+    s("− the HIT the monster needs to always be hit",m.hit100,"","with that much HIT you never miss it");if(da)s(`+ Double Attack Lv ${daSkill().lv} (basic attacks with a dagger)`,da,"%");
+    s("= hit chance (5% to 100%)",v,"%",x!==v?`${wkN(x)}% before the limit`:"")}
+  return v};
 function dmgPerHit(m){
   const a=C().a;if(a.type==="spellfist")return sfOn()?sfHit(m,atkEl()):hsHit(m,atkEl());if(a.mr)return mrHit(m);if(a.falcon==="assault")return faHit(m);if(a.falcon)return blitzHit(m,Math.round(num(a.hits,5)));
-  if(a.type==="magic"){const el=elemMult(m,atkEl())/100;if(el<=0||tuOff(m))return 0;const md=effMdef(m);return Math.max(1,Math.floor((matkOf()*pctEff(m)/100*bonusMul(m,true)*(1+num(C().skillPct)/100)*(1000+md)/(1000+10*md)-mobSoftMdef(m))*el))}
+  if(a.type==="magic"){const el=elemMult(m,atkEl());if(tuOff(m)){WK&&wk("dmg","Turn Undead only hurts Undead-element monsters",0);return 0}
+    if(el<=0){WK&&wk("dmg",`Can't hurt it: ${atkEl()} vs ${m.el||"Neutral"} ${m.elv||1} is 0%`,0);return 0}return magicHit(m,pctEff(m),atkEl())}
   const P=atkParts(),d=physDmg(m,handAtk(m,P.weapon,C().weapon,atkEl(),frontAtk()));
-  return dualHit()&&d>0?Math.max(1,Math.floor(d*handPct().right/100)):d}
+  if(dualHit()&&d>0){const h=handPct().right,v=Math.max(1,Math.floor(d*h/100));WK&&wk("dmg",`= × right hand ${h}% (Righthand Mastery), round down`,v,"","the left hand's hit is its own, added to each use");return v}
+  return d}
 // one physical hit from a hand's ATK (handAtk: the post bonuses and element are in it), × skill %, then the full bonuses and DEF
-function physDmg(m,pool){if(pool<=0)return 0;
-  const c=C(),a=c.a,skill=a.type!=="auto";const rng=(1+distPct(c)/100)*(skill?1+num(c.skillPct)/100:1);
+function physDmg(m,pool){if(pool<=0){WK&&wk("dmg","Can't hurt it: no ATK gets through its element",0);return 0}
+  const c=C(),a=c.a,skill=a.type!=="auto",dp=distPct(c),sk=skill?1+num(c.skillPct)/100:1;const rng=(1+dp/100)*sk;
   // mastery ATK (flat, from passive skills) is added after the skill ratio, before the full bonuses and DEF; race / size cards don't scale it
-  const df=effDef(m);return Math.max(1,Math.floor((pool*pctEff(m)/100+masteryFor(m)*elemMult(m,"Neutral")/100)*bonusParts(m).full*rng*(4000+df)/(4000+10*df)-mobSoftDef(m)))}
+  const df=effDef(m),pe=pctEff(m),ms=masteryFor(m),en=elemMult(m,"Neutral"),bp=bonusParts(m),sd=mobSoftDef(m);
+  const x=(pool*pe/100+ms*en/100)*bp.full*rng*(4000+df)/(4000+10*df)-sd,v=Math.max(1,Math.floor(x));
+  if(WK){const s=(...q)=>wk("dmg",...q);s(`× skill ${skill?`(${a.name})`:"(basic attack)"}`,pe,"%");
+    if(ms)s(`+ mastery ATK ${wkN(ms)} × Neutral ${en}%`,ms*en/100,"","from passive skills; damage bonuses don't scale it");
+    if(bp.full!==1)s("× damage bonuses on the whole hit",bp.full,"×",wkParts(bp.parts,"full"));
+    if(dp)s(`× ${isRangedHit(a,c.weapon)?"ranged":"melee"} damage ${dp>0?"+":"−"}${wkN(Math.abs(dp))}%`,1+dp/100,"×");
+    if(sk!==1)s(`× skill damage ${wkN(num(c.skillPct))}%`,sk,"×");
+    s(`× the monster's DEF ${wkN(df)}: (4000 + DEF) / (4000 + 10 × DEF)`,(4000+df)/(4000+10*df),"×",df!==(m.def||0)?`its DEF ${m.def||0}, less what you ignore or lower`:"");
+    s(`− the monster's VIT DEF`,sd,"",`(level ${m.lv||0} + VIT ${wkN(m.vit||0)}) / 2, round down`);
+    s("= round down (at least 1)",v,"",`${wkN(x,3)} before rounding`)}
+  return v}
+// one magic hit at pct % MATK: MATK × skill % × bonuses × skill damage % × the MDEF factor, less soft MDEF, × element, round down (at least 1)
+function magicHit(m,pct,el,addMatk=0,addSkill=0){const e=elemMult(m,el)/100,md=effMdef(m),mt=matkOf(),bm=bonusMul(m,true),sk=1+(num(C().skillPct)+addSkill)/100,sm=mobSoftMdef(m);
+  const x=((mt+addMatk)*pct/100*bm*sk*(1000+md)/(1000+10*md)-sm)*e,v=Math.max(1,Math.floor(x));
+  if(WK){const s=(...q)=>wk("dmg",...q),mp=num(cf("matkPct"));s("MATK",mt,"",mp?`status window ${wkN(sumStat(cf("matkTxt")))} × (1 + MATK ${wkN(mp)}%), round down`:"the status window's");
+    if(addMatk)s("+ MATK from the skill",addMatk);s("× skill",pct,"%");
+    if(bm!==1)s("× damage bonuses",bm,"×",wkParts(bonusParts(m,true).parts,"post")+(wkParts(bonusParts(m,true).parts,"full")?", "+wkParts(bonusParts(m,true).parts,"full"):""));
+    if(sk!==1)s(`× skill damage ${wkN(sk*100-100)}%`,sk,"×");
+    s(`× the monster's MDEF ${wkN(md)}: (1000 + MDEF) / (1000 + 10 × MDEF)`,(1000+md)/(1000+10*md),"×");
+    s("− the monster's INT MDEF",sm,"",`(level ${m.lv||0} + INT ${wkN(m.int||0)}) / 4, round down`);
+    s(`× element: ${el} vs ${m.el||"Neutral"} ${m.elv||1}`,e*100,"%");
+    s("= round down (at least 1)",v,"",`${wkN(x,3)} before rounding`)}
+  return v}
 // the left hand's hit on a dual-wield basic attack (0 otherwise): its own weapon, size and element, status ATK once
-function leftDmg(m){if(!dualHit())return 0;const P=atkParts(),d=physDmg(m,handAtk(m,P.left,C().lw,leftEl(),P.st));
+function leftDmg(m){if(!dualHit())return 0;const P=atkParts(),d=physDmg(m,handAtk(m,P.left,C().lw,leftEl(),P.st,true));
   return d>0?Math.max(1,Math.floor(d*handPct().left/100)):0}
 // damage of one use before hit and crit: every hit of the attack, plus the left hand once
 // Double Attack (Thief, so Assassin and Rogue too): with a dagger in the right hand, basic attacks hit twice and get HIT, both from the
@@ -298,7 +388,10 @@ const daChAt=lv=>{const m=String((skRowOf("double-attack",lv)||[])[7]||"").match
 const daStoneCh=()=>{const c=C();if(!daItem(c))return 0;const lv=Math.max(daLearned(c),daItemLv(c));return lv?daChAt(lv):0};
 // basic attacks hit twice (right hand only) at the higher of Double Attack's chance and Side Winder's (any weapon)
 const swMul=()=>C().a.type!=="auto"?1:1+Math.max(daSkill().ch,cdOn("daSF")?num(CRD().daPct)/100:0);
-const perUse=m=>{const a=C().a,h=a.sizeHits?a.sizeHits[{S:0,M:1,L:2}[m.size]??1]:num(a.hits,1);return dmgPerHit(m)*Math.max(0.01,h)*swMul()+leftDmg(m)};
+const perUse=m=>{const a=C().a,h=a.sizeHits?a.sizeHits[{S:0,M:1,L:2}[m.size]??1]:num(a.hits,1),d=dmgPerHit(m),sw=swMul(),L=leftDmg(m),v=d*Math.max(0.01,h)*sw+L;
+  if(WK){const s=(...q)=>wk("uses",...q);s("Damage per hit",d,"","its own working is under Damage per hit");if(h!==1)s("× hits per use",Math.max(0.01,h),"×",a.sizeHits?`${a.sizeHits.join(" / ")} on small / medium / large`:"");
+    if(sw!==1)s("× Double Attack (the share of hits that strike twice)",sw,"×");if(L)s("+ the left hand's hit",L);s("= damage of a use",v)}
+  return v};
 // crits (basic attacks only): chance = CRIT (doubled with a katar) − monster LUK × 0.2, always hit, × 1.4 × (1 + crit damage %)
 // m: the monster, for gear CRIT that only counts against its race (Cruiser Card: CRIT +7 vs Brute)
 const critRace=m=>{const c=C();return m&&c.bx&&c.bx.critRace?num(c.bx.critRace[m.race]):0};
@@ -327,7 +420,7 @@ const lexCh=()=>C().a.type!=="auto"?0:cardAcs().filter(x=>x.lex).reduce((t,x)=>t
 // Impositio Manus from Owl Duke: ATK +15 (Lv3) while up, the share of the time it's up over 120 s of swings; nothing when a Priest's is on
 const impoAtk=()=>{const x=cardAcs().find(y=>y.impo);if(!x||C().a.type!=="auto"||typeof pbuffOf==="function"&&(pbuffOf(C()).impositio||{}).on)return 0;
   return 5*x.lv*(1-Math.pow(1-x.ch,atkPerSec()*120))};
-const procPerUse=m=>{const p=acDmg(m)*acChance()+dlDmg(m)+autoBlitzDmg(m)+cardAcDmg(m),lx=lexCh();return lx?p+lx*(perUse(m)+p):p};
+const procPerUse=m=>{const p=acDmg(m)*acChance()+dlDmg(m)+autoBlitzDmg(m)+cardAcDmg(m),lx=lexCh();return lx?p+lx*(wkM(perUse,m)+p):p};
 const procFree=m=>ssDmg(m)*SS_CHANCE;
 // Duple Light (Priest, Zero): each melee basic attack that hits adds a physical orb ((500 + 50 × Lv)% ATK, the weapon's element and size
 // penalty, rolling to hit again) and, DL_MAGIC of the time, a magic orb ((800 + 80 × Lv)% MATK, Neutral, always hits). No base-level scaling.
@@ -345,17 +438,26 @@ const dlDmg=m=>{const d=dlParts(m);return d?d.phys*d.hc*DL_PHYS+d.mag*DL_MAGIC:0
 // and ignores DEF and your damage bonuses. Auto Blitz: LUK/3 % on each basic attack that hits, at Lv (Job Lv + 9)/10 up to the learned Lv
 // (rAthena renewal). Steel Crow and Blitz Beat count as Lv 10 / 5 without a skill tree
 const blitzBase=lv=>{const c=C(),st=k=>num(statVal(c,k)),sc=hasTree(c)?skLv(c,"steel-crow"):10;return (Math.floor(st("agi")/2)+Math.floor(st("dex")/10))*2+6*sc+20*lv};
-const blitzHit=(m,lv)=>{const e=elemMult(m,"Neutral")/100;return e<=0?0:Math.max(1,Math.floor(blitzBase(lv)*e))};
+const blitzHit=(m,lv)=>{const e=elemMult(m,"Neutral")/100,v=e<=0?0:Math.max(1,Math.floor(blitzBase(lv)*e));
+  if(WK){const c=C(),st=k=>num(statVal(c,k));wk("dmg",`Falcon hit at Lv ${lv}`,blitzBase(lv),"",`(AGI ${st("agi")}/2 + DEX ${st("dex")}/10, each rounded down) × 2 + 6 × Steel Crow Lv ${hasTree(c)?skLv(c,"steel-crow"):10} + 20 × Lv ${lv}`);
+    wk("dmg",`× Neutral vs ${m.el||"Neutral"} ${m.elv||1}`,e*100,"%");wk("dmg","= round down (at least 1)",v,"","always hits; DEF and your damage bonuses don't count")}
+  return v};
 // Falcon Assault (Zero skill data): one hit of the Blitz Beat hit (at Falcon Assault's Lv) / 10 × 5 × (5 + 50 + base Lv / 5), like Blitz Beat
 // otherwise. TODO: the client text says "+100% per level"; how it scales below Lv5 isn't confirmed. Lv5 without a skill tree
 const faLv=(c=C())=>hasTree(c)&&skLv(c,"falcon-assault")>0?skLv(c,"falcon-assault"):5;
-const faHit=m=>{const e=elemMult(m,"Neutral")/100;return e<=0?0:Math.max(1,Math.floor(blitzBase(faLv())/10*5*(55+num(C().baseLv,99)/5)*e))};
+const faHit=m=>{const e=elemMult(m,"Neutral")/100,v=e<=0?0:Math.max(1,Math.floor(blitzBase(faLv())/10*5*(55+num(C().baseLv,99)/5)*e));
+  if(WK){wk("dmg",`Blitz Beat hit at Lv ${faLv()}`,blitzBase(faLv()));wk("dmg",`÷ 10 × 5 × (55 + base level ${num(C().baseLv,99)} / 5)`,5*(55+num(C().baseLv,99)/5)/10,"×");
+    wk("dmg",`× Neutral vs ${m.el||"Neutral"} ${m.elv||1}`,e*100,"%");wk("dmg","= round down (at least 1)",v,"","always hits; DEF and your damage bonuses don't count")}
+  return v};
 const autoBlitzLv=(c=C())=>!c.a.autoBlitz?0:Math.min(hasTree(c)?skLv(c,"blitz-beat"):5,Math.floor((num(c.jobLv,50)+9)/10));
 const autoBlitzDmg=m=>{const n=autoBlitzLv();return n?Math.min(1,num(statVal(C(),"luk"))/300)*blitzHit(m,n)*n:0};
 // Martyr's Reckoning (Crusader): each basic attack hits for 9% of Max HP × (0.9 + 0.1 × Lv) and costs 9% of Max HP (selfHpPerSec);
 // it always hits, ignores DEF and your damage bonuses, takes the Neutral element table. 100 SP per cast for 5 attacks. Lv5 without a skill tree
 const mrHit=m=>{const c=C(),e=elemMult(m,"Neutral")/100,lv=hasTree(c)&&skLv(c,"martyrs-reckoning")>0?skLv(c,"martyrs-reckoning"):5;
-  return e<=0?0:Math.max(1,Math.floor(0.09*num(cf("maxHp"))*(0.9+0.1*lv)*e))};
+  const v=e<=0?0:Math.max(1,Math.floor(0.09*num(cf("maxHp"))*(0.9+0.1*lv)*e));
+  if(WK){wk("dmg","9% of your Max HP",0.09*num(cf("maxHp")),"",`Max HP ${wkN(num(cf("maxHp")))}`);wk("dmg",`× (0.9 + 0.1 × Martyr's Reckoning Lv ${lv})`,0.9+0.1*lv,"×");
+    wk("dmg",`× Neutral vs ${m.el||"Neutral"} ${m.elv||1}`,e*100,"%");wk("dmg","= round down (at least 1)",v,"","always hits; DEF and your damage bonuses don't count")}
+  return v};
 const dlUpkeep=()=>{const lv=dlLv();return lv?(50+5*lv)*spCostMul()/(60+30*lv):0};
 // a crit is × 1.4 × (1 + crit damage %), the 1.4 its own multiplier; a skill crit (critHalf) halves only the crit damage % (150% counts as 75%),
 // not the 1.4 (Landgris, RO Juno Research Institute EP9, youtu.be/OaJQvIN22g0; not checked in game)
@@ -374,24 +476,39 @@ const tuOff=m=>!!C().a.tu&&(m.el||"Neutral")!=="Undead";
 const tuLv=(c=C())=>!c.a.tu?0:hasTree(c)&&skLv(c,"turn-undead")>0?skLv(c,"turn-undead"):10;
 const tuKill=m=>{const lv=tuLv();if(!lv||m.boss||tuOff(m))return 0;const d=String((skRowOf("turn-undead",lv)||[])[7]||""),x=d.match(/Chance:\s*(\d+)%/i);return (x?+x[1]:2*lv)/100};
 const geoUses=(N,k)=>k>0?(1-Math.pow(1-k,N))/k:N;
-function usesPerKill(m){if(isSF()){const d=sfPerAttack(m);return d>0?Math.ceil(m.hp/d):Infinity}const per=perUse(m),proc=procPerUse(m),free=procFree(m);if(per<=0&&proc<=0&&free<=0)return Infinity;
-  const cr=critChance(m),hc=hitChance(m)/100,L=leftDmg(m),sw=swMul(),da=sw-1,base=(per-L)/sw,O=[];
+// W: the working's steps (only while it's written down)
+function usesPerKill(m){const W=WK?(...q)=>wk("uses",...q):null;
+  if(isSF()){const d=wkM(sfPerAttack,m),v=d>0?Math.ceil(m.hp/d):Infinity;
+    if(W){W("Average damage of an attack",d,"","the physical hit with its misses and crits, plus the Spell Fist and Hindsight bolts at their chances");W("Monster HP",m.hp);W("= HP ÷ that, round up",v)}return v}
+  const per=perUse(m),proc=wkM(procPerUse,m),free=wkM(procFree,m);if(per<=0&&proc<=0&&free<=0){W&&W("Can't hurt it: no damage gets through",Infinity);return Infinity}
+  const cr=critChance(m),hc=wkM(hitChance,m)/100,L=wkM(leftDmg,m),sw=swMul(),da=sw-1,base=(per-L)/sw,O=[];
+  if(W){if(proc)W("+ auto-casts and procs on a use that connects (average)",proc);if(free)W("+ Auto Shadow Spell on every use (average)",free);
+    if(cr)W("Crit chance",cr*100,"%",`a crit always lands and does × ${wkN(critMul(),3)}`);W("Hit chance",hc*100,"%","its own working is under Hit chance")}
   [[cr,critMul()],[(1-cr)*hc,1]].forEach(([p,k])=>[[1-da,1],[da,2]].forEach(([q,n])=>O.push([p*q,(base*n+L)*k+proc+free])));O.push([(1-cr)*(1-hc),free]);
-  const hit=O.filter(([p,d])=>p>0&&d>0),land=hit.reduce((t,[p])=>t+p,0);if(!(land>0))return Infinity;hit.forEach(o=>o[0]/=land);
+  const hit=O.filter(([p,d])=>p>0&&d>0),land=hit.reduce((t,[p])=>t+p,0);if(!(land>0)){W&&W("Nothing lands",Infinity);return Infinity}hit.forEach(o=>o[0]/=land);
   const hp=m.hp,lo=Math.min(...hit.map(o=>o[1])),hi=Math.max(...hit.map(o=>o[1])),k=tuKill(m);
-  if(hi-lo<1e-9)return geoUses(Math.ceil(hp/hi),k)/land;
+  // the end of the working: uses that land, Turn Undead's chance, then the uses that miss
+  const end=(n,v)=>{if(!W)return v;if(k)W(`with Turn Undead's ${wkN(k*100)}% to kill it outright each use`,geoUses(n,k));
+    if(land<1)W("÷ the share of uses that land",land*100,"%");W("= uses per kill",v);return v};
+  W&&W("Monster HP",hp);
+  if(hi-lo<1e-9){W&&W(`÷ ${wkN(hi)} a use that lands, round up`,Math.ceil(hp/hi));return end(Math.ceil(hp/hi),geoUses(Math.ceil(hp/hi),k)/land)}
   // hits that land: the chance each number of them leaves it alive, summed
-  if(hp/lo>KILL_EXACT){const mu=hit.reduce((t,[p,d])=>t+p*d,0),m2=hit.reduce((t,[p,d])=>t+p*d*d,0);return geoUses(Math.max(Math.ceil(hp/hi),hp/mu+m2/(2*mu*mu)),k)/land}
+  if(hp/lo>KILL_EXACT){const mu=hit.reduce((t,[p,d])=>t+p*d,0),m2=hit.reduce((t,[p,d])=>t+p*d*d,0),n=Math.max(Math.ceil(hp/hi),hp/mu+m2/(2*mu*mu));
+    W&&W("÷ the average use that lands, plus the overkill on the last one",n,"",`${wkN(mu)} on average; the last use goes past its HP by more when uses differ`);return end(n,geoUses(n,k)/land)}
   let dist=new Map([[0,1]]),n=0;while(dist.size){dist.forEach(p=>n+=p);const nx=new Map();
     dist.forEach((p,s)=>hit.forEach(([q,d])=>{const t=Math.round(s+d);if(t<hp)nx.set(t,(nx.get(t)||0)+p*q*(1-k))}));dist=nx}
-  return n/land}
+  if(W)W("Uses that land, worked out use by use",n,"",`each use that lands does ${hit.map(([p,d])=>`${wkN(d)} (${wkN(p*100,1)}%)`).join(", ")}; the chance it's still alive after each one, added up`);
+  if(W&&k)W(`Turn Undead's ${wkN(k*100)}% to kill it outright each use is in that`,n);
+  if(!W)return n/land;if(land<1)W("÷ the share of uses that land",land*100,"%");W("= uses per kill",n/land);return n/land}
 // SP: a use costs SP; natural regen is 1 + MaxSP/100 + INT/6 per 8s, + (INT − 120)/2 + 4 from INT 120 (roz.prontera.info), unless typed
 // "SP Recovery +x%" from gear (Eggyra, Sohee, Merman Cards…) raises it by x%; a typed regen already has it
 const spRecPct=()=>{const c=C();return c.bx?num(c.bx.spRec):0};
 // worked out from Max SP, INT and SP Recovery gear; C().spRegen only pins a tick in tests (saves drop it, state.js)
-const spRegen8=()=>{if(num(C().spRegen)>0)return num(C().spRegen);const i=statVal(C(),"int");const r=1+Math.floor(num(cf("maxSp"))/100)+Math.floor(i/6)+(i>=120?Math.floor((i-120)/2)+4:0);
+const spRegen8=()=>{if(num(C().spRegen)>0)return num(C().spRegen);const i=statVal(C(),"int"),ms=Math.floor(num(cf("maxSp"))/100),ii=Math.floor(i/6),hi=i>=120?Math.floor((i-120)/2)+4:0;const r=1+ms+ii+hi;
   // Magnificat (a party Priest's): natural SP regen ×2
-  return (spRecPct()?Math.floor(r*(1+spRecPct()/100)):r)*(typeof pbSum==="function"&&pbSum("pb_sp_regen2")>0?2:1)};
+  const mg=typeof pbSum==="function"&&pbSum("pb_sp_regen2")>0?2:1,v=(spRecPct()?Math.floor(r*(1+spRecPct()/100)):r)*mg;
+  WK&&wk("sp","Natural SP regen every 8 s",v,"",`1 + Max SP ${wkN(num(cf("maxSp")))} / 100 (${ms}) + INT ${i} / 6 (${ii})${hi?` + ${hi} for INT over 120`:""}${spRecPct()?`, × SP recovery +${spRecPct()}% from gear, round down`:""}${mg>1?", × 2 Magnificat":""}`);
+  return v};
 // HP: natural regen is floor(VIT/5) + max(1, floor(MaxHP/200)) per 6s (rAthena, not checked in game), unless typed;
 // "HP Recovery +x%" from gear (Muka, Zombie, Wooden Golem, Merman Cards…) raises it by x%; a typed regen already has it
 const hpRecPct=()=>{const c=C();return c.bx?num(c.bx.hpRec):0};
@@ -424,21 +541,42 @@ const hpRegenPerSec=(m=SG_MOB||calcMob())=>(hpRegen6()/6+(ihrPer10()+gearPer10()
 // gear's SP cost for one skill (build mode, c.bx.spOf / spPctOf: Job Essences), when the name has it: flat SP, and % added to the others
 const skSp=(name,o)=>Object.entries(o||{}).reduce((t,[k,v])=>String(name||"").toLowerCase().includes(k.toLowerCase())?t+num(v):t,0);
 const skSpFlat=(name=C().a.name)=>skSp(name,(C().bx||{}).spOf),skSpPct=(name=C().a.name)=>skSp(name,(C().bx||{}).spPctOf);
-const skillSPPerSec=()=>{const a=C().a,own=num(a.sp)>0?Math.max(0,num(a.sp)+skSpFlat()):0;
-  return (a.asura?num(cf("maxSp")):(own+(fsUsed()?num(fsRow()[0])/FS_USES:0))*Math.max(0,spCostMul()+skSpPct()/100))/useSec()+dlUpkeep()+convSpPerSec()};
+const skillSPPerSec=()=>{const a=C().a,own=num(a.sp)>0?Math.max(0,num(a.sp)+skSpFlat()):0,fs=fsUsed()?num(fsRow()[0])/FS_USES:0,mul=Math.max(0,spCostMul()+skSpPct()/100),u=useSec(),dl=dlUpkeep(),cv=convSpPerSec();
+  const v=(a.asura?num(cf("maxSp")):(own+fs)*mul)/u+dl+cv;
+  if(WK){const s=(...q)=>wk("sp",...q);if(a.asura)s("Guillotine Fist spends all your SP: Max SP each use",num(cf("maxSp")));
+    else{s(`SP a use (${a.name})`,own,"",skSpFlat()?`${num(a.sp)} ${skSpFlat()>0?"+":"−"} ${Math.abs(skSpFlat())} from gear`:"");if(fs)s("+ Foresight's own SP, spread over its 5 casts",fs);
+      if(mul!==1)s("× SP cost from gear, cards and buffs",mul*100,"%")}
+    s("÷ seconds per use",u,"s");if(dl)s("+ recasting Duple Light",dl,"/s");if(cv)s("+ recasting your weapon endow",cv,"/s");s("= SP your attack uses a second",v,"/s")}
+  return v};
 // HP you spend yourself per second: Martyr's Reckoning 9% of Max HP per attack, a.hpCost per use (Excruciating Palm)
 const selfHpPerSec=()=>{const a=C().a;return a.mr?0.09*num(cf("maxHp"))/useSec():num(a.hpCost)/useSec()};
-const spNeedPerSec=()=>isSF()?sgUpkeep()+defSP()+hsFullSP()*hsSustain():skillSPPerSec()+defSP();
+const spNeedPerSec=()=>{if(!WK)return isSF()?sgUpkeep()+defSP()+hsFullSP()*hsSustain():skillSPPerSec()+defSP();
+  const s=(...q)=>wk("sp",...q),m=SG_MOB||calcMob();let v;
+  if(isSF()){const up=sgUpkeep(),d=defSP(),hs=hsFullSP(),k=wkM(hsSustain);v=up+d+hs*k;s("Spell Fist upkeep and Double Bolt",up,"/s");if(d)s(`+ Energy Coat and Vitata Heals vs ${m.name}`,d,"/s");
+    if(hs)s("+ Hindsight's bolts",hs*k,"/s",k<1?`it only fires ${wkN(k*100)}% as often: spare regen pays for it`:"")}
+  else{const sk=skillSPPerSec(),d=defSP();v=sk+d;if(!d)return v;s(`+ Energy Coat and Vitata Heals vs ${m.name}`,d,"/s")}
+  s("= SP use a second",v,"/s");return v};
 // SP back per second: natural regen and Increase SP Recovery (stop when you're overweight) plus SP from cards and consumables, which keep going
-const regenPerSec=(m=SG_MOB||calcMob())=>(spRegen8()/8+isrPer10()/10)*(1-poisonUp(m))+cardSPPerSec()+consSPPerSec();
+const regenPerSec=(m=SG_MOB||calcMob())=>{const r8=spRegen8(),i10=isrPer10(),pz=poisonUp(m),cd=cardSPPerSec(),cs=consSPPerSec(),v=(r8/8+i10/10)*(1-pz)+cd+cs;
+  if(WK){const s=(...q)=>wk("sp",...q);s("÷ 8 s",r8/8,"/s");if(i10)s("+ Increase SP Recovery every 10 s",i10/10,"/s",`${i10} every 10 s`);
+    if(pz)s(`× the time you're not poisoned by ${m.name}`,(1-pz)*100,"%");if(cd)s("+ SP from cards (Dracula, Dark Priest, SP a kill)",cd,"/s");if(cs)s("+ SP from consumables",cs,"/s");s("= SP back a second",v,"/s")}
+  return v};
 // items per second when auto SP items are on (covers the gap); otherwise you rest, which stretches fight time
 // the SP item is the one picked in HP & SP recovery items (Session tab) (spItemAmt: SP it restores, spItemPrice: what it costs)
 // an SP item picked (not None) is drunk whenever the attack uses SP faster than regen brings it back; None means you rest
 const itemsPerSec=()=>isSF()?sgItemsPerSec():spItemAmt()>0?Math.max(0,spNeedPerSec()-regenPerSec())/spItemAmt():0;
 const restFactor=()=>{if(isSF())return 1;if(spItemAmt()>0)return 1;const need=spNeedPerSec(),r=regenPerSec();return need>r&&r>0?need/r:need>0&&r<=0?Infinity:1};
-const rawFight=m=>{const u=usesPerKill(m);return isFinite(u)?u*useSec()/targets():Infinity};
+const rawFight=m=>{const u=usesPerKill(m),v=isFinite(u)?u*useSec()/targets():Infinity;
+  if(WK){const s=(...q)=>wk("time",...q),a=C().a,basic=a.type==="auto"||a.type==="spellfist";s("Uses per kill",u,"","its own working is under Uses per kill");
+    s(`× seconds ${basic?"per attack":"per cast"}`,useSec(),"s",basic?`your attack speed: 1 ÷ ${wkN(atkPerSec())} attacks a second (ASPD ${aspdEff()})`:`cast ${wkN(castEff())} s + delay ${wkN(delaySec())} s, or your attack interval ${wkN(1/atkPerSec())} s if that's longer`);
+    if(targets()>1)s(`÷ ${targets()} monsters hit by each use`,targets());s("= time spent attacking",v,"s")}
+  return v};
 // raw: rawFight(m) when the caller already has it
-const fightSec=(m,raw)=>{const f=healShare(m);return f>=1?Infinity:(raw??rawFight(m))*restFactor()/(1-f)};
+const fightSec=(m,raw)=>{const f=healShare(m);if(f>=1){WK&&wk("time","Your Heals take all of your time: you can't keep up",Infinity);return Infinity}
+  const r=raw??rawFight(m),rf=wkM(restFactor),v=r*rf/(1-f);
+  if(WK){if(rf!==1)wk("time","× resting for SP",rf,"×",`your attack uses ${wkN(spNeedPerSec()*60)} SP a minute, regen brings back ${wkN(regenPerSec()*60)}: sitting makes up the rest`);
+    if(f)wk("time","÷ the time left after your Vitata Heals",(1-f)*100,"%");if(rf!==1||f)wk("time","= fighting time, rests included",v,"s")}
+  return v};
 // damage taken: monster ATK through your DEF, its hit chance on you, a swing every interval times "swings reach you"
 const defParts=()=>{const p=String(cf("defTxt")||"0").split("+").map(x=>parseFloat(x)||0);return {soft:p[0]||0,hard:p.slice(1).reduce((a,b)=>a+b,0)}};
 // ---- crowds and poison (rAthena pre-renewal: conf/battle/battle.conf, status.cpp, skills/npc/poisonattack.cpp) ----
@@ -476,14 +614,19 @@ function poisonUp(m){const p=m&&m.poison;if(!p||m.atkMin==null)return 0;const c=
   const ch=Math.max(0,0.2*p[0]*(1-vit/100)-(luk+num(c.baseLv)-num(m.lv))/1000),D=Math.max(0,POISON_S*(1-0.0075*vit)-luk/10),a=uses*hit*ch;
   return a*D/(1+a*D)}
 const poisonHpPerSec=()=>2+Math.floor(num(cf("maxHp"))*3/200);
-const mobHitDmg=m=>{if(m.atkMin==null)return null;const {soft,hard}=defParts(),k=crowdDef(crowdN(m)),s=soft*k*(1-0.25*poisonUp(m)),h=hard*k;
-  return Math.max(1,((m.atkMin+m.atkMax)/2*(4000+h)/(4000+10*h)-s)*takenMul(m))};
+const mobHitDmg=m=>{if(m.atkMin==null)return null;const {soft,hard}=defParts(),k=crowdDef(crowdN(m)),pz=poisonUp(m),s=soft*k*(1-0.25*pz),h=hard*k,tk=takenMul(m);
+  const v=Math.max(1,((m.atkMin+m.atkMax)/2*(4000+h)/(4000+10*h)-s)*tk);
+  if(WK){const w=(...q)=>wk("hp",...q);w(m.atkMin===m.atkMax?`${m.name}'s ATK`:`${m.name}'s ATK (the middle of ${wkN(m.atkMin)}–${wkN(m.atkMax)})`,(m.atkMin+m.atkMax)/2);
+    w(`× your DEF ${wkN(h)}: (4000 + DEF) / (4000 + 10 × DEF)`,(4000+h)/(4000+10*h),"×",k<1?`your gear DEF ${wkN(hard)}, −${wkN((1-k)*100)}% for the crowd`:"your gear DEF");
+    w("− your VIT DEF",s,"",[k<1?`−${wkN((1-k)*100)}% for the crowd`:"",pz?`−25% while poisoned (${wkN(pz*100)}% of the time)`:""].filter(Boolean).join(", ")||"the status window's");
+    if(tk!==1)w("× damage taken (cards, resistances, buffs)",tk,"×");w("= a hit on you (at least 1)",v)}
+  return v};
 // HP lost per minute: what the monster's hits take (after Energy Coat) less Hunter Fly and HP regen (hpRegenPerSec), already in defense().
 // Ranged and magic attackers count the same hits: aggressive monsters and ones that walk up to you while you cast still reach you
 // (× "swings reach you"). hpItemsPerMin is what HP items must cover: with Vitata your Heal casts cover it (paid in SP and time, see
 // healsPerSec), so none; hpTakenPerMin is the damage before regen
 // d: defense(m) when the caller already has it
-const hpLossPerMin=(m,d=defense(m))=>d?d.hp*60:null;
+const hpLossPerMin=(m,d=defense(m))=>{const v=d?d.hp*60:null;WK&&d&&wk("hp","= HP lost a minute (a second × 60)",v);return v};
 const vitHeals=()=>cdOn("vitata")&&healHpEff()>0;
 const hpItemsPerMin=(m,d=defense(m))=>d?vitHeals()?0:d.hp*60:null;
 const hpTakenPerMin=(m,d=defense(m))=>d?(d.taken+d.psn+d.self)*60:null;
@@ -506,13 +649,13 @@ const sfPct=()=>100*Math.min(10,Math.max(1,num(G().boltLv,10)))+100*Math.min(10,
 // gear's bolt damage % of the element's bolt (Fire Bolt, Cold Bolt, Lightning Bolt: Sage's Essence), added to the skill damage %
 // on Spell Fist and Hindsight procs; build mode only (bx.bolt), the typed Skill damage % box covers it otherwise
 const boltPct=el=>num(((C().bx||{}).bolt||{})[el]);
-const sfHit=(m,el)=>Math.floor(magicDmg(m,100,el,0,boltPct(el))*sfPct()/100);
-const magicDmg=(m,pct,el,addMatk=0,addSkill=0)=>{const e=elemMult(m,el)/100;if(e<=0||pct<=0)return 0;const md=effMdef(m);return Math.max(1,Math.floor(((matkOf()+addMatk)*pct/100*bonusMul(m,true)*(1+(num(C().skillPct)+addSkill)/100)*(1000+md)/(1000+10*md)-mobSoftMdef(m))*e))};
+const sfHit=(m,el)=>{const v=Math.floor(magicDmg(m,100,el,0,boltPct(el))*sfPct()/100);WK&&wk("dmg",`= Spell Fist: that × ${sfPct()}% (100 × bolt Lv + 100 × Spell Fist Lv), round down`,v,"","the Spell Fist bolt; each attack also lands its physical hit");return v};
+const magicDmg=(m,pct,el,addMatk=0,addSkill=0)=>{const e=elemMult(m,el)/100;if(e<=0||pct<=0){WK&&wk("dmg",`Can't hurt it: ${el} vs ${m.el||"Neutral"} ${m.elv||1} is 0%`,0);return 0}return magicHit(m,pct,el,addMatk,addSkill)};
 // Hindsight: Lv × 2% chance per attack to auto-cast a bolt at half its level (100% MATK per hit); costs 2/3 of the bolt's SP
 const hsLvN=()=>Math.min(10,Math.max(0,num(G().hsLv)));
 const hsChance=()=>hsOnNow()?hsLvN()*2/100:0;
 const hsBoltLv=()=>Math.floor(hsLvN()/2);
-const hsHit=(m,el)=>hsBoltLv()*magicDmg(m,100,el,0,boltPct(el));
+const hsHit=(m,el)=>{const v=hsBoltLv()*magicDmg(m,100,el,0,boltPct(el));WK&&wk("dmg",`= Hindsight: that × ${hsBoltLv()} hits (a Lv ${hsBoltLv()} bolt)`,v);return v};
 // the % one proc deals: Spell Fist's, or the Hindsight bolt's when Spell Fist is off
 const sgPct=()=>sfOn()?sfPct():100*hsBoltLv();
 const sgSpMult=()=>1+(cdOn("vitata")?num(CRD().spBonus):0)/100; // Vitata Card: +25% SP cost
@@ -547,7 +690,7 @@ const dpSPPerSec=()=>{if(!cdOn("dpOn")||state.job!=="Sage")return 0;const r=phys
 // The Recovery Stone (Lower): SP per kill of anything, any attack (c.bx.spKill, build mode). part: "card" or "stone" for one of them
 const killSPPerSec=part=>{const c=C(),m=SG_MOB||calcMob(),t=c.a.type;if(!m)return 0;
   const card=part!=="stone"&&killSpOn().includes(m.race)&&!isSF()&&(t==="auto"||t==="phys")&&!isRangedHit()?5:0,sp=card+(part==="card"?0:num(c.bx&&c.bx.spKill));if(!sp)return 0;
-  const f=rawFight(m);return isFinite(f)&&f>0?sp/f:0};
+  const f=wkM(rawFight,m);return isFinite(f)&&f>0?sp/f:0};
 const cardSPPerSec=()=>dracSPPerSec()+dpSPPerSec()+killSPPerSec();
 // Energy Coat: damage cut and SP per hit taken (% of Max SP) depend on how full your SP is
 const EC_BANDS=[[30,3,"100–81%"],[24,2.5,"80–61%"],[18,2,"60–41%"],[12,1.5,"40–21%"],[6,1,"20–1%"]];
@@ -572,6 +715,10 @@ function defense(m){
   let b=null;for(let i=0;i<5;i++){const x=band(i);if(cost(x)+hs<=regen){b=x;break}}
   // fb: no band fits your regen, so SP items (or none) set it
   if(!b){const p=num(ECO().spPct,50);b={...(itemsOnNow()?band(p>80?0:p>60?1:p>40?2:p>20?3:4):band(4)),fb:true}}
+  if(WK){const w=(...q)=>wk("hp",...q),dg=dodge(m);w("× its hits that land on you a second",hits,"",`${crowdN(m)>1?`${fmtP(crowdN(m))} monsters × `:""}${wkN(swingsOnYou(m))} swings a second${dg!=null?`, less the ${wkN(dg)}% you dodge`:""}`);
+    if(b.red)w(`× Energy Coat at SP ${b.label}`,100-b.red,"%");w("= HP taken a second",b.taken);
+    if(psn)w("+ poison",psn,"",`${wkN(poisonHpPerSec())} HP a second while poisoned, ${wkN(pz*100)}% of the time`);if(self)w("+ HP your own attack spends",self);
+    w("− HP back a second",hpBack,"",`natural regen, Increase HP Recovery, gear and consumables${hfHpPerSec()?", Hunter Fly":""}`);w("= HP lost a second (not below 0)",b.hp)}
   return {...b,extra:b.ecSP+b.healSP};
 }
 // Vitata Card gives Heal Lv1, which you cast yourself rather than an automatic heal: each cast (no cast time, 0.3 s after-cast delay,
@@ -581,10 +728,10 @@ const healSec=()=>Math.max(HEAL_DELAY,1/atkPerSec());
 // HP one Vitata Heal gives you: the box, + "Heal received +x%" from consumables (Ale's Blessing)
 // × heal received (consumables, Assumptio…) and × your Heal power from gear (c.bx.healPow: Recovery Skill Stone, the Heal Amount affix)
 const healHpEff=()=>{const c=C(),bx=c.bx||{};return num(CRD().healHp)*(1+(consSum("heal_pct")+num(bx.healRecv))/100)*(1+num(bx.healPow)/100)};
-const healsPerSec=m=>{if(!cdOn("vitata")||!(healHpEff()>0))return 0;const hp=(defense(m)||{}).hp;return hp>0?hp/healHpEff():0};
+const healsPerSec=m=>{if(!cdOn("vitata")||!(healHpEff()>0))return 0;const hp=(wkM(defense,m)||{}).hp;return hp>0?hp/healHpEff():0};
 const healShare=m=>healsPerSec(m)*healSec();
 let SG_MOB=null; // monster the SP balance is worked out against
-const defSP=()=>{const m=SG_MOB||calcMob();const d=m?defense(m):null;return d?d.extra:0};
+const defSP=()=>{const m=SG_MOB||calcMob();const d=m?wkM(defense,m):null;return d?d.extra:0};
 const sgItemsPerSec=()=>sgItemsOn()?Math.max(0,sgUpkeep()+defSP()+hsFullSP()-regenPerSec())/spItemAmt():0;
 // without SP items, Hindsight only fires as often as spare regen pays for
 const hsSustain=()=>{const f=hsFullSP();if(f<=0||sgItemsOn())return 1;return Math.max(0,Math.min(1,(regenPerSec()-sgUpkeep()-defSP())/f))};
@@ -684,7 +831,7 @@ const supShown=()=>{const c=C();return supOf().filter(s=>!hasTree(c)||skLv(c,s.s
 const supCasts=k=>Math.max(0,num((C().supCasts||{})[k]));
 const supItemsKill=()=>supOf().flatMap(s=>s.items.map(([n,q])=>({id:CONS_ID[n],qty:q*supCasts(s.key)}))).filter(x=>x.id&&x.qty>0);
 // zeny skills cost per kill: zeny per use × uses per kill, shared across monsters hit, plus support casts
-const skillZeny=m=>{const sup=supItemsKill().reduce((t,x)=>t+x.qty*consPrice(x.id),0),z=useZeny();if(!z)return sup;const u=usesPerKill(m);return (isFinite(u)?z*u/targets():0)+sup};
+const skillZeny=m=>{const sup=supItemsKill().reduce((t,x)=>t+x.qty*consPrice(x.id),0),z=useZeny();if(!z)return sup;const u=wkM(usesPerKill,m);return (isFinite(u)?z*u/targets():0)+sup};
 // what the attack, support casts and ground buffs use up in an hour on one monster farmed on its own (fight + walk + selling trips):
 // items [{id, n per hour, z zeny, w weight}], zeny per hour (items + skill zeny such as Mammonite) and weight per hour
 function useHour(m,w){const r=mobRow(m,w);if(!r||!isFinite(r.tot)||!(r.tot>0))return null;const kph=3600/r.tot,per={};let skz=0;
@@ -780,7 +927,11 @@ const cardDropCards=(c=C())=>c.mode!=="build"?[]:CARD_DROPS.map(x=>({...x,n:card
 const cardDrops=m=>cardDropCards().filter(x=>!x.race||m.race===x.race).flatMap(x=>x.items.map(([id,ch])=>[id,Math.min(100,ch*x.n)]));
 const cardDropZ=m=>cardDrops(m).reduce((t,[id,ch])=>looted(id)?t+(num(NPCSELL[id])*ocMul()+marketGain(id))*ch/100:t,0);
 const hasLoot=m=>m.loot!=null||marketVal(m)>0||cardDropZ(m)>0;
-const zenyKill=m=>lootVal(m)*ocMul()*dropMul()*penMul(m)+marketVal(m)+cardDropZ(m);
+const zenyKill=m=>{const lv=lootVal(m),oc=ocMul(),dm=dropMul(),pm=penMul(m),mk=marketVal(m),cd=cardDropZ(m),v=lv*oc*dm*pm+mk+cd;
+  if(WK){const s=(...q)=>wk("zeny",...q);s("NPC value of its drops",lv,"","each drop you loot: its chance × what an NPC pays; drops with no known rate count as nothing");
+    if(oc!==1)s("× Overcharge",oc,"×");if(dm!==1)s("× your drop rate",dm,"×");if(pm!==1)s("× the level-gap drop penalty",pm,"×");if(mk)s("+ what players pay for the drops you sell to them",mk,"","at your Market prices, over the NPC price");
+    if(cd)s("+ items cards give on kills",cd)}
+  return v};
 // one drop's share of zeny per kill (0 if you don't loot it); over all drops they add up to zenyKill, give or take the database's rounding
 const dropZ=(m,id,ch)=>looted(id)?num(NPCSELL[id])*ocMul()*ch/100*dropMul()*penMul(m)+marketGain(id)*Math.min(100,ch*dropMul()*penMul(m))/100:0;
 
@@ -1006,23 +1157,39 @@ function mobRow00(m,w){
   const raw=rawFight(m),sec=fightSec(m,raw),def=defense(m),tot=sec+w,epk=killExp(m),jpk=killJobExp(m),ok=isFinite(tot)&&tot>0;
   // zk: zeny per kill after what the skills use up; hc: SP items, ASPD potion and ground buffs per hour; zph: net zeny per hour
   // sph: SP items per hour (what huntCostHr counts)
-  const zc=skillZeny(m),zk=zenyKill(m)-zc,sph=itemsPerSec()*3600,hc=sph*spItemPrice()+hourCostHr();
-  return {sec,tot,epm:ok?epk/tot*60:0,epk,jpm:ok?jpk/tot*60:0,jpk,hitc:hitChance(m),mult:hitPctOf(m),uses:usesPerKill(m),dodge:dodge(m),hpm:hpLossPerMin(m,def),hpi:hpItemsPerMin(m,def),hpt:hpTakenPerMin(m,def),...poisonOf(m,def),zk,zc,hc,sph,zph:ok?zk/tot*3600-hc:0,raw,def};
+  const zc=skillZeny(m),zk=zenyKill(m)-zc,sph=wkM(itemsPerSec)*3600,hc=sph*spItemPrice()+hourCostHr(),zph=ok?zk/tot*3600-hc:0,epm=ok?epk/tot*60:0;
+  if(WK){wk("time","+ walking to the next one",w,"s",walkSrcTxt());wk("time","= time a kill",tot,"s");
+    const tk=k=>wk(k,"Time a kill",tot,"s","fighting + walking: its own working is under Time a kill");
+    tk("exp");wk("exp",ok?"= EXP a minute: EXP a kill ÷ time a kill × 60":"= no EXP: you can't kill it",epm);
+    if(zc)wk("zeny","− what the attack uses up a kill",zc,"","catalysts, arrows, zeny skills, support casts");wk("zeny","= zeny a kill",zk);tk("zeny");
+    if(ok){wk("zeny","Zeny an hour from loot",zk/tot*3600,"","zeny a kill ÷ time a kill × 3,600");if(sph)wk("zeny","− SP items an hour",sph*spItemPrice(),"",`${wkN(sph)} an hour × ${wkN(spItemPrice())} z`);
+      if(hourCostHr())wk("zeny","− ASPD potion, ground buffs and weapon endows an hour",hourCostHr())}
+    wk("zeny","= zeny an hour",zph)}
+  return {sec,tot,epm,epk,jpm:ok?jpk/tot*60:0,jpk,hitc:wkM(hitChance,m),mult:hitPctOf(m),uses:wkM(usesPerKill,m),dodge:dodge(m),hpm:hpLossPerMin(m,def),hpi:hpItemsPerMin(m,def),hpt:hpTakenPerMin(m,def),...poisonOf(m,def),zk,zc,hc,sph,zph,raw,def};
 }
 // map averages, weighted by spawn counts; monsters you can't hurt are skipped (you walk past them). With a possible rampage on the map
 const mapStats0=(mp,w)=>withMobbed(mp,()=>mapStats00(mp,w));
 function mapStats00(mp,w){
   const list=(MAPMOBS[mp]||[]).filter(x=>!x.m.boss&&!isSkipped(x.m));let N=0,n=0,exp=0,time=0,fight=0,z=0,zc=0,hc=0,spi=0,hp=0,hpi=0,hpt=0,pz=0,psn=0,hpN=0,wt=0;const skip=[],unk=[],sus=[];
-  list.forEach(({m,n:c})=>{N+=c;if(m.expUnknown){unk.push(m.name);return}const r=mobRow0(m,w);if(!isFinite(r.sec)){skip.push(m.name);return}
-    n+=c;sus.push({k:susKill(m,w,r.raw,r.def),n:c});exp+=c*r.epk;time+=c*r.tot;fight+=c*r.sec;z+=c*r.zk;zc+=c*r.zc;hc+=c*r.hc*r.tot;spi+=c*r.sph*r.tot;wt+=c*weightKill(m);if(r.hpm!=null){hp+=c*r.hpm*r.tot;hpi+=c*r.hpi*r.tot;hpt+=c*r.hpt*r.tot;pz+=c*r.pz*r.tot;psn+=c*r.psn*r.tot;hpN+=c*r.tot}});
+  const R=WK?[]:null;// the monsters, for the working
+  list.forEach(({m,n:c})=>{N+=c;if(m.expUnknown){unk.push(m.name);return}const r=wkM(mobRow0,m,w);if(!isFinite(r.sec)){skip.push(m.name);return}
+    n+=c;R&&R.push({m,c,r});sus.push({k:wkM(susKill,m,w,r.raw,r.def),n:c});exp+=c*r.epk;time+=c*r.tot;fight+=c*r.sec;z+=c*r.zk;zc+=c*r.zc;hc+=c*r.hc*r.tot;spi+=c*r.sph*r.tot;wt+=c*weightKill(m);if(r.hpm!=null){hp+=c*r.hpm*r.tot;hpi+=c*r.hpi*r.tot;hpt+=c*r.hpt*r.tot;pz+=c*r.pz*r.tot;psn+=c*r.psn*r.tot;hpN+=c*r.tot}});
   if(!n)return null;
   // zg: zeny / hr after skill items and zeny; zph also takes off SP items, the ASPD potion and ground buffs (per monster, over the time spent on it)
   // healing (Recovery items): SP items (spHr a hour, spZ zeny) and HP items for the HP lost (hpHr, hpZ). zb: zeny / hr before healing, net: after it
   // weight: wk picked up a kill, wph an hour, trip the hours until it fills you to 70% (null with weight off or weightless drops)
   const zg=z/time*3600,hcHr=hc/time,hpm=hpN?hp/hpN:null,hpiM=hpN?hpi/hpN:null,spHr=spi/time,spZ=spHr*spItemPrice(),hh=hpHeal(hpiM),wk=wt/n,room=wOn()?wRoom(W_NOREGEN):0;
+  if(R)mapWk(R,{n,exp,time,zg,hcHr,hpZ:hh.z,unk,skip,w});
   return {mp,N,epm:exp/time*60,secT:time/n,sec:fight/n,walk:w,epk:exp/n,zg,zph:zg-hcHr,zcost:zc/time*3600+hcHr,hpm,hpi:hpiM,hpt:hpN?hpt/hpN:null,pz:hpN?pz/hpN:0,psn:hpN?psn/hpN:0,skip:skip.length,skipNames:skip,unk:unk.length,unkNames:unk,
     spHr,spZ,hpHr:hh.n,hpZ:hh.z,heal:hh.z+spZ,zb:zg-hcHr+spZ,net:zg-hcHr-hh.z,wk,wph:wt/time*3600,trip:wk>0&&room>0?room/wk*(time/n)/3600:null,sus:susCalc(sus)};
 }
+// the working of a map's numbers (mapStats00): each monster you fight there, weighted by how many spawn
+function mapWk(R,o){const t=(k,...q)=>wk(k,...q),each=(k,f)=>R.forEach(({m,c,r})=>t(k,`${m.name} × ${c} spawns`,...f(r))),out=k=>{
+    if(o.unk.length)t(k,`Left out, no EXP data: ${o.unk.join(", ")}`,null);if(o.skip.length)t(k,`Left out, you can't hurt them: ${o.skip.join(", ")}`,null)};
+  each("mtime",r=>[r.tot,"s",`${wkN(r.sec)} s fighting + ${wkN(o.w)} s walking`]);out("mtime");t("mtime","= the average kill: all their time ÷ "+fmtN(o.n)+" kills",o.time/o.n,"s");
+  each("mexp",r=>[r.epk,"",`EXP a kill, ${wkN(r.tot)} s a kill`]);out("mexp");t("mexp","EXP of all those kills",o.exp);t("mexp","÷ their time",o.time,"s");t("mexp","= EXP a minute: their EXP ÷ their time × 60",o.exp/o.time*60);
+  each("mzeny",r=>[r.zk,"",`zeny a kill after what the attack uses up, ${wkN(r.tot)} s a kill`]);out("mzeny");t("mzeny","Zeny an hour from their loot",o.zg,"","their zeny ÷ their time × 3,600");
+  if(o.hcHr)t("mzeny","− SP items, ASPD potion, ground buffs and weapon endows an hour",o.hcHr);if(o.hpZ)t("mzeny","− HP items an hour for the HP you lose",o.hpZ);t("mzeny","= net zeny an hour",o.zg-o.hcHr-o.hpZ)}
 // damage per second on a map's mix with one converter: each monster's DPS weighted by the time spent fighting it (the monsters
 // mapStats counts). Null with Spell Fist (no single damage per use)
 function mapDps(mp,w,el){return withEl(el,()=>withMobbed(mp,()=>{let d=0,t=0;
