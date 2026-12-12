@@ -140,7 +140,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <div class="note" id="jobBonusNote"></div>
       </details>
       <details class="card sub" id="gsetFold" open>
-        <summary title="Gear sets to compare, what you have on, and the slot you picked in Equipped Items to edit"><b>Equipment</b><span class="sumActs"><button type="button" class="small" id="gearOffAll" title="Take off every piece in the gear the table shows; each keeps its refine, cards and affixes. Special equipment stays on">Take off all</button><button type="button" class="small" id="storeOpen" title="Storage: gear kept for every character of this account">Open storage</button></span><label class="note fxToggle" title="The effect of each item, card, costume stone, shadow shield and pet egg, under its box (here and in Special equipment)"><input type="checkbox" class="switch" role="switch" id="fxShow"><span>Show effects</span></label></summary>
+        <summary title="Gear sets to compare, what you have on, and the slot you picked in Equipped Items to edit"><b>Equipment</b><span class="sumActs"><button type="button" class="small" id="gearOffAll" title="Take off every piece in the gear the table shows; each keeps its refine, cards and affixes. Special equipment stays on">Take off all</button><button type="button" class="small" id="storeOpen" title="Storage: gear kept for every character of this account">Open storage</button><button type="button" class="small" id="cmpOpen" aria-pressed="false" title="Float Compare gear over the page, to see what each piece changes while you swap gear">Float compare gear</button></span><label class="note fxToggle" title="The effect of each item, card, costume stone, shadow shield and pet egg, under its box (here and in Special equipment)"><input type="checkbox" class="switch" role="switch" id="fxShow"><span>Show effects</span></label></summary>
         <div class="bar gsetBar">
           <div class="seg" role="radiogroup" aria-label="Which gear the table shows" id="gsetSeg"></div>
           <button type="button" class="small" id="altAdd">+ Add set</button>
@@ -405,7 +405,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
   </section>
 
   <section class="card" id="gearCmpCard">
-    <div class="bar"><h2 class="grow">Compare gear</h2><button type="button" class="small" id="cmpFloat" aria-pressed="false" title="Float: the table stays over the page as you scroll; drag it by its title">Float</button></div>
+    <div class="bar"><h2 class="grow">Compare gear</h2><button type="button" class="small" id="cmpFloat" hidden title="Put Compare gear back at the bottom of the Character tab">Pin to page</button></div>
     <div class="note" id="gearCmpNote"></div>
     <div class="scroll"><table id="gearCmpTable" class="cmptab"><thead></thead><tbody></tbody></table></div>
   </section>
