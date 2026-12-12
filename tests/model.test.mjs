@@ -4565,4 +4565,56 @@ t("a monster's world map opens on the world with the most of its spawns", () => 
   assert.equal(most([]), -1);
 });
 
+t("Heal & potions tab: Heal at every level, the Vitata Card's, and every HP / SP item, from the farming numbers' own functions", () => {
+  setup("Priest", { baseLv: 60, intTxt: "50", matkTxt: "200+50", st: {}, cons: [], potOn: false, cards: { vitata: false } });
+  run(`C().skills={heal:10};C().consItems={"Ale's Blessing":true};C().bx={...(C().bx||{}),healRecv:2,healPow:3}`);
+  // (Base Lv + INT) / 5 × 3 × Lv + MATK, × Heal received (Ale's +20%, gear +2%) × Heal power (+3%); SP 10 + 3 × Lv from the skill data
+  const h10 = run("healAt(10)");
+  assert.equal(h10.base, Math.floor((60 + 50) / 5) * 3 * 10 + 250); near(h10.hp, h10.base * 1.22 * 1.03); assert.equal(h10.sp, 40); near(h10.per, h10.hp / 40);
+  const opt = run("healOpt()"); near(opt.hp, h10.hp); near(opt.sp, h10.sp);   // the learned level is what farming uses
+  for (let lv = 1; lv <= 10; lv++) assert.equal(run(`healAt(${lv}).spBase`), 10 + 3 * lv);
+  // the try boxes: another INT / Base Lv / MATK changes the row, never the character or what farming uses
+  const tryInt = run("healAt(10,{int:99})");
+  assert.equal(tryInt.base, Math.floor((60 + 99) / 5) * 3 * 10 + 250);
+  assert.equal(run("healAt(1,{baseLv:99,int:1,matk:0})").base, Math.floor(100 / 5) * 3);
+  assert.equal(run("C().intTxt"), "50"); near(run("healOpt().hp"), h10.hp);
+  // SP cost cuts and a Job Essence's Heal line count, as in healOpt
+  run(`C().bx={...C().bx,spCost:-10,spPctOf:{Heal:-5}}`);
+  near(run("healAt(10).sp"), 40 * 0.85); near(run("healOpt().sp"), 40 * 0.85);
+  run(`C().bx={...C().bx,spCost:0,spPctOf:{}}`);
+  // Vitata Card, any job: the Heal HP box through healHpEff, its SP + 25% even while the card is off; on, it's healOpt's when Heal isn't learned
+  setup("Knight", { baseLv: 60, st: {}, cons: [], cards: { vitata: false, healHp: 300, healSp: 13, spBonus: 25 } });
+  let v = run("vitataHeal()");
+  assert.equal(v.on, false); near(v.hp, run("healHpEff()")); near(v.hp, 300); near(v.sp, 13 * 1.25);
+  assert.equal(run("healOpt()"), null);
+  run("CRD().vitata=true"); v = run("vitataHeal()");
+  assert.equal(v.on, true); near(v.sp, 13 * 1.25);                    // the card's +25% now comes from spCostMul, not added twice
+  const vo = run("healOpt()"); assert.equal(vo.name, "Vitata's Heal Lv1"); near(vo.hp, v.hp); near(vo.sp, v.sp);
+  near(run("healAt(1).spBase"), 13);                                    // a Knight's Heal Lv 1 row takes the SP from a tree that has Heal
+  // potions: every item recItem knows, the same numbers, best zeny per HP / SP first, unpriced last
+  setup("Merchant", { st: { vit: "40", int: "10" }, cons: [], potOn: false });
+  run(`state.recovery={discount:true};C().consItems={"Ale's Blessing":true};C().bx={...(C().bx||{}),itemHp:2,itemSp:3}`);
+  for (const k of ["hp", "sp"]) {
+    const rows = run(`potCalc("${k}")`), all = run(`recItems("${k}")`);
+    assert.equal(rows.length, all.length);
+    for (const x of rows) { const r = run(`recItem("${x.id}","${k}")`); near(x.avg, r.avg, x.name); assert.equal(x.price, r.price); assert.equal(x.per, r.per); assert.equal(x.perW, r.perW) }
+    const per = Array.from(rows, x => x.per ?? Infinity); assert.deepEqual(per, [...per].sort((a, b) => a - b));
+  }
+  near(run(`potCalc("hp").find(x=>x.id==="501").avg`), 45 * 1.22); near(run(`potCalc("sp").find(x=>x.id==="548").avg`), 32 * 1.23);
+  const byW = Array.from(run(`potCalc("hp",{sort:"perW"})`), x => x.perW ?? -1); assert.deepEqual(byW, [...byW].sort((a, b) => b - a));
+  // Potion Research (Alchemist): +5% a level on the HP potions only, in recItem, so farming counts it too
+  setup("Alchemist", { st: {}, cons: [], potOn: false });
+  run(`state.recovery={discount:true};C().skills={"potion-research":5}`);
+  near(run(`recItem("501").avg`), 45 * 1.25); near(run(`recItem("547").avg`), 325 * 1.25);
+  near(run(`recItem("509").avg`), (75 + 115) / 2); near(run(`recItem("548").avg`), 32);   // a herb, and an SP item: not potions
+  near(run(`potCalc("hp").find(x=>x.id==="501").avg`), 45 * 1.25);
+  // the classic VIT / INT bonus: only when asked, added to the other bonuses; Yggdrasil (a share of Max HP / SP) takes none
+  run(`C().st={vit:"40",int:"10"};C().maxHp=5000`);
+  near(run(`potCalc("hp",{stat:true}).find(x=>x.id==="501").avg`), 45 * (1.25 + 0.8));
+  near(run(`potCalc("hp",{stat:true,vit:10}).find(x=>x.id==="504").avg`), 325 * (1.25 + 0.2));
+  near(run(`potCalc("sp",{stat:true}).find(x=>x.id==="548").avg`), 32 * 1.2);
+  assert.equal(run(`potCalc("hp",{stat:true}).find(x=>x.id==="607").avg`), run(`recItem("607","hp").avg`));
+  near(run(`recItem("501").avg`), 45 * 1.25);                          // the farming numbers leave VIT out
+});
+
 console.log(`${n} tests passed`);

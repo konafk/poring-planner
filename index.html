@@ -54,6 +54,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <button type="button" role="tab" data-tabbtn="brew" title="Brewing simulator"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5.3a6.5 6.5 0 1 0 4 0V3"/><path d="M6 15.5h12"/></svg><span>Brewing</span></button>
         <button type="button" role="tab" data-tabbtn="cook" title="Cooking simulator"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h2M20 10h2M9.5 3.5c-.8.8-.8 1.7 0 2.5M14.5 3.5c-.8.8-.8 1.7 0 2.5"/></svg><span>Cooking</span></button>
         <button type="button" role="tab" data-tabbtn="refcalc" title="Refine calculator: the tries, ore, zeny and pieces destroyed a refine takes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5-9 9-5-5z"/><path d="m12 7 5 5M3 21l3-3M17 3l4 4"/></svg><span>Refine</span></button>
+        <button type="button" role="tab" data-tabbtn="healcalc" title="Heal &amp; potions: what Heal and every HP / SP item restore for your character, and what they cost"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9.5v5M9.5 12h5"/></svg><span>Heal &amp; potions</span></button>
         <button type="button" role="tab" data-tabbtn="skilltree" title="Skill tree"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v5M12 12l-6 5M12 12l6 5"/></svg><span>Skill tree</span></button>
         <button type="button" role="tab" data-tabbtn="stylist" title="Stylist: every job's clothes colours, hair styles and hair colours"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg><span>Stylist</span></button>
       </div></div>
@@ -869,6 +870,26 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     <div class="note hint">Every try costs the ore and the Blacksmith's fee. A failure with normal or Enriched ore destroys the piece, its cards and the ore; HD ore (from +7, armor and Lv 3–4 weapons) takes 1 off the refine instead and has the normal ore's rate. The rates, ores and fees are the official game guide's for +1 to +10; Global's guide has none above +10.</div>
   </section>
 
+  <section class="card" id="healCard" data-tab="healcalc">
+    <div class="bar"><h2 class="grow">Heal</h2><span class="pill" title="The renewal Heal formula, not checked on Zero Global">Not checked in game</span><button type="button" id="hcMine" title="Empty the boxes, so they take your character's numbers again">Use my character</button></div>
+    <div class="bar dbF"><label title="Try another Base Lv: empty takes your character's. Nothing is saved">Base Lv<input class="w-xs" id="hcBl" type="number" min="1" max="999" step="1"></label><label title="Try another INT (your total, gear and buffs included): empty takes your character's. Nothing is saved">INT<input class="w-xs" id="hcInt" type="number" min="0" max="999" step="1"></label><label title="Try another MATK (with MATK %): empty takes your character's. Nothing is saved">MATK<input class="w-md" id="hcMatk" type="number" min="0" max="99999" step="1"></label></div>
+    <div class="calc mt" id="hcTiles"></div>
+    <div class="scroll mt"><table id="hcTable"><thead><tr><th>Level</th><th title="(Base Lv + INT) / 5 × 3 × Lv + MATK">Before bonuses</th><th title="× (1 + Heal received %) × (1 + Heal power %)">HP restored</th><th title="the skill's SP × your SP cost">SP</th><th>HP per SP</th></tr></thead><tbody id="hcRows"></tbody></table></div>
+    <div class="note mt" id="hcNote"></div>
+    <div class="note hint">Heal restores (Base Lv + INT) / 5 × 3 × Lv + MATK, then Heal received (Ale's Blessing, Assumptio, the Recovery Stone…) and Heal power (gear) raise it. That formula hasn't been checked in game. The Vitata Card's Heal HP is the box on the Cards card, which you can set to what you see in game; the try boxes don't change it. These are the numbers the farming tables use when spare SP pays for Heal.</div>
+  </section>
+
+  <section class="card" id="potCard" data-tab="healcalc">
+    <div class="bar"><h2 class="grow">Potions</h2><label>Sort by<select id="pcSort"><option value="per">Zeny per HP / SP</option><option value="perW">HP / SP per weight</option><option value="avg">Most restored</option></select></label></div>
+    <div class="bar dbF"><label class="bar" title="Classic RO's bonus: +2% a point of VIT on HP items and of INT on SP items. Not checked in Zero, and the measured amounts may already include it, so the farming numbers leave it out"><input type="checkbox" class="switch" role="switch" id="pcStat"> Count VIT / INT <span class="pill">not checked in game</span></label><label title="Try another VIT: empty takes your character's">VIT<input class="w-xs" id="pcVit" type="number" min="0" max="999" step="1"></label><label title="Try another INT: empty takes your character's">INT<input class="w-xs" id="pcInt" type="number" min="0" max="999" step="1"></label></div>
+    <div class="note mt" id="pcBonus"></div>
+    <h3 class="mt">HP items</h3>
+    <div class="scroll"><table id="pcHp"><thead><tr><th>Item</th><th title="the average of min and max, with your bonuses">HP restored</th><th title="Discount (Buy with Discount), else the NPC price, else what players pay (Market tab)">Price</th><th>Zeny per HP</th><th>HP per weight</th></tr></thead><tbody id="pcHpRows"></tbody></table></div>
+    <h3 class="mt">SP items</h3>
+    <div class="scroll"><table id="pcSp"><thead><tr><th>Item</th><th title="the average of min and max, with your bonuses">SP restored</th><th title="Discount (Buy with Discount), else the NPC price, else what players pay (Market tab)">Price</th><th>Zeny per SP</th><th>SP per weight</th></tr></thead><tbody id="pcSpRows"></tbody></table></div>
+    <div class="note hint">The same numbers as the HP &amp; SP recovery items on the Session tab: change an item's amount, price or weight in its Items list, or what players pay on the Market tab or in the item's details. Consumables such as Ale's Blessing and gear (the Recovery Stone, Subjugation Team and Expedition boots) raise HP and SP items; Potion Research raises the potions only, as its skill text says. Increase HP / SP Recovery add regen only. Yggdrasil Berry and Seed restore a share of Max HP / SP, which no bonus raises. ? = classic RO's amount or a weight not checked in game; items with no price sort last.</div>
+  </section>
+
   <section class="card" id="cookCard" data-tab="cook">
     <div class="bar"><h2 class="grow">Cooking simulator</h2><span class="pill" title="rAthena's cooking formula; not measured on Zero Global">Not measured in game</span><button type="button" id="cookMine" title="Empty the Base Lv, DEX and LUK boxes, so they take your character's numbers again">Use my character</button></div>
     <div class="bar dbF" id="cookIn"></div>
@@ -1082,6 +1103,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
 <script src="js/tamingring.js"></script>
 <script src="js/mskills.js"></script>
 <script src="js/refinecalc.js"></script>
+<script src="js/healcalc.js"></script>
 <script src="js/navi.js"></script>
 <script src="js/mapinfo.js"></script>
 <script src="js/news.js"></script>
