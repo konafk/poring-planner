@@ -40,7 +40,7 @@ const STAT6_UI=["str","agi","vit","int","dex","luk"];
 // your own rows {on, name, eff}: other consumables (c.cons) and your own buffs from others (c.pbuffOwn), read like random options
 const rowsOf=(c,key)=>{if(!Array.isArray(c[key]))c[key]=[];return c[key]};
 const consOf=c=>rowsOf(c,"cons");
-const OWN_LISTS=[{list:"consList",add:"consAdd",note:"consNote",key:"cons",what:"Consumable"},{list:"pbuffOwn",add:"pbuffAdd",note:"pbuffNote",key:"pbuffOwn",what:"Buff"}];
+const OWN_LISTS=[{list:"consList",add:"consAdd",note:"consNote",key:"cons",what:"Consumable"},{list:"pbuffOwn",note:"pbuffNote",key:"pbuffOwn",what:"Buff"}];  // new lines all go in c.cons (one Add button)
 // cooking (data/cookbooks.js; each dish's stat from its text, data/itemtext.js): ten dishes per stat, +1 to +10, one per stat at a time.
 // c.food = {str: dish id}. A dish and Blessing of Yggdrasil don't add up: the higher one counts per stat
 let DISHES_=null;
@@ -341,14 +341,31 @@ function renderAspdBuffs(){const c=C(),k=potKey(c),act=document.activeElement;$(
   $("potTiles").innerHTML=Object.entries(ASPD_POT).filter(([key])=>potJobOk(key)).map(([key,p])=>{const lvOk=potLvOk(key),on=!!c.potOn&&key===k;
     return `<div class="eqrow" data-pot="${key}"><label class="bar pbName"><input type="checkbox" data-f="on" ${on?"checked":""}${lvOk?"":" disabled"}><a href="#" data-info="item:${p.id}" title="${esc(p.name)}">${itemIcon(p.id)}</a>${esc(p.name)}</label>
       <span class="note">ASPD potion value ${p.mod}${lvOk?"":` · <span class="warnc">Base Lv ${p.lv}+</span>`}${on?' · <span id="potInfo"></span>':""}</span></div>`}).join("");
-  // grouped by the job that casts them (Acolyte and Priest together), in the order the jobs first come up in PBUFF
-  if(!$("pbuffList").contains(act))$("pbuffList").innerHTML=[...new Set(PBUFF.map(b=>pbGroup(b.job)))].sort((a,b)=>PB_ORDER.indexOf(a)-PB_ORDER.indexOf(b)).map(j=>`<h4 class="pbJob">${esc(j)}</h4>`+PBUFF.filter(b=>pbGroup(b.job)===j).map(b=>{const o=pbuffOf(c)[b.k]||{},off=b.w&&!b.w.includes(c.weapon),own=PB_SELF[b.k]&&(c.buffs||{})[PB_SELF[b.k]]&&skLv(c,PB_SELF[b.k]),
+  // grouped by the job that casts them (Acolyte and Priest together), in the order the jobs first come up in PBUFF; each heading
+  // opens and closes its job (closed ones kept in this browser, PB_SHUT), and a closed one says how many of its buffs are on
+  if(!$("pbuffList").contains(act))$("pbuffList").innerHTML=[...new Set(PBUFF.map(b=>pbGroup(b.job)))].sort((a,b)=>PB_ORDER.indexOf(a)-PB_ORDER.indexOf(b)).map(j=>{const shut=PB_SHUT.has(j);
+    return `<h4 class="pbJob"><button type="button" class="pbTog" data-pbjob="${esc(j)}" aria-expanded="${!shut}">${esc(j)} <span class="pbOnN"></span></button></h4>`+PBUFF.filter(b=>pbGroup(b.job)===j).map(b=>{const o=pbuffOf(c)[b.k]||{},off=b.w&&!b.w.includes(c.weapon),own=PB_SELF[b.k]&&(c.buffs||{})[PB_SELF[b.k]]&&skLv(c,PB_SELF[b.k]),
       base=Object.keys(PB_OVER).find(x=>PB_OVER[x]===b.k),repl=o.on&&base&&PB_SELF[base]&&(c.buffs||{})[PB_SELF[base]]&&skLv(c,PB_SELF[base]);
-    return `<div class="eqrow" data-pb="${b.k}"><label class="bar pbName"><input type="checkbox" data-f="on" ${o.on?"checked":""}>${PB_ICON[b.k]?iconHtml("skill",PB_ICON[b.k]):""}${esc(b.name)}</label>
+    return `<div class="eqrow" data-pb="${b.k}"${shut?" hidden":""}><label class="bar pbName"><input type="checkbox" data-f="on" ${o.on?"checked":""}>${PB_ICON[b.k]?iconHtml("skill",PB_ICON[b.k]):""}${esc(b.name)}</label>
     ${b.lv?b.lv[3]?`<label class="bar">${b.lv[3]} <input data-f="lv" type="number" min="${b.lv[0]}" max="${b.lv[1]}" value="${pbLv(b,o)}" class="w-xs"></label>`
       // a skill level: picked from its levels (a Job Lv, as Clementia's, stays a box)
       :`<label class="bar">Lv <select data-f="lv" aria-label="${esc(b.name)} level">${Array.from({length:b.lv[1]-b.lv[0]+1},(_,i)=>b.lv[0]+i).map(n=>`<option value="${n}"${n===pbLv(b,o)?" selected":""}>${n}</option>`).join("")}</select></label>`:""}
-    <span class="note"><span data-pbeff>${pbEffHtml(b,pbLv(b,o))}</span>${off?' · <span class="warnc">not with this weapon</span>':own&&!(PB_OVER[b.k]&&pbTicked(PB_OVER[b.k],c))?" · on in your Skills card, counted there":repl?` · replaces your ${esc(PBUFF.find(x=>x.k===base).name)} from the Skills card`:""}</span></div>`}).join("")).join("")}
+    <span class="note"><span data-pbeff>${pbEffHtml(b,pbLv(b,o))}</span>${off?' · <span class="warnc">not with this weapon</span>':own&&!(PB_OVER[b.k]&&pbTicked(PB_OVER[b.k],c))?" · on in your Skills card, counted there":repl?` · replaces your ${esc(PBUFF.find(x=>x.k===base).name)} from the Skills card`:""}</span></div>`}).join("")}).join("");
+  // how many of each job's buffs are on (kept up to date even while the list isn't redrawn)
+  $("pbuffList").querySelectorAll(".pbTog").forEach(b=>{const n=PBUFF.filter(x=>pbGroup(x.job)===b.dataset.pbjob&&(pbuffOf(c)[x.k]||{}).on).length;b.querySelector(".pbOnN").textContent=n?`· ${n} on`:""})}
+// each section of Buffs (Your skills, Skill buffs, Element… Manual) opens and closes from its heading, kept in this browser
+const KEY_CONSSHUT="rozero-farm-planner-consshut";
+{let shut=new Set();try{shut=new Set(JSON.parse(localStorage.getItem(KEY_CONSSHUT)||"[]"))}catch(e){}
+  document.querySelectorAll("#consPanel .consBlk>h3.consSec").forEach(h=>{const blk=h.parentNode,k=blk.dataset.blk,b=document.createElement("button");
+    b.type="button";b.className="pbTog secTog";b.append(...h.childNodes);h.append(b);
+    const set=v=>{blk.classList.toggle("shut",v);b.setAttribute("aria-expanded",String(!v))};set(shut.has(k));
+    b.addEventListener("click",()=>{const v=!blk.classList.contains("shut");set(v);v?shut.add(k):shut.delete(k);try{localStorage.setItem(KEY_CONSSHUT,JSON.stringify([...shut]))}catch(e){}})})}
+// a job heading opens or closes that job's tiles
+const KEY_PBSHUT="rozero-farm-planner-pbshut";
+let PB_SHUT=new Set();try{PB_SHUT=new Set(JSON.parse(localStorage.getItem(KEY_PBSHUT)||"[]"))}catch(e){}
+$("pbuffList").addEventListener("click",e=>{const b=e.target.closest(".pbTog");if(!b)return;const j=b.dataset.pbjob,shut=!PB_SHUT.has(j);
+  shut?PB_SHUT.add(j):PB_SHUT.delete(j);try{localStorage.setItem(KEY_PBSHUT,JSON.stringify([...PB_SHUT]))}catch(e){}
+  b.setAttribute("aria-expanded",String(!shut));PBUFF.filter(x=>pbGroup(x.job)===j).forEach(x=>{const r=$("pbuffList").querySelector(`[data-pb="${x.k}"]`);if(r)r.hidden=shut})});
 $("pbuffList").addEventListener("input",e=>{const f=e.target.dataset.f,row=e.target.closest("[data-pb]");if(!f||!row)return;const o=pbuffOf(C())[row.dataset.pb]||(pbuffOf(C())[row.dataset.pb]={});
   o[f]=f==="on"?e.target.checked:num(e.target.value);
   // one weapon element (Endow, Aspersio, Enchant Poison), one Sage ground skill, one Bard song, one dance and one ensemble at a time,
@@ -379,7 +396,7 @@ $("acctBuffs").addEventListener("change",e=>{const row=e.target.closest("[data-a
 ["consItems","consFood"].forEach(id=>$(id).addEventListener("change",e=>{const row=e.target.closest("[data-ci]");if(!row||e.target.dataset.f!=="on")return;const it=consItemsOf(C());
   if(e.target.checked)it[row.dataset.ci]=true;else delete it[row.dataset.ci];save();renderAll()}));
 OWN_LISTS.forEach(L=>{
-  $(L.add).addEventListener("click",()=>{rowsOf(C(),L.key).push({on:true,name:"",eff:""});save();renderCons();renderAll()});
+  if(L.add)$(L.add).addEventListener("click",()=>{rowsOf(C(),L.key).push({on:true,name:"",eff:""});save();renderCons();renderAll()});
   $(L.list).addEventListener("click",e=>{if(!e.target.closest("[data-del]"))return;rowsOf(C(),L.key).splice(+e.target.closest(".eqrow").dataset.i,1);save();renderCons();renderAll()});
   $(L.list).addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;const r=rowsOf(C(),L.key)[+e.target.closest(".eqrow").dataset.i];
     r[f]=f==="on"?e.target.checked:e.target.value;save();renderAll();consNote()})});

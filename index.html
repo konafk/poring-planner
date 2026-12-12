@@ -396,13 +396,11 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
       <summary><b>Buffs</b></summary>
       <div class="warnc" id="consOff" hidden>Not added: the status window box above says your numbers already include buffs and items.</div>
       <!-- your own job's self-buffs, learned in the Skills card: the same switches as there -->
-      <div id="selfBuffWrap" hidden><h3 class="consSec">Your skills</h3><div id="selfBuffs" class="eqlist consGrid"></div></div>
-      <h3 class="consSec">Skill buffs</h3>
-      <div id="pbuffList" class="eqlist consGrid"></div>
-      <div id="pbuffOwn" class="eqlist"></div>
-      <div class="bar"><button type="button" class="small" id="pbuffAdd">+ Add</button><span class="note hint">e.g. "STR +5, ATK +20, ASPD +10%"</span><span class="note" id="pbuffNote"></span></div>
+      <div id="selfBuffWrap" class="consBlk" data-blk="self" hidden><h3 class="consSec">Your skills</h3><div id="selfBuffs" class="eqlist consGrid"></div></div>
+      <div class="consBlk" data-blk="skill"><h3 class="consSec">Skill buffs</h3>
+      <div id="pbuffList" class="eqlist consGrid"></div></div>
       <!-- the weapon's element from an item or your own skill: converters, Cursed Water, Aspersio Scroll, Enchant Poison -->
-      <div id="convPanel">
+      <div id="convPanel" class="consBlk" data-blk="element">
       <h3 class="consSec" title="Converters, Cursed Water, Aspersio Scroll, Enchant Poison: one at a time, on basic attacks and weapon-element skills">Element</h3>
       <div id="convTiles" class="eqlist consGrid"></div>
       <div class="bar note">
@@ -411,19 +409,22 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <div class="full" id="convInfo"></div>
       </div>
       </div>
-      <h3 class="consSec">Consumables effects</h3>
+      <div class="consBlk" data-blk="effects"><h3 class="consSec">Consumables effects</h3>
       <div class="eqlist consGrid"><div class="eqrow"><label class="bar pbName" title="Stappy, the spirit of the Yggdrasil Staff, gives it for 1 Yggdrasil Dew (up to 3 a day from Stappy) or 1 Zelstar, and the Blessing of Yggdrasil item gives the same. It also fully restores HP and SP, and doesn't stack"><input type="checkbox" id="yggOn"><span id="yggIcon"></span>Blessing of Yggdrasil</label>
-        <span class="note">All stats +7, ATK +30, MATK +30, HIT +5, FLEE +5</span></div></div>
-      <h3 class="consSec">ASPD potion</h3>
-      <div class="eqlist consGrid"><div id="potTiles"></div><div id="agiUpRow"></div></div>
-      <h3 class="consSec">Account buffs <span class="muted">every character on the server</span></h3>
-      <div id="acctBuffs" class="eqlist consGrid"></div>
-      <h3 class="consSec">Items</h3>
-      <div id="consItems" class="eqlist consGrid"></div>
-      <h3 class="consSec">Food</h3>
-      <div id="consFood" class="eqlist consGrid"></div>
+        <span class="note">All stats +7, ATK +30, MATK +30, HIT +5, FLEE +5</span></div></div></div>
+      <div class="consBlk" data-blk="potion"><h3 class="consSec">ASPD potion</h3>
+      <div class="eqlist consGrid"><div id="potTiles"></div><div id="agiUpRow"></div></div></div>
+      <div class="consBlk" data-blk="account"><h3 class="consSec">Account buffs <span class="muted">every character on the server</span></h3>
+      <div id="acctBuffs" class="eqlist consGrid"></div></div>
+      <div class="consBlk" data-blk="items"><h3 class="consSec">Items</h3>
+      <div id="consItems" class="eqlist consGrid"></div></div>
+      <div class="consBlk" data-blk="food"><h3 class="consSec">Food</h3>
+      <div id="consFood" class="eqlist consGrid"></div></div>
+      <!-- your own lines for any buff or item not listed above (older buff lines, c.pbuffOwn, show here too) -->
+      <div class="consBlk" data-blk="manual"><h3 class="consSec">Manual <span class="muted">anything not listed above</span></h3>
+      <div id="pbuffOwn" class="eqlist"></div>
       <div id="consList" class="eqlist"></div>
-      <div class="bar"><button type="button" class="small" id="consAdd">+ Add</button><span class="note hint">e.g. "ATK +20, HIT +10, Ranged damage +5%"</span><span class="note" id="consNote"></span></div>
+      <div class="bar"><button type="button" id="consAdd">Add an effect</button><span class="note hint">e.g. "STR +5, ATK +20, ASPD +10%, Ranged damage +5%"</span><span class="note" id="pbuffNote"></span><span class="note" id="consNote"></span></div></div>
     </details>
   </section>
 
