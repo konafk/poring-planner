@@ -129,7 +129,18 @@ const CONS_PRESETS=[
   // yet, so it counts as the ASPD in its box (state.agiUpAspd, one value for every character, +1 until someone measures it). It's
   // ticked per character like the others but shown in the ASPD potion section (sec)
   {name:"Agi Up Potion",id:102891,sec:"aspd",get eff(){return `ASPD +${agiUpAspd()}`},get show(){return `ASPD +${agiUpAspd()}`}},
-  {name:"Nordfeld Beer",id:107452,eff:"Damage to Boulder Dwarves +10%"}];
+  {name:"Nordfeld Beer",id:107452,eff:"Damage to Boulder Dwarves +10%"},
+  // White Festa 2026 (deleted when the event ends, 7 January 2027): the snowman cookies, 10 minutes each, each also restoring 5% HP when
+  // eaten (not counted). Festi's "After Attack Delay reduced by 10%" counts as ASPD +10%, as gear's does
+  {name:"Snow Cookie",id:23549,eff:"HIT +30",note:"also restores 5% HP"},
+  {name:"Winter Cookie",id:23550,eff:"ATK +4%",note:"also restores 5% HP"},
+  {name:"Festi Cookie",id:23551,eff:"ASPD +10%",note:"After Attack Delay -10%; also restores 5% HP"},
+  {name:"Flora Cookie",id:23552,eff:"MATK +3%",note:"also restores 5% HP"},
+  // the guild tickets (event items, deleted when the event ends): one at random from the Guild Ticket Box. The client gives no duration
+  {name:"Passion Guild Ticket",id:108172,eff:"ATK +3%"},
+  {name:"Embrace Guild Ticket",id:108173,eff:"DEF +3, MDEF +1"},
+  {name:"Calm Guild Ticket",id:108175,eff:"MATK +2%"},
+  {name:"Wisdom Guild Ticket",id:108203,eff:"Max HP +50, Max SP +20"}];
 // they're listed with a tick each, like the buffs from others: the ticked ones by name (c.consItems). Older saves added one as a row of
 // its own in Consumables effects: a row that is exactly a listed item (same name and effect) becomes its tick, ticked if the row was
 const consItemsOf=c=>{if(c.consStat||(c.pbuffs&&(c.pbuffs.agiFood||c.pbuffs.dexFood)))foodToRow(c);
