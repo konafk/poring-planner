@@ -208,9 +208,9 @@ const PBUFF=[
   {k:"acoustic",job:"Bard",one:"ens",name:"Acoustic Rhythm (ensemble)",lv:[1,5,5],fx:l=>[["pb_res4",3*l]],
     eff:l=>`Damage from Earth, Water, Fire and Wind monsters −${3*l}%, status ailment resistance +${5*l}% (not counted)`},
   {k:"mental",job:"Bard",one:"ens",name:"Mental Sensing (ensemble)",lv:[1,5,5],fx:l=>[["exp_base",10+10*l],["exp_job",10+10*l]]},
-  // Wind Walker: FLEE and movement speed, but neither its skill text nor the client's says how much FLEE, so it's the box (0 until you type
-  // what it gives in game)
-  {k:"windWalker",job:"Hunter",name:"Wind Walker",lv:[0,99,0,"FLEE +"],fx:v=>v?[["flee",v]]:[],eff:v=>v?`FLEE +${v}`:"How much FLEE isn't in its skill text: type what it gives in game"},
+  // Wind Walker: Zero's skill text and the client give no numbers; these are the values reported for it (2026-12-12): FLEE +1 per 2 levels,
+  // movement speed +2% a level (movement isn't part of the farming maths)
+  {k:"windWalker",job:"Hunter",name:"Wind Walker",lv:[1,10,10],fx:l=>[["flee",Math.ceil(l/2)]],eff:l=>`FLEE +${Math.ceil(l/2)}, movement speed +${2*l}% (not counted)`},
   {k:"epoison",job:"Assassin",name:"Enchant Poison",el:"Poison",fx:()=>[],eff:"Weapon element Poison"},
   {k:"adren",job:"Blacksmith",name:"Adrenaline Rush",w:AXE_MACE,lv:[1,5,5],fx:l=>[["aspd_mod",6],["aspd_percent",10],["hit",5+3*l]],how:"axes and maces; HIT +5 + 3 per level from Zero's skill text"},
   // a party Sage's Endow: your weapon's element (both hands) at no cost to you, and +1% a level to your spells of that element. One at
