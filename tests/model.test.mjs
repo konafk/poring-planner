@@ -295,6 +295,15 @@ t("EXP and drop rate buffs add up: account buffs, Essential Package, Growth Elix
   run(`state.acctBuffs={};C().consItems={};state.dropBonus=0`);
 });
 
+t("Inn Buff: Base/Job EXP +10%, never on top of a Growth Elixir (client: using one removes the Inn Buff)", () => {
+  run(`state.acctBuffs={};C().consItems={"Inn Buff":true}`);
+  assert.equal(run(`consSum("exp_base")`), 10); assert.equal(run(`consSum("exp_job")`), 10);
+  // both ticked (an old save, or set by hand): the Growth Elixir counts, the Inn Buff doesn't
+  run(`C().consItems={"Inn Buff":true,"Growth Elixir":true}`);
+  assert.equal(run(`consSum("exp_base")`), 50); assert.equal(run(`consSum("exp_job")`), 50);
+  run(`C().consItems={}`);
+});
+
 t("Agi Up Potion: flat ASPD from its box, +1 when it's empty", () => {
   run(`C().consItems={"Agi Up Potion":true};delete state.agiUpAspd`); assert.equal(run(`consSum("aspd")`), 1);
   run(`state.agiUpAspd=3`); assert.equal(run(`consSum("aspd")`), 3);
@@ -3467,6 +3476,48 @@ t("poison: monsters with Poison Attack poison you part of the time: HP drain, no
   run(`C().st={vit:"50",luk:"20"};applyConsumables()`);                                  // VIT and LUK resist it
   const a2 = 1 / (5 + 1 / (0.2 * 0.05)) * Math.max(0, 0.6 * 0.5 - 20 / 1000), D2 = 60 * (1 - 0.0075 * 50) - 2;
   near(run(`poisonUp(${pm})`), a2 * D2 / (1 + a2 * D2));
+});
+
+t("damage per hit and hits to die: your hit, its hits on you through your DEF, and its ATK skills", () => {
+  setup("Knight", { atkTxt: "100+300", fleeTxt: "100", defTxt: "20+40", maxHp: 5000, crit: 0, hitScale: 0.3, mobInterval: 1.5, st: { vit: "1" }, a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
+  // your hit: the one the farming maths uses (no Duple Light or Spell Fist, so low = average = high), with uses per kill
+  const y = run(`yourHit(${MOB})`), one = run(`dmgPerHit(${MOB})+leftDmg(${MOB})`);
+  assert.deepEqual([y.lo, y.avg, y.hi], [one, one, one]);
+  assert.equal(y.uses, run(`usesPerKill(${MOB})`));
+  assert.equal(y.crit, null);                                                            // no CRIT: no crit line
+  run("C().crit=40");
+  const yc = run(`yourHit(${MOB})`);
+  assert.ok(yc.critCh > 0); assert.equal(yc.crit, Math.floor(one * run("critMul()")));   // a crit as useAvg counts it
+  // its hits on you: ATK 100–200 through hard DEF 40 and soft DEF 20 (one monster, no crowd cut), 5,000 HP
+  const at = atk => atk * 4040 / 4400 - 20, h = run(`mobHit(${MOB})`);
+  near(h.lo, at(100)); near(h.avg, at(150)); near(h.hi, at(200));
+  near(h.avg, run(`mobHitDmg(${MOB})`));                                                 // the same hit HP lost / min counts
+  assert.equal(h.die, Math.ceil(5000 / at(150)));                                        // 43
+  assert.equal(h.few, Math.ceil(5000 / at(200))); assert.equal(h.many, Math.ceil(5000 / at(100)));
+  assert.equal(h.skill, null);
+  assert.equal(run("hitsToDie(100,500)"), 5); assert.equal(run("hitsToDie(99,500)"), 6); // the hit that takes it to 0 kills
+  assert.equal(run("hitsToDie(0,500)"), null); assert.equal(run("hitsToDie(100,0)"), null);
+  // damage-taken cuts count (gear's −20% from Brute, as in takenMul)
+  const cut = run(`(()=>{const c=C(),k=c.bx;c.bx={taken:{race:{Brute:-20},size:{},ele:{},kind:{}}};try{return mobHit(${MOB}).avg}finally{c.bx=k}})()`);
+  near(cut, at(150) * 0.8);
+  // skills: Bash Lv 10 is ATK 400% (its skill text), from its average ATK; Double Strafe hits twice; magic and monster-only skills have no numbers
+  assert.deepEqual(JSON.parse(run("JSON.stringify(mskAtk(5,10))")), { pct: 400, hits: 1 });
+  assert.equal(run("mskAtk(46,4)").hits, 2);
+  assert.equal(run("mskAtk(19,5)"), null);                                               // Fire Bolt: magic
+  assert.equal(run("mskAtk(197,1)"), null);                                              // Emotion
+  assert.equal(run("mskAtk(5,11)"), null);                                               // past the levels the text has
+  const sk = MOB.replace("drops:[]", "drops:[],skills:[[197,'Idling',1,5,0,5000,'',1],[5,'Attacking',10,5,0,5000,'',1]]");
+  const bash = run(`mobSkillHit(${sk},5,10)`);
+  near(bash.per, at(600)); assert.equal(bash.die, Math.ceil(5000 / at(600)));
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(mobHit(${sk}).skill)`)), { name: "Bash", lv: 10, die: bash.die, per: bash.per, hits: 1 });
+  // the Monsters table and the map list read them off the monster's row
+  const r = run(`(()=>{const r=mobRow0(${sk},0);return {hit:r.hit,mob:r.mob,uses:r.uses}})()`);
+  assert.equal(r.mob.die, 43); assert.equal(r.mob.skill.die, bash.die); assert.equal(r.hit.uses, r.uses);
+  assert.equal(run("dieLeast(" + JSON.stringify(r.mob) + ")"), bash.die);
+  // no ATK data: "?"; no Max HP: no hits to die
+  assert.equal(run(`mobHit({...${MOB},atkMin:null,atkMax:null})`), null);
+  run("C().maxHp=0"); assert.equal(run(`mobHit(${MOB}).die`), null);
+  assert.deepEqual([1, 3, 4, 6, 7, null].map(n => run(`dieCls(${n})`)), ["bad", "bad", "warnc", "warnc", "good", ""]);
 });
 
 t("a fresh session is named after its map and follows it while the name is the default", () => {
