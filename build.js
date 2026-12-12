@@ -316,7 +316,14 @@ const BUILD=(()=>{
     // ASPD1 = floor(base − shield penalty + stat term + potion/skill value × AGI/200); ASPD = floor(ASPD1 + (195 − ASPD1) × ASPD % + flat
     // gear ASPD), cap 190. "aspd_mod" lines carry the potion/skill values (Concentration Potion 4, Two-Hand Quicken 7...). The 1e-9 is a
     // safety net against a floating-point sum landing a hair under a whole number (no stat or % mix tried so far does)
-    if(ab!=null){const a1=f(ab-(shield?SHIELD_ASPD[job]||0:0)-(dual?LEFT_ASPD[lw]:0)+S.aspdTerm+A.aspdMod*tot.agi/200);aspd=Math.min(190,f(a1+(195-a1)*A.aspdPct/100+A.aspd+1e-9))}
+    let aspd0=null;
+    if(ab!=null){const a0=ab-(shield?SHIELD_ASPD[job]||0:0)-(dual?LEFT_ASPD[lw]:0)+S.aspdTerm,a1=f(a0+A.aspdMod*tot.agi/200);aspd=Math.min(190,f(a1+(195-a1)*A.aspdPct/100+A.aspd+1e-9));aspd0=Math.min(190,f(a0+1e-9))}
+    // each number before and after the added-up bonuses (Your numbers' Total abilities): stats without gear and buffs (base + job
+    // bonus), the flat lines less their bonus, Max HP / SP and ASPD worked out again without their flat and % bonuses
+    const gearDefAll=gearDef+refDef+A.def,orig={atk:S.atk+gearSide-A.atk,matk:matkTot-A.matk,hit:S.hit,flee:S.flee,pd:1+f(tot.luk/10),crit:Math.round(S.crit*10)/10,
+      def:gearDefAll-A.def,mdef:gearMdef,hp:hpBase!=null?f(hpBase*(1+tot.vit/100)):null,sp:spBase!=null?f(spBase*(1+tot.int/100)):null,aspd:aspd0},
+      fin={atk:S.atk+gearSide,matk:matkTot,hit:S.hit+A.hit,flee:S.flee+A.flee,pd:1+f(tot.luk/10)+A.pd,crit:Math.round((S.crit+A.crit)*10)/10,def:gearDefAll,mdef:gearMdef+A.mdef,hp:maxHp,sp:maxSp,aspd};
+    STAT6.forEach(k=>{orig[k]=base[k]+jb[k];fin[k]=tot[k]});
     const ammo=worn.find(w=>w.slot==="ammo"),arrowEl=weapon==="Bow"&&ammo&&ammo.it.el?cap(ammo.it.el):null; // bows shoot the arrow's element
     const fields={baseLv:lv,jobLv,weapon,wElem:arrowEl||A.wEle||(wpn&&wpn.el?cap(wpn.el):null)||"Neutral",
       st:{str:`${base.str}+${tot.str-base.str}`,agi:`${base.agi}+${tot.agi-base.agi}`,vit:`${base.vit}+${tot.vit-base.vit}`,dex:`${base.dex}+${tot.dex-base.dex}`,luk:`${base.luk}+${tot.luk-base.luk}`},
@@ -325,7 +332,7 @@ const BUILD=(()=>{
       maxHp,maxSp,aspd,crit:Math.round((S.crit+A.crit)*10)/10,critDmg:A.critDmg,
       vctPct:A.vct,fctPct:A.fct,acdPct:A.acd,ignDef:A.ignDef,ignMdef:A.ignMdef,
       lw:dual?lw:"",lwAtk:dual?f((wpnL.atk||0)+refineAt(wpnL,(gear.shield||{}).refine)[0]):0,lwElem:dual&&wpnL.el?cap(wpnL.el):"Neutral"};
-    return {fields,acc:A,shield,jobBonus:jb,total:tot,status:S,hardMdef:gearMdef+A.mdef,worn:worn.map(w=>({name:w.it.name,slot:w.slot,refine:w.r,cards:w.cards.map(c=>c.name)})),unmodelled:A.unmodelled}}
+    return {fields,acc:A,shield,jobBonus:jb,total:tot,status:S,orig,fin,hardMdef:gearMdef+A.mdef,worn:worn.map(w=>({name:w.it.name,slot:w.slot,refine:w.r,cards:w.cards.map(c=>c.name)})),unmodelled:A.unmodelled}}
 
   // the equipment window names gear by its cards: "+7 Double Healing Shining Clip" is a +7 Shining Clip with two Vitata Cards.
   // Each card adds its name (affix in data/cards.js, the client's in data/client.js) before the item's, or after it (affixPos

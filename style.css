@@ -637,7 +637,8 @@ table.formulas td.chg{background:var(--accent-soft)}
 .numSec.shut .numSum::before{transform:rotate(-45deg);margin-bottom:0}
 .numSec.shut>.numBody{display:none}.numSec>.numBody{padding:0 4px 10px}
 .numGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));column-gap:14px;row-gap:2px;font-size:12px}
-.numRow{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted var(--line)}.numRow span{color:var(--muted)}.numRow b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.numRow{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted var(--line)}.numRow>span:first-child{flex:1}
+.numRow>.numFt{font-size:12px;white-space:nowrap}.numRow>.numFt b{color:var(--text)}.numRow>b:last-child{min-width:52px;text-align:right}.numRow span{color:var(--muted)}.numRow b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .numList{display:flex;flex-direction:column;gap:2px;font-size:12px}
 .numMore{display:none}
 /* floating: over the page, dragged by its title; a sheet along the bottom on phones */
@@ -669,6 +670,7 @@ table.formulas td.chg{background:var(--accent-soft)}
   /* the dock shows only the outcome; a message (no monster yet) spans it with its line showing */
   .sumCard:not(.floating) .tile.det{display:none}
   .sumCard:not(.floating) .tile.out:not(.wide)~.tile.aspdT{display:block} /* and your ASPD, once there are numbers */
+  .sumCard:not(.floating) .calc:not(:has(.tile.out)) .tile.det{display:block} /* no monster or map picked yet: time per attack, ASPD, SP */
   .sumCard:not(.floating) .tile.wide{grid-column:1/-1}.sumCard:not(.floating) .tile.wide .s{display:block;font-size:12px}
   .sumCard:not(.floating) .calc{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px} /* its 4 or 5 tiles in one row */
   .sumCard:not(.floating) .tile{padding:7px 10px}

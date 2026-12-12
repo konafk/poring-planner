@@ -4,12 +4,15 @@
 // EXP and zeny, filled in by renderChar in js/render.js) come last, since they need a monster or a map picked.
 // Each section opens and closes (state.numWin.secs); Float puts the window over the page, dragged by its title (state.numWin)
 
-// the added-up bonuses, in the status window's order: [label, value, "%", good when >0 (false: good when <0)]
-function abilTotals(A){if(!A)return [];const S=["str","agi","vit","int","dex","luk"],out=[],add=(l,v,pct,up=true)=>{if(v)out.push({l,v,pct:!!pct,good:up?v>0:v<0})};
-  S.forEach(k=>add(k.toUpperCase(),A.st[k]));S.forEach(k=>add(`${k.toUpperCase()} %`,A.stPct[k],1));
-  add("ATK",A.atk);add("ATK %",A.atkPct,1);add("MATK",A.matk);add("MATK %",A.matkPct,1);add("HIT",A.hit);add("FLEE",A.flee);add("Perfect Dodge",A.pd);
-  add("CRIT",A.crit);add("Crit damage",A.critDmg,1);add("ASPD",A.aspd);add("ASPD %",A.aspdPct,1);add("ASPD (potion)",A.aspdMod);
-  add("MaxHP",A.hp);add("MaxHP %",A.hpPct,1);add("MaxSP",A.sp);add("MaxSP %",A.spPct,1);add("DEF",A.def);add("VIT DEF",A.vitDef,1);add("MDEF",A.mdef);
+// the added-up bonuses, in the status window's order: [label, value, "%", good when >0 (false: good when <0)], and for the lines that
+// make a number of the status window, that number before and after them (k: BUILD_LAST.orig / .fin; on the first line of a number only,
+// so STR and STR % share one "1 → 19", as do ASPD, ASPD % and the potion)
+function abilTotals(A,R){if(!A)return [];const S=["str","agi","vit","int","dex","luk"],out=[],seen=new Set(),add=(l,v,pct,up=true,k)=>{if(!v)return;
+    const o={l,v,pct:!!pct,good:up?v>0:v<0};if(k&&R&&R.orig&&R.orig[k]!=null&&R.fin[k]!=null&&!seen.has(k)){seen.add(k);o.from=R.orig[k];o.to=R.fin[k]}out.push(o)};
+  S.forEach(k=>add(k.toUpperCase(),A.st[k],0,true,k));S.forEach(k=>add(`${k.toUpperCase()} %`,A.stPct[k],1,true,k));
+  add("ATK",A.atk,0,true,"atk");add("ATK %",A.atkPct,1);add("MATK",A.matk,0,true,"matk");add("MATK %",A.matkPct,1);add("HIT",A.hit,0,true,"hit");add("FLEE",A.flee,0,true,"flee");add("Perfect Dodge",A.pd,0,true,"pd");
+  add("CRIT",A.crit,0,true,"crit");add("Crit damage",A.critDmg,1);add("ASPD",A.aspd,0,true,"aspd");add("ASPD %",A.aspdPct,1,true,"aspd");add("ASPD (potion)",A.aspdMod,0,true,"aspd");
+  add("MaxHP",A.hp,0,true,"hp");add("MaxHP %",A.hpPct,1,true,"hp");add("MaxSP",A.sp,0,true,"sp");add("MaxSP %",A.spPct,1,true,"sp");add("DEF",A.def,0,true,"def");add("VIT DEF",A.vitDef,1);add("MDEF",A.mdef,0,true,"mdef");
   add("Damage",A.phys.all,1);add("Magic damage",A.magic.all,1);add("Melee damage",A.melee,1);add("Ranged damage",A.ranged,1);add("Skill damage",A.skill,1);
   // the cast and delay cuts are kept as positive cuts: shown as the −x% the item says
   add("Variable cast",-A.vct,1,false);add("Fixed cast",-A.fct,1,false);add("After-cast delay",-A.acd,1,false);
@@ -32,10 +35,11 @@ function abilCond(A){if(!A)return [];const out=[],sg=v=>`${v>0?"+":"−"}${Math.
   return out}
 function renderNumWin(){const r=typeof BUILD_LAST!=="undefined"?BUILD_LAST:null,A=r&&r.acc,c=C(),build=c.mode==="build";
   const msg=t=>`<div class="note">${t}</div>`,num=(k,n)=>{const e=document.querySelector(`#numWin [data-numsec="${k}"] .numN`);if(e)e.textContent=n?String(n):""};
-  const tot=abilTotals(A),cond=abilCond(A),off=r?r.unmodelled||[]:[];
-  $("numAbil").innerHTML=!build?msg("Added up in Build from gear: your gear, cards, sets and buffs."):tot.length?tot.map(x=>`<div class="numRow"><span>${esc(x.l)}</span><b class="${x.txt?"":x.good?"good":"bad"}">${x.txt?esc(x.txt):`${x.v>0?"+":"−"}${fmtN(Math.abs(x.v))}${x.pct?"%":""}`}</b></div>`).join(""):msg("No bonuses yet: put on gear or tick a buff.");
-  $("numCond").innerHTML=!build?msg("In Build from gear."):cond.length?cond.map(x=>`<div class="${x.good?"good":"bad"}">${esc(x.t)}</div>`).join(""):msg("None");
-  $("numOff").innerHTML=!build?msg("In Build from gear."):off.length?off.map(x=>`<div>${esc(x)}</div>`).join(""):msg("None");
+  const tot=abilTotals(A,r),cond=abilCond(A),off=r?r.unmodelled||[]:[];
+  $("numAbil").innerHTML=!build?msg("Added up in Build from gear: your gear, cards, sets and buffs."):tot.length?tot.map(x=>`<div class="numRow"><span>${esc(x.l)}</span>${x.from!=null?`<span class="numFt mono" title="Before → after these bonuses">${fmtN(x.from)} → <b>${fmtN(x.to)}</b></span>`:""}<b class="${x.txt?"":x.good?"good":"bad"}">${x.txt?esc(x.txt):`${x.v>0?"+":"−"}${fmtN(Math.abs(x.v))}${x.pct?"%":""}`}</b></div>`).join(""):msg("No bonuses yet: put on gear or tick a buff.");
+  // Only some skills or monsters and Not added up show only when there's something in them
+  $("numCond").innerHTML=cond.map(x=>`<div class="${x.good?"good":"bad"}">${esc(x.t)}</div>`).join("");$("numCond").closest("[data-numsec]").hidden=!(build&&cond.length);
+  $("numOff").innerHTML=off.length?off.map(x=>`<div>${esc(x)}</div>`).join(""):"";$("numOff").closest("[data-numsec]").hidden=!(build&&off.length);
   num("abil",build&&tot.length);num("cond",build&&cond.length);num("off",build&&off.length);numWinApply()}
 // open / closed sections, and the window floating or pinned
 function numWinApply(){const el=$("numWin"),f=state.numWin;if(!el||!el.classList)return;
