@@ -264,7 +264,7 @@ t("random options come from the affix list, filtered to what the row's gear roll
     { k: "res_race_demon", v: 5 }, { k: "pres_ele_water", v: 6 }, { k: "sp_cost_percent", v: 4 }, { k: "mele_fire", v: 3 }];
   const r = BUILD.compute({ baseLv: 3, jobLv: 1, base, gear: { weapon: { id: 1, opts } } }, "Knight", aspdBase);
   // in the game's wording (data/affixnames.js)
-  assert.ok(r.unmodelled.includes("Blade option not counted: Heal Amount +8%"), r.unmodelled.join("; "));
+  assert.ok(!r.unmodelled.some(x => /Heal Amount/.test(x)) && r.acc.healPow === 8, r.unmodelled.join("; "));   // Heal power counts (Vitata's Heal)
   assert.ok(r.unmodelled.includes("Blade option not counted: Magical Damage to Fire Enemies +5%"));
   // ignore DEF of a race or of normal monsters counts against those monsters only (acc.ign), not as plain ignore DEF
   assert.ok(!r.unmodelled.some(x => x.includes("ignore_def_percent")));
@@ -303,7 +303,11 @@ t("affixes in the game's wording; Unbreakable on armor, with no value", () => {
   assert.equal(BUILD.optText("unbreakable", ""), "Unbreakable");
   // costume stones the model counts: Double Attack Stone (Lv 3, any weapon), Recovery Stone (1 SP per kill)
   const st = BUILD.compute({ baseLv: 3, jobLv: 1, base, stones: { garment: 25302, lower: 6745 } }, "Knight", aspdBase).acc;
-  assert.equal(st.daAny, 3); assert.equal(st.spKill, 1); assert.ok(!st.unmodelled.some(x => /Double Attack|SP per kill/.test(x)));
+  assert.equal(st.daAny, 3); assert.equal(st.spKill, 1);
+  // Recovery Stone (Upper): Heal received and HP items +2%; Recovery Skill Stone: Heal effect +3%
+  const rs = BUILD.compute({ baseLv: 3, jobLv: 1, base, stones: { upper: 6740 } }, "Knight", aspdBase).acc;
+  assert.deepEqual([rs.healRecv, rs.itemHp, rs.itemSp], [2, 2, 0]);
+  assert.equal(BUILD.compute({ baseLv: 3, jobLv: 1, base, stones: { upper: 6741 } }, "Knight", aspdBase).acc.healPow, 3); assert.ok(!st.unmodelled.some(x => /Double Attack|SP per kill/.test(x)));
   const r = BUILD.compute({ baseLv: 3, jobLv: 1, base, gear: { armor: { id: 2, opts: [{ k: "unbreakable", v: "" }] } } }, "Knight", aspdBase);
   assert.ok(!r.unmodelled.some(x => /Unbreakable/.test(x)));
 });
@@ -362,7 +366,8 @@ t("costume enchant stones: one per slot, plus the sets they complete", () => {
   assert.deepEqual([dm.acc.def, dm.acc.mdef, dm.acc.hit, dm.acc.flee], [20, 4, 5, 5]);
   // a stone only counts in its own slot; effects the model can't use are listed
   assert.equal(run({ middle: 6636 }).acc.st.str, 0);
-  assert.ok(run({ upper: 6740 }).unmodelled.includes("Recovery Stone (Upper): Heal and item-based HP recovery +2%"));
+  assert.equal(run({ middle: 6742 }).acc.hpPer10, 10);                       // Recovery Stone (Middle): 10 HP every 10 seconds
+  assert.ok(STONES.every(x => !x.off));                                      // every stone's effect is counted
   assert.ok(BUILD.STONE_SLOTS.every(z => STONES.some(x => x.slot === z.k)));
   assert.ok(STONE_SETS.every(z => z.need.every(i => BUILD.stone(i))));
 });

@@ -390,7 +390,9 @@ const isrPer10=()=>{const l=skLv(C(),"increase-sp-recovery");return l>0?Math.flo
 const ihrPer10=()=>{const l=skLv(C(),"increase-hp-recovery");return l>0?Math.floor(l*(5+num(cf("maxHp"))*0.002)):0};
 // HP back per second: natural regen and Increase HP Recovery (stop when you're overweight) plus HP-over-time consumables, which keep going
 // m: the monster in play, whose poison stops natural regen and Increase HP Recovery part of the time (poisonUp)
-const hpRegenPerSec=(m=SG_MOB||calcMob())=>(hpRegen6()/6+ihrPer10()/10)*(1-poisonUp(m))+consHPPerSec();
+// gearPer10: gear's HP every 10 s (c.bx.hpPer10, build mode: the Recovery Stone (Middle)), alongside Increase HP Recovery's
+const gearPer10=()=>num((C().bx||{}).hpPer10);
+const hpRegenPerSec=(m=SG_MOB||calcMob())=>(hpRegen6()/6+(ihrPer10()+gearPer10())/10)*(1-poisonUp(m))+consHPPerSec();
 // SP the attack itself costs per second (Spell Fist: its upkeep); defSP adds Energy Coat and Vitata's heals against the monster in play
 // Guillotine Fist spends all your SP (Max SP each use), whatever SP cost cuts you have
 const skillSPPerSec=()=>(C().a.asura?num(cf("maxSp")):(num(C().a.sp)+(fsUsed()?num(fsRow()[0])/FS_USES:0))*spCostMul())/useSec()+dlUpkeep()+convSpPerSec();
@@ -547,7 +549,8 @@ function defense(m){
 const HEAL_DELAY=0.3;
 const healSec=()=>Math.max(HEAL_DELAY,1/atkPerSec());
 // HP one Vitata Heal gives you: the box, + "Heal received +x%" from consumables (Ale's Blessing)
-const healHpEff=()=>num(CRD().healHp)*(1+consSum("heal_pct")/100);
+// × heal received (consumables, Assumptio…) and × your Heal power from gear (c.bx.healPow: Recovery Skill Stone, the Heal Amount affix)
+const healHpEff=()=>{const c=C(),bx=c.bx||{};return num(CRD().healHp)*(1+(consSum("heal_pct")+num(bx.healRecv))/100)*(1+num(bx.healPow)/100)};
 const healsPerSec=m=>{if(!cdOn("vitata")||!(healHpEff()>0))return 0;const hp=(defense(m)||{}).hp;return hp>0?hp/healHpEff():0};
 const healShare=m=>healsPerSec(m)*healSec();
 let SG_MOB=null; // monster the SP balance is worked out against
@@ -671,8 +674,9 @@ const REC_D={hpItem:"none",spItem:"none",overrides:{}};
 const REC=()=>{const c=C();if(!c.recovery||typeof c.recovery!=="object")c.recovery={};const r=c.recovery;for(const k in REC_D)if(r[k]==null||typeof r[k]!==typeof REC_D[k]||r[k]==="auto")r[k]=JSON.parse(JSON.stringify(REC_D[k]));return r};
 const recDisc=()=>!state.recovery||state.recovery.discount!==false;
 const REC_IDS=Object.keys(RECOVERY);
-// HP / SP items restore more with a consumable such as Ale's Blessing (+20%)
-const recMul=()=>1+consSum("rec_item_pct")/100;
+// HP / SP items restore more with a consumable such as Ale's Blessing (+20%), and with gear (c.bx.itemHp / itemSp: Recovery Stone,
+// Subjugation Team and Expedition boots), HP items by its HP bonus and SP items by its SP one
+const recMul=k=>{const bx=C().bx||{};return 1+(consSum("rec_item_pct")+num(k==="sp"?bx.itemSp:bx.itemHp))/100};
 // an item that can be the HP (kind "hp") or SP item; a "both" item is either
 const recFor=(id,kind)=>!!RECOVERY[id]&&(RECOVERY[id].kind===kind||RECOVERY[id].kind==="both");
 // one item with your changes, as an HP or SP item (kind, for a "both" item): avg restored (min and max averaged, × recMul; a pct item: that % of
@@ -682,7 +686,7 @@ const recFor=(id,kind)=>!!RECOVERY[id]&&(RECOVERY[id].kind===kind||RECOVERY[id].
 function recItem(id,kind){const b=RECOVERY[id];if(!b)return null;const o=REC().overrides[id]||{},v=k=>o[k]!=null?o[k]:b[k];
   const k=b.kind==="both"?(kind==="sp"?"sp":"hp"):b.kind,sp=b.kind==="both"&&k==="sp",pct=b.pct!=null?num(v("pct")):null;
   const min=pct!=null?Math.floor(num(cf(k==="hp"?"maxHp":"maxSp"))*pct/100):num(v(sp?"spMin":"min")),max=pct!=null?min:Math.max(min,num(v(sp?"spMax":"max")));
-  const avg=pct!=null?min:(min+max)/2*recMul(),w=num(v("w")),npc=v("npc"),disc=v("disc"),player=state.prices[id]>0?state.prices[id]:v("player");
+  const avg=pct!=null?min:(min+max)/2*recMul(k),w=num(v("w")),npc=v("npc"),disc=v("disc"),player=state.prices[id]>0?state.prices[id]:v("player");
   const src=npc!=null?(recDisc()&&disc!=null?"disc":"npc"):player!=null?"player":null,price=src?{disc,npc,player}[src]:null;
   return {id,name:b.name,kind:k,sp,pct,min,max,avg,w,wOk:b.wOk!==false,aOk:b.aOk!==false,npc,disc,player,src,price,per:price!=null&&avg>0?price/avg:null,perW:w>0?avg/w:null,edited:Object.keys(o).length>0}}
 // a "both" item is listed twice without a kind: as the HP item and as the SP item
@@ -692,7 +696,7 @@ const recAll=()=>!!(state.recovery&&state.recovery.all);
 const recShown=(x,picked)=>recAll()||!RECOVERY[x.id].more||x.edited||x.id===picked;
 // the item in use: the one you picked (one with no price costs nothing here); null with "none"
 function recPick(kind){const k=REC()[kind==="hp"?"hpItem":"spItem"];if(k==="none")return null;
-  if(k==="custom"){const c=C(),hp=kind==="hp",avg=num(hp?c.itemHp:c.itemSp)*recMul(),price=num(hp?c.itemHpPrice:c.itemPrice)*discMul();
+  if(k==="custom"){const c=C(),hp=kind==="hp",avg=num(hp?c.itemHp:c.itemSp)*recMul(kind),price=num(hp?c.itemHpPrice:c.itemPrice)*discMul();
     return {id:"custom",name:`Custom ${kind.toUpperCase()} item`,kind,avg,price,per:avg>0?price/avg:null,custom:true}}
   return recFor(k,kind)?recItem(k,kind):null}
 const spItemAmt=()=>{const p=recPick("sp");return p?num(p.avg):0};

@@ -2613,6 +2613,13 @@ t("event consumables: presets and the effect lines they use", () => {
   run(`C().consItems={"Ale's Blessing":true}`);
   near(run(`recItem("501").avg`), 54); near(run(`recItem("548").avg`), 32 * 1.2);
   run(`CRD().healHp=100`); near(run(`healHpEff()`), 120);
+  // gear (build mode): Heal received adds to the consumables', Heal power multiplies; HP and SP items each by their own bonus
+  run("C().bx={...(C().bx||{}),healRecv:2,healPow:3,itemHp:2,itemSp:3}");
+  near(run(`healHpEff()`), 100 * 1.22 * 1.03);
+  near(run(`recItem("501").avg`), 45 * 1.22);                              // Ale's Blessing +20% and the stone +2%
+  run("C().bx={...C().bx,healRecv:0,healPow:0,itemHp:0,itemSp:0}");
+  const r0 = run(`hpRegenPerSec(null)`); run("C().bx={...C().bx,hpPer10:10}");  // Recovery Stone (Middle): 10 HP every 10 s
+  near(run(`hpRegenPerSec(null)`), r0 + 1); run("C().bx={...C().bx,hpPer10:0}");
   run(`C().cons=[]`);
 });
 
