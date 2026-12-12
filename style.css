@@ -849,8 +849,8 @@ button.tile:hover{border-color:var(--line-strong)}
 #chartTip b,#goalTip b{font-family:var(--body);font-weight:600}
 
 /* ---- no character yet: the Monsters & maps tables show the game's numbers only, not the ones worked out for a character ---- */
-#mobTable.noChar :is(th,td):is(:nth-child(n+9):nth-child(-n+15),:nth-child(17)),
-#mapTable.noChar :is(th,td):is(:nth-child(6),:nth-child(9),:nth-child(10),:nth-child(12)){display:none}
+#mobTable.noChar :is(th,td):is(:nth-child(n+9):nth-child(-n+17),:nth-child(19)),
+#mapTable.noChar :is(th,td):is(:nth-child(6),:nth-child(n+9):nth-child(-n+12),:nth-child(14)){display:none}
 .mineSw{gap:6px;font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap}
 .noCharNote{padding:12px 14px;border:1px dashed var(--line-strong);border-radius:calc(12px*var(--sq))}
 #farmNoChar{display:none}
