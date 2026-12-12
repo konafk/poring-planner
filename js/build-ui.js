@@ -182,8 +182,8 @@ const PBUFF=[
     how:"Increase AGI Lv 10 + Priest Job Lv/10"},
   // Angelus on Zero: Max HP +50 and VIT-based DEF +5% per level (the VIT / 2 part of soft DEF), 30 s × level, the caster's whole party
   {k:"angelus",job:"Acolyte",name:"Angelus",lv:[1,10,10],fx:l=>[["hp",50*l],["vit_def_percent",5*l]]},
-  {k:"impositio",job:"Priest",name:"Impositio Manus",lv:[1,5,5],fx:l=>[["atk",5*l],["matk",5*l]],how:"Zero: ATK and MATK, not only weapon ATK"},
-  {k:"assumptio",job:"Priest",name:"Assumptio",lv:[1,5,5],fx:l=>[["def",50*l],["heal_pct",2*l]],how:"Zero: flat DEF, not classic's half damage"},
+  {k:"impositio",job:"Priest",name:"Impositio Manus",lv:[1,5,5],fx:l=>[["atk",5*l],["matk",5*l]]},
+  {k:"assumptio",job:"Priest",name:"Assumptio",lv:[1,5,5],fx:l=>[["def",50*l],["heal_pct",2*l]]},
   // Impressive Riff: After Attack Delay −2% a level, so +20% at Lv 10 (the client's SkillDescript_enUS, 2026-11-12)
   {k:"riff",job:"Bard",name:"Impressive Riff",lv:[1,10,10],fx:l=>[["aspd_percent",2*l]]},
   {k:"adren",job:"Blacksmith",name:"Adrenaline Rush",w:AXE_MACE,lv:[1,5,5],fx:l=>[["aspd_mod",6],["aspd_percent",10],["hit",5+3*l]],how:"axes and maces; HIT +5 + 3 per level from Zero's skill text"},
@@ -197,6 +197,8 @@ const PBUFF=[
     ["whirlwind","Whirlwind","Wind",l=>[["flee",3*l]]]].map(([k,name,gel,fx])=>({k,job:"Sage",name,gel,lv:[1,5,5],fx,
     eff:l=>`${gel} damage +${PB_GROUND_PCT[l]}%, `+fx(l).map(([t,v])=>PB_LABEL[t]?PB_LABEL[t](v):`${t.toUpperCase()} +${v}`).join(", ")}))];
 const PB_GROUND_PCT=[0,10,14,17,19,20];
+// the heading a job's buffs go under: a Priest's with the Acolyte's
+const pbGroup=j=>j==="Acolyte"||j==="Priest"?"Acolyte / Priest":j;
 // each buff's skill, for its icon
 const PB_ICON={blessing:"blessing",clementia:"clementia",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",assumptio:"assumptio",canto:"cantocandidus",riff:"impressive-riff",adren:"adrenaline-rush",endowFire:"endow-blaze",endowWater:"endow-tsunami",endowWind:"endow-tornado",endowEarth:"endow-quake",volcano:"volcano",deluge:"deluge",whirlwind:"whirlwind"};
 const pbuffOf=c=>{if(!c.pbuffs||typeof c.pbuffs!=="object")c.pbuffs={};return c.pbuffs};
@@ -263,11 +265,13 @@ function renderCons(){const c=C(),it=consItemsOf(c),ac=acctBuffsOf();
     <span class="note">${esc(p.show||p.eff||p.info||"")}${p.note?` · ${esc(p.note)}`:""}</span></div>`;
   $("consItems").innerHTML=CONS_PRESETS.filter(p=>!p.sec).map(ciTile).join("");
   // cooking: a dish per stat, its icon opening its details
-  const fd=foodOf(c);$("consFood").innerHTML=STAT6_UI.map(k=>{const id=+fd[k]||0,v=dishVal(k,id),K=k.toUpperCase();
-    return `<div class="eqrow" data-food="${k}"><label class="bar pbName">${v?`<a href="#" data-info="item:${id}" title="${esc(itemName(id))}">${itemIcon(id)}</a>`:""}${K} food
+  // every tile has an icon: the dish picked, else the stat's +10 dish (Mixed Dish Lv.10)
+  const foodIco=id=>id?`<a href="#" data-info="item:${id}" title="${esc(itemName(id))}">${itemIcon(id)}</a>`:"";
+  const fd=foodOf(c);$("consFood").innerHTML=STAT6_UI.map(k=>{const id=+fd[k]||0,v=dishVal(k,id),K=k.toUpperCase(),top=(dishes()[k]||[]).slice(-1)[0];
+    return `<div class="eqrow" data-food="${k}"><label class="bar pbName">${foodIco(v?id:top&&top[0])}${K} food
       <select data-f="dish" aria-label="${K} dish"><option value="">none</option>${(dishes()[k]||[]).map(([d,n])=>`<option value="${d}"${d===id&&v?" selected":""}>${K} +${n} · ${esc(itemName(d))}</option>`).join("")}</select></label>
       ${v?`<span class="note">${K} +${v} · the highest of this, Mixed Dish and Blessing of Yggdrasil counts</span>`:""}</div>`}).join("")+(()=>{const id=+fd.mix||0,v=mixVal(id);
-    return `<div class="eqrow" data-food="mix"><label class="bar pbName">${v?`<a href="#" data-info="item:${id}" title="${esc(itemName(id))}">${itemIcon(id)}</a>`:""}Mixed Dish
+    return `<div class="eqrow" data-food="mix"><label class="bar pbName">${foodIco(v?id:MIXED_DISH[MIXED_DISH.length-1][0])}Mixed Dish
       <select data-f="dish" aria-label="Mixed Dish"><option value="">none</option>${MIXED_DISH.map(([d,n])=>`<option value="${d}"${d===id?" selected":""}>All stats +${n} · Lv.${n}</option>`).join("")}</select></label>
       ${v?`<span class="note">All stats +${v} · per stat the highest of a stat dish, this and Blessing of Yggdrasil counts; its HP/SP recovery isn't counted</span>`:""}</div>`})();
   OWN_LISTS.forEach(L=>$(L.list).innerHTML=rowsOf(c,L.key).map((r,i)=>`<div class="eqrow" data-i="${i}">
@@ -279,12 +283,13 @@ function renderCons(){const c=C(),it=consItemsOf(c),ac=acctBuffsOf();
 function renderAspdBuffs(){const c=C(),k=potKey(c),act=document.activeElement;$("consOff").hidden=c.mode==="build"||addOnTop(c);
   $("clanSel").value=CLANS[c.clan]?c.clan:"";// in Job & level: what it gives goes in the field's tooltip, so the row keeps one height
   $("clanWrap").title=`The clan you joined at its Clan Master: a buff that stays on. ${CLANS[c.clan]?clanEff(CLANS[c.clan]):"Two stats +1, Max HP +30, Max SP +10"}.`+(c.mode==="build"?" Counted in Build from gear":" Counted only in Build from gear: your status window already shows it");
-  if(act!==$("potType"))$("potType").innerHTML=Object.entries(ASPD_POT).filter(([key])=>potJobOk(key)).map(([key,p])=>{const lvOk=potLvOk(key);
-    return `<option value="${key}"${key===k?" selected":""}${lvOk?"":" disabled"}>${p.name} (${p.mod})${lvOk?"":` · Base Lv ${p.lv}+`}</option>`}).join("");
-  // the potion in use, its icon opening its details like the other item names
-  $("potIcon").innerHTML=k?`<a href="#" data-info="item:${ASPD_POT[k].id}" title="${esc(ASPD_POT[k].name)}">${itemIcon(ASPD_POT[k].id)}</a>`:"";
-  // grouped by the job that casts them, in the order the jobs first come up in PBUFF
-  if(!$("pbuffList").contains(act))$("pbuffList").innerHTML=[...new Set(PBUFF.map(b=>b.job))].map(j=>`<h4 class="pbJob">${esc(j)}</h4>`+PBUFF.filter(b=>b.job===j).map(b=>{const o=pbuffOf(c)[b.k]||{},off=b.w&&!b.w.includes(c.weapon),own=PB_SELF[b.k]&&(c.buffs||{})[PB_SELF[b.k]]&&skLv(c,PB_SELF[b.k]),
+  // a tile per potion this job can drink, one ticked at a time (c.potOn, c.potType); below its Base Lv it can't be ticked.
+  // The ticked one shows your ASPD with it and what it costs (potInfo, events.js)
+  $("potTiles").innerHTML=Object.entries(ASPD_POT).filter(([key])=>potJobOk(key)).map(([key,p])=>{const lvOk=potLvOk(key),on=!!c.potOn&&key===k;
+    return `<div class="eqrow" data-pot="${key}"><label class="bar pbName"><input type="checkbox" data-f="on" ${on?"checked":""}${lvOk?"":" disabled"}><a href="#" data-info="item:${p.id}" title="${esc(p.name)}">${itemIcon(p.id)}</a>${esc(p.name)}</label>
+      <span class="note">ASPD potion value ${p.mod}${lvOk?"":` · <span class="warnc">Base Lv ${p.lv}+</span>`}${on?' · <span id="potInfo"></span>':""}</span></div>`}).join("");
+  // grouped by the job that casts them (Acolyte and Priest together), in the order the jobs first come up in PBUFF
+  if(!$("pbuffList").contains(act))$("pbuffList").innerHTML=[...new Set(PBUFF.map(b=>pbGroup(b.job)))].map(j=>`<h4 class="pbJob">${esc(j)}</h4>`+PBUFF.filter(b=>pbGroup(b.job)===j).map(b=>{const o=pbuffOf(c)[b.k]||{},off=b.w&&!b.w.includes(c.weapon),own=PB_SELF[b.k]&&(c.buffs||{})[PB_SELF[b.k]]&&skLv(c,PB_SELF[b.k]),
       base=Object.keys(PB_OVER).find(x=>PB_OVER[x]===b.k),repl=o.on&&base&&PB_SELF[base]&&(c.buffs||{})[PB_SELF[base]]&&skLv(c,PB_SELF[base]);
     return `<div class="eqrow" data-pb="${b.k}"><label class="bar pbName"><input type="checkbox" data-f="on" ${o.on?"checked":""}>${PB_ICON[b.k]?iconHtml("skill",PB_ICON[b.k]):""}${esc(b.name)}</label>
     ${b.lv?b.lv[3]?`<label class="bar">${b.lv[3]} <input data-f="lv" type="number" min="${b.lv[0]}" max="${b.lv[1]}" value="${pbLv(b,o)}" class="w-xs"></label>`
@@ -303,7 +308,8 @@ $("pbuffList").addEventListener("input",e=>{const f=e.target.dataset.f,row=e.tar
 $("clanSel").innerHTML=`<option value="">none</option>`+Object.entries(CLANS).map(([k,x])=>`<option value="${k}">${esc(x.name.replace(/ Clan$/,""))}</option>`).join("");
 $("clanSel").addEventListener("change",e=>{const c=C();if(e.target.value)c.clan=e.target.value;else delete c.clan;save();renderAll()});
 $("addOnTop").addEventListener("change",e=>{C().addOnTop=e.target.checked;save();renderAll()});
-$("potType").addEventListener("change",e=>{C().potType=e.target.value;save();renderAll()});
+$("potTiles").addEventListener("change",e=>{const row=e.target.closest("[data-pot]");if(!row||e.target.dataset.f!=="on")return;const c=C();
+  if(e.target.checked){c.potOn=true;c.potType=row.dataset.pot}else c.potOn=false;save();renderAll()});
 const consNote=()=>OWN_LISTS.forEach(L=>{const bad=rowsOf(C(),L.key).filter(r=>r.on).flatMap(r=>parseCons(r.eff).bad.map(x=>`${r.name||L.what}: ${x}`));
   $(L.note).innerHTML=bad.length?`<span class="bad">Not understood: ${bad.map(esc).join(", ")}</span>`:""});
 $("consFood").addEventListener("change",e=>{const row=e.target.closest("[data-food]");if(!row||e.target.dataset.f!=="dish")return;const fd=foodOf(C());
