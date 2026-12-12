@@ -381,7 +381,7 @@ $("pbuffList").addEventListener("input",e=>{const f=e.target.dataset.f,row=e.tar
   if(f==="on"&&o.on){const k=row.dataset.pb,pair=PB_PAIRS.find(p=>p.includes(k)),grp=x=>x.el?"el":x.gel?"gel":x.one||"",g=grp(PBUFF.find(y=>y.k===k));
     PBUFF.filter(x=>x.k!==k&&(g&&grp(x)===g||pair&&pair.includes(x.k))).forEach(x=>{const q=pbuffOf(C())[x.k];if(q)q.on=false;
       const box=$("pbuffList").querySelector(`[data-pb="${x.k}"] [data-f="on"]`);if(box)box.checked=false});
-    // a weapon element from someone else replaces the one picked in Element (converter, your own skill, best per monster)
+    // a weapon element from someone else replaces the one picked in Element (converter, your own skill)
     if(g==="el"){const c=C();c.converters=false;c.convEl=""}}
   // the list isn't redrawn while you type in it, so the effect text follows the level here
   {const b=PBUFF.find(x=>x.k===row.dataset.pb),el=row.querySelector("[data-pbeff]");if(b&&el)el.innerHTML=pbEffHtml(b,pbLv(b,o))}save();renderAll()});

@@ -9,7 +9,8 @@ const wElNow=()=>(pEndow()||{}).el||C().wElem;
 const atkEl=()=>{const a=C().a;if(a.type==="spellfist")return EL_OVR||sfBolts()[0]||"Fire";return a.el==="W"?(EL_OVR||wElNow()):a.el};
 // weapon endows: elemental converters (Fire/Water/Earth/Wind), Cursed Water (Shadow), the Lv.5 Aspersio Scroll (Holy), an Assassin's
 // Enchant Poison and a Sage's Endows change the weapon element for basic attacks and weapon-element skills. One is on at a time:
-// c.convEl picks it, or "" to try each (and your weapon's own element) and take the best per monster / map
+// c.convEl picks it. With "" the maths tries each (and your weapon's own element) and takes the best per monster / map: the page no
+// longer offers that (the Best per monster / map tile is gone, and a save with it loads with Element off, state.js), the tests still use it
 // items (bought from players, at what players pay for them: state.prices, as on the Market tab): what one use takes and how many minutes
 // it lasts (the client's text). Converters and Cursed Water last 20 minutes, so 3 an hour; the Aspersio Scroll casts Aspersio Lv 5 (180 s)
 // and uses up a Holy Water too, so 20 of each an hour. None on your weapon's own element
@@ -57,12 +58,12 @@ const convUsesHr=el=>convIds(el).length&&convMin(el)>0?60/convMin(el):0;
 const convNpc=el=>convIsSk(el);
 const convItemPrice=(el,id)=>convNpc(el)?(shopPrice(id)||0)*discMul():state.prices[id]>0?state.prices[id]:0;
 const convPrice=el=>convIds(el).reduce((t,id)=>t+convItemPrice(el,id),0);
-// the Element tiles (Buffs): best per monster / map, then each element's skill (learned) and converter, one ticked at a time
-function renderConvTiles(c=C()){const now=!c.converters?"":convFixed()?convFixed()+(convSkLv(convFixed())>0&&convItemOn(convFixed())?":item":""):"auto";
+// the Element tiles (Buffs): each element's skill (learned) and converter, one ticked at a time
+function renderConvTiles(c=C()){const now=c.converters&&convFixed()?convFixed()+(convSkLv(convFixed())>0&&convItemOn(convFixed())?":item":""):"";
   const item=el=>{const id=(CONV_ITEMS[el]||{ids:[]}).ids[0];return [el+(convSkLv(el)>0?":item":""),el,/converter/.test(convName(el))||convSkLv(el)>0?`${el} converter`:convName(el),id?itemIcon(id):""]};
-  const rows=[["auto","","Best per monster / map",""],...convEls().flatMap(el=>convSkLv(el)>0?[[el,el,convSk(el).name.trim(),iconHtml("skill",convSk(el).slug)],...(CONV_ITEMS[el]?[item(el)]:[])]:[item(el)])];
+  const rows=[...convEls().flatMap(el=>convSkLv(el)>0?[[el,el,convSk(el).name.trim(),iconHtml("skill",convSk(el).slug)],...(CONV_ITEMS[el]?[item(el)]:[])]:[item(el)])];
   $("convTiles").innerHTML=rows.map(([v,el,name,ico])=>`<div class="eqrow" data-conv="${v}"><label class="bar pbName"><input type="checkbox" data-f="on" ${v===now?"checked":""}>${ico}${esc(name)}</label>
-    <span class="note">${el?`Weapon element <span class="el ${el}">${el}</span>`:"the best element for each monster or map"}</span></div>`).join("")}
+    <span class="note">Weapon element <span class="el ${el}">${el}</span></span></div>`).join("")}
 const convElNow=()=>convOn()?EL_OVR||convFixed():"";
 const convCostHr=()=>{const el=convElNow();return el&&el!==wElNow()?convUsesHr(el)*convPrice(el):0};
 // a skill's SP: recast as it runs out (none when your weapon has that element already)
