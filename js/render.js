@@ -12,9 +12,16 @@ const syncCardRows=()=>{const c=C(),b=c.mode==="build",cd=CRD(),ks=killSpOn(),wh
 // status-window mode: a two-handed weapon closes the shield tick box and the left hand
 function handsUi(c){const both=BUILD.twoHanded(c.weapon);$("shield").checked=!!c.shield&&!both;$("shield").disabled=both;$("lw").disabled=both;
   $("shieldNote").textContent=both?`${c.weapon}: it takes both hands, so no shield${state.job==="Assassin"?" or left-hand weapon":""}`:`${state.job} shield penalty: ASPD −${BUILD.SHIELD_ASPD[state.job]??"?"}${state.job==="Assassin"?"; it replaces a left-hand weapon":""}. Ticking or unticking moves the ASPD above`}
+// the attack list. A card's attack (Card: Magnum Break…) only while the card's in your gear in build mode, or when it's the one picked;
+// rebuilt when that changes (force: always, from syncChar)
+let PRESET_KEY="";
+const fillPresets=(c,force)=>{const P=JOBS[state.job].p,show=(p,i)=>!p.card||c.mode!=="build"||i===c.preset||cardsInGear(c,[p.card])>0;
+  const key=state.job+"|"+P.map((p,i)=>show(p,i)?1:0).join("");if(!force&&key===PRESET_KEY)return;PRESET_KEY=key;
+  $("preset").innerHTML=P.map((p,i)=>show(p,i)?`<option value="${i}">${esc(p.name)}</option>`:"").join("")+'<option value="-1">Custom</option>';
+  $("preset").value=String(c.preset??0)};
 const syncChar=()=>{
   const c=C();$("job").value=noChar()?"":state.job;renderEq();renderCons();
-  $("preset").innerHTML=JOBS[state.job].p.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join("")+'<option value="-1">Custom</option>';
+  fillPresets(c,true);
   $("preset").value=String(c.preset??0);renderSkills();
   ["baseLv","jobLv","atkTxt","matkTxt","hitTxt","fleeTxt","aspd","defTxt","maxHp","maxSp","intTxt","wAtk","fctSec","normalPct","myElPct","ignDef","ignMdef","mastery","rangePct","skillPct","crit","critDmg","fixedShare","vctPct","fctPct","acdPct","dmgBonus","atkPct","matkPct","nameSel","namePct","itemSp","itemPrice","itemHp","itemHpPrice","mobInterval","hitScale"].forEach(k=>$(k).value=c[k]??"");["curW","maxW","gymLv"].forEach(k=>$(k).value=num(c[k])>0?c[k]:"");$("wAtk").value=num(c.wAtk)>0?c.wAtk:"";
   $("hpRegen6").value=num(c.hpRegen6)>0?c.hpRegen6:"";
@@ -71,7 +78,7 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
     +(els.some(el=>!convNpc(el)&&convIds(el).length)?`<span class="muted">items from players</span>`:"")}
   {const m=convOn()&&calcMob();$("convInfo").innerHTML=m?`vs ${esc(m.name)} (${m.el||"Neutral"} ${m.elv||1}): ${convAll().map(el=>elRateHtml(el,elemMult(m,el))).join(" · ")} → ${convFixed()?`using ${convFixed()}`:`best ${esc(mobRow(m,walkSec()).el2)}`}`:""}
   if(typeof renderStatNote==="function")renderStatNote();
-  const c=C(),a=c.a,p=JOBS[state.job].p[c.preset];
+  const c=C(),a=c.a,p=JOBS[state.job].p[c.preset];fillPresets(c);
   $("atkSummary").textContent=a.type==="spellfist"?`· ${[sfOn()?`Spell Fist Lv ${G().sfLv}: ${Math.round(sfChance()*100)}% per attack, ${sfPct()}% MATK`:"",hsOnNow()?`Hindsight Lv ${hsLvN()}: ${Math.round(hsChance()*100)}% per attack, a Lv ${hsBoltLv()} bolt`:""].filter(Boolean).join(" · ")||"Spell Fist and Hindsight off"} with ${sfBolts().map(b=>({Fire:"Fire",Water:"Cold",Wind:"Lightning"})[b]).join(" / ")||"no"} bolts`:`· ${a.type==="magic"?"Magic":a.type==="auto"?"Basic attacks":"Physical"} ${a.pct}% × ${a.hits} ${atkEl()}${a.targets>1?` · ${a.targets} targets`:""}${p&&p.note?` · ${p.note}`:""}`;
   {const ac=AC(),s=acSpell(),basic=a.type==="auto"||a.type==="spellfist";$("acInfo").innerHTML=ac.on?(basic?`${s.pct}% × ${s.hits} ${s.el} MATK (Lv ${s.lv}), no SP`:'<span class="bad">only procs on basic attacks: pick a basic attack or Spell Fist</span>'):""}
   // the auto-cast cards in your gear (build mode), each with what it casts and its chance per swing that connects

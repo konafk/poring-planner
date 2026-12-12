@@ -136,6 +136,13 @@ const FIELD_ITEM={volcano:"Blue Gemstone",deluge:"Blue Gemstone",whirlwind:"Blue
   ss("Fire Bolt Lv7","Fire",100,7,INT2);ss("Cold Bolt Lv7","Water",100,7,INT2);ss("Lightning Bolt Lv7","Wind",100,7,INT2);
   ss("Jupitel Thunder Lv7","Wind",100,9);ss("Fire Ball Lv7","Fire",280,1,null,"Splash on nearby monsters not counted");ss("Frost Driver Lv7","Water",170,1);
   ss("Soul Strike Lv7","Ghost",100,4,null,"+35% vs Undead element not included");ss("Napalm Beat Lv7","Ghost",140,1);ss("Earth Spike Lv5","Earth",200,5,[["int",1]],"Max level is 5")})();
+// skills a card lets any job use, as attacks: appended to every job's list, so saved preset indexes stay put. card: the card it needs (the
+// list shows it only while that card is in your gear in build mode, or always in status window mode). Zero's skill data: Magnum Break
+// Lv3 160% Fire, 30 SP; Envenom Lv3 100% Poison, 12 SP, plus a flat +45 not included (as the Thief's own)
+const CARD_ATK=(()=>{const mb=SWORD.find(x=>x.name==="Magnum Break Lv10"),ev=THIEF.find(x=>x.name==="Envenom Lv10");
+  return [{...mb,name:"Card: Magnum Break Lv3",pct:160,card:4084,note:"Marine Sphere Card. 5x5 around you"},
+    {...ev,name:"Card: Envenom Lv3",card:4048,note:"Poison Spore Card. Plus a flat +45 damage, not included"}]})();
+Object.values(JOBS).forEach(j=>CARD_ATK.forEach(p=>j.p.push({...p})));
 // Shadow Spell auto-cast damage per proc (0 when the attack has none)
 const SS_CHANCE=0.3,SS_MATK=50;
 const ssDmg=m=>{const s=C().a.ss;if(!s)return 0;let p=num(s.pct);s.sadd.forEach(([k,f])=>{const v=statVal(C(),k);if(v!=null)p+=v*f});return magicDmg(m,p,s.el,SS_MATK)*s.hits};

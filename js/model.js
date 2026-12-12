@@ -88,7 +88,12 @@ const ocMul=()=>1+skRate("overcharge")/100;
 // Discount on what you buy from NPCs (ASPD potion, skill items, Custom HP / SP items): the account's Buy with Discount box, taken as
 // a Merchant on the account with Discount Lv 10 (−24%) buying for every character. Recovery items use their measured Discount prices
 const DISC_LV10=24;
-const discMul=()=>recDisc()?1-DISC_LV10/100:1;
+// without the account's, the Pirate Skeleton Card's Discount Lv 5 (15%, Zero's skill data) when it's in your gear (build mode). A character's
+// own learned Discount isn't counted: the account box stands for it
+const PIRATE_SKELETON=4073;
+const ownDisc=()=>cardsInGear(C(),[PIRATE_SKELETON])>0?15:0;
+const discPct=()=>Math.max(recDisc()?DISC_LV10:0,ownDisc());
+const discMul=()=>1-discPct()/100;
 // the ASPD potion: the Tool Dealer's price for the one in use (data/shops.js), 30 minutes each (the user, 14 November 2026)
 const POT_MIN=30;
 const potPrice=(c=C())=>{const k=potKey(c);return k&&typeof shopPrice==="function"?shopPrice(ASPD_POT[k].id)||0:0};
@@ -712,7 +717,8 @@ function recItem(id,kind){const b=RECOVERY[id];if(!b)return null;const o=REC().o
   const k=b.kind==="both"?(kind==="sp"?"sp":"hp"):b.kind,sp=b.kind==="both"&&k==="sp",pct=b.pct!=null?num(v("pct")):null;
   const min=pct!=null?Math.floor(num(cf(k==="hp"?"maxHp":"maxSp"))*pct/100):num(v(sp?"spMin":"min")),max=pct!=null?min:Math.max(min,num(v(sp?"spMax":"max")));
   const avg=pct!=null?min:(min+max)/2*recMul(k),w=num(v("w")),npc=v("npc"),disc=v("disc"),player=state.prices[id]>0?state.prices[id]:v("player");
-  const src=npc!=null?(recDisc()&&disc!=null?"disc":"npc"):player!=null?"player":null,price=src?{disc,npc,player}[src]:null;
+  // the account's Discount: its measured price; else your own or the card's: the NPC price × (1 − Discount %)
+  const src=npc!=null?(recDisc()&&disc!=null?"disc":"npc"):player!=null?"player":null,price=src==="npc"&&!recDisc()&&ownDisc()>0?Math.floor(npc*(1-ownDisc()/100)):src?{disc,npc,player}[src]:null;
   return {id,name:b.name,kind:k,sp,pct,min,max,avg,w,wOk:b.wOk!==false,aOk:b.aOk!==false,npc,disc,player,src,price,per:price!=null&&avg>0?price/avg:null,perW:w>0?avg/w:null,edited:Object.keys(o).length>0}}
 // a "both" item is listed twice without a kind: as the HP item and as the SP item
 const recItems=kind=>REC_IDS.flatMap(id=>(RECOVERY[id].kind==="both"?["hp","sp"]:[RECOVERY[id].kind]).filter(k=>!kind||k===kind).map(k=>recItem(id,k)));

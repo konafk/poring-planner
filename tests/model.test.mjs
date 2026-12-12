@@ -1510,6 +1510,20 @@ t("cards that give items on kills add to zeny per kill: reported chances, each c
   run("C().mode='status'"); assert.equal(run(`cardDrops(${M}).length`), 0);
 });
 
+t("cards that give a skill: Marine Sphere's Magnum Break and Poison Spore's Envenom as attacks, Pirate Skeleton's Discount", () => {
+  setup("Knight", { st: {}, skills: {}, itemPrice: 1000, potOn: true, potType: "conc", cons: [] });
+  const p = JSON.parse(run(`JSON.stringify(JOBS.Knight.p.filter(x=>x.card).map(x=>[x.name,x.pct,x.el,x.sp,x.card]))`));
+  assert.deepEqual(p, [["Card: Magnum Break Lv3", 160, "Fire", 30, 4084], ["Card: Envenom Lv3", 100, "Poison", 12, 4048]]);
+  assert.equal(run(`JOBS.Rogue.p.filter(x=>x.card).length`), 2);                        // every job, after Plagiarism's copies
+  assert.equal(run(`presetSkill(JOBS.Knight.p.find(x=>x.card))`), null);                 // your own Magnum Break level doesn't change it
+  run("state.recovery.discount=false;state.prices={};state.npcPrices={}");
+  const full = run("potCostHr()");
+  run("C().mode='build';C().build={gear:{acc1:{cards:[4073]}}}");                         // Pirate Skeleton: Discount Lv 5, −15%
+  near(run("potCostHr()"), full * 0.85);
+  run("state.recovery.discount=true"); near(run("discMul()"), 0.76);                     // the account's Lv 10 is higher
+  run("C().mode='status';state.recovery.discount=false"); near(run("potCostHr()"), full);
+});
+
 t("Job Essence SP cost lines: flat and % for the skill they name", () => {
   const MB = { name: "Magnum Break Lv10", type: "phys", pct: 300, hits: 1, el: "Fire", cast: 0, delay: 0, sp: 30, targets: 1 };
   setup("Knight", { atkTxt: "100+300", wAtk: 0, wElem: "Neutral", hitTxt: "300", crit: 0, aspd: 170, defTxt: "10+10", hitScale: 1, mobInterval: 1.5, st: {}, skills: {}, a: MB });

@@ -30,7 +30,7 @@ const skRow=(s,lv)=>{const r=(s.lv||[])[lv-1]||[];const m=String(r[7]||"").match
 // attack presets are max-level; with a skill tree they scale to the learned level using the data's level rows
 const SK_ALIAS={"frost driver":"frost-diver"};
 const normSk=x=>String(x).toLowerCase().replace(/\(.*?\)/g,"").replace(/\blv\s*\d+\b/g,"").replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim();
-function presetSkill(p){if(!p||p.type==="spellfist"||/^(copied:|basic attack|combo)/i.test(p.name))return null;const S=skOf(state.job),n=normSk(p.name);
+function presetSkill(p){if(!p||p.type==="spellfist"||/^(copied:|card:|basic attack|combo)/i.test(p.name))return null;const S=skOf(state.job),n=normSk(p.name);
   const slug=SK_ALIAS[n]||Object.keys(S).find(k=>normSk(S[k].name)===n)||Object.keys(S).find(k=>n.startsWith(normSk(S[k].name)));return slug?S[slug]:null}
 function levelPreset(p,c){if(p.type==="spellfist")return sgPreset(p,c);const s=presetSkill(p),a={...p};if(!s||!hasTree(c))return {a};const lv=skLv(c,s.slug);if(lv>=s.max)return {a,lv,s};if(lv<=0)return {a,lv:0,s};
   const hi=skRow(s,s.max),lo=skRow(s,lv),k=i=>hi[i]&&lo[i]!=null?lo[i]/hi[i]:null;
