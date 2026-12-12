@@ -301,6 +301,9 @@ t("affixes in the game's wording; Unbreakable on armor, with no value", () => {
   const ub = BUILD.optChoices("armor", BUILD.item(2)).find(o => o.k === "unbreakable");
   assert.ok(ub && ub.range === null && !BUILD.optChoices("weapon", BUILD.item(1)).some(o => o.k === "unbreakable"));
   assert.equal(BUILD.optText("unbreakable", ""), "Unbreakable");
+  // costume stones the model counts: Double Attack Stone (Lv 3, any weapon), Recovery Stone (1 SP per kill)
+  const st = BUILD.compute({ baseLv: 3, jobLv: 1, base, stones: { garment: 25302, lower: 6745 } }, "Knight", aspdBase).acc;
+  assert.equal(st.daAny, 3); assert.equal(st.spKill, 1); assert.ok(!st.unmodelled.some(x => /Double Attack|SP per kill/.test(x)));
   const r = BUILD.compute({ baseLv: 3, jobLv: 1, base, gear: { armor: { id: 2, opts: [{ k: "unbreakable", v: "" }] } } }, "Knight", aspdBase);
   assert.ok(!r.unmodelled.some(x => /Unbreakable/.test(x)));
 });
@@ -359,7 +362,7 @@ t("costume enchant stones: one per slot, plus the sets they complete", () => {
   assert.deepEqual([dm.acc.def, dm.acc.mdef, dm.acc.hit, dm.acc.flee], [20, 4, 5, 5]);
   // a stone only counts in its own slot; effects the model can't use are listed
   assert.equal(run({ middle: 6636 }).acc.st.str, 0);
-  assert.ok(run({ garment: 25302 }).unmodelled.includes("Double Attack Stone (Garment): Double Attack Lv 3 with any weapon"));
+  assert.ok(run({ upper: 6740 }).unmodelled.includes("Recovery Stone (Upper): Heal and item-based HP recovery +2%"));
   assert.ok(BUILD.STONE_SLOTS.every(z => STONES.some(x => x.slot === z.k)));
   assert.ok(STONE_SETS.every(z => z.need.every(i => BUILD.stone(i))));
 });

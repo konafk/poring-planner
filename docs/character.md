@@ -27,6 +27,10 @@ The tab is long, so a list of its sections (Stats, Gear, Equipment stats, Advanc
 
 Thief's Double Attack (and so Assassin's and Rogue's) works only with a dagger in the right hand: basic attacks hit twice 7% × its level of the time (70% at Lv10) and get HIT +1% × its level on the hit chance. It's read from your skill tree; without one, the attacks that name it ("Basic attack (Double Attack Lv10)", Rogue's Shadow Spell) count Lv10. With a sword, axe or katar it does nothing, so on Medium monsters such as orcs a dagger (75% size modifier × 1.7) beats a Saber (100%) at the same ATK.
 
+The **Double Attack Stone (Garment)** gives Double Attack Lv 3 with any weapon (21% of basic attacks hit twice, HIT +3%); with a dagger and your own Double Attack the higher level counts. Under Spell Fist it doubles the swing and its bolt like Side Winder does, the higher of the two chances counting. A double attack still counts as one attack: Duple Light's orbs, Hindsight and card auto-casts roll once per swing.
+
+The **Recovery Stone (Lower)** adds 1 SP per kill of any monster, with any attack, over the time each kill takes (shown with the cards' SP in Cards & effects). Stone sets (an Exchange pair, the Critical and Variable Casting stones) show under each costume in Special Equip: their bonus when complete, else the stones missing.
+
 ## Assassin dual wield
 
 Put a dagger, one-handed sword or one-handed axe in the left hand. In Status window mode, use the Left hand fields; the "Wearing a shield" tick box (any job) and the Left hand swap each other out and move your typed ASPD by the shield or left-weapon penalty. In Build mode, use the "Shield / left hand" row.

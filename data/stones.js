@@ -54,11 +54,11 @@ const STONES=[
 {id:6718,name:"MaxSP Stone (Lower)",slot:"lower",b:[["sp",null,null,10]]},
 {id:25014,name:"MDEF Stone (Lower)",slot:"lower",b:[["mdef",null,null,4]]},
 {id:25305,name:"Critical Stone (Lower)",slot:"lower",b:[["crit_damage_percent",null,null,3]]},
-{id:6745,name:"Recovery Stone (Lower)",slot:"lower",b:[],off:"Recovers 1 SP per kill"},
+{id:6745,name:"Recovery Stone (Lower)",slot:"lower",b:[["sp_per_kill",null,null,1]]},
 {id:25174,name:"Variable Casting Stone (Lower)",slot:"lower",b:[["cast_time_variable_percent",null,null,-3]]},
 {id:6908,name:"ASPD Stone (Garment)",slot:"garment",b:[["aspd",null,null,1]]},
 {id:25303,name:"Critical Stone (Garment)",slot:"garment",b:[["crit_damage_percent",null,null,20]]},
-{id:25302,name:"Double Attack Stone (Garment)",slot:"garment",b:[],off:"Double Attack Lv 3 with any weapon"},
+{id:25302,name:"Double Attack Stone (Garment)",slot:"garment",b:[["double_attack",null,null,3]]},
 {id:25306,name:"Variable Casting Stone (Garment)",slot:"garment",b:[["cast_time_variable_percent",null,null,-10]]}];
 const STONE_SETS=[
 {name:"Critical Stones (Upper, Middle, Lower)",need:[25304,25060,25305],b:[["crit_damage_percent",null,null,6]]},

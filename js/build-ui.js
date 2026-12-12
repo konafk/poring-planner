@@ -30,7 +30,7 @@ function applyBuild(){const c=C();if(c.mode!=="build"){BUILD_LAST=null;c.bx=cons
   const ofSk=(o,n)=>Object.entries(o).reduce((t,[k,v])=>k.toLowerCase()===n?t+v:t,0),bolt={Fire:ofSk(A.skillOf,"fire bolt"),Water:ofSk(A.skillOf,"cold bolt"),Wind:ofSk(A.skillOf,"lightning bolt")};
   Object.assign(c,{atkTxt:F.atkTxt,matkTxt:F.matkTxt,hitTxt:F.hitTxt,fleeTxt:F.fleeTxt,defTxt:F.defTxt,intTxt:F.intTxt,wAtk:F.wAtk,crit:F.crit,critDmg:F.critDmg,
     atkPct:F.atkPct,matkPct:F.matkPct,rangePct:isRangedHit(c.a,F.weapon)?A.ranged:A.melee,skillPct:A.skill+match(A.skillOf),vctPct:F.vctPct+match(A.vctOf),fctPct:Math.max(F.fctPct,top(A.fctOf)),acdPct:F.acdPct,ignDef:F.ignDef,ignMdef:F.ignMdef,
-    weapon:F.weapon,wElem:F.wElem,lw:F.lw,lwAtk:F.lwAtk,lwElem:F.lwElem,st:{...(c.st||{}),...F.st},bx:{phys:A.phys,magic:A.magic,dist:{melee:A.melee,ranged:A.ranged},myEle:A.myEle,taken:A.taken,exp:A.exp,drop:A.drop,critRace:A.critRace,spCost:A.spCost,spRec:A.spRec,hpRec:A.hpRec,ign:A.ign,bolt}});
+    weapon:F.weapon,wElem:F.wElem,lw:F.lw,lwAtk:F.lwAtk,lwElem:F.lwElem,st:{...(c.st||{}),...F.st},bx:{phys:A.phys,magic:A.magic,dist:{melee:A.melee,ranged:A.ranged},myEle:A.myEle,taken:A.taken,exp:A.exp,drop:A.drop,critRace:A.critRace,daAny:A.daAny,spKill:A.spKill,spCost:A.spCost,spRec:A.spRec,hpRec:A.hpRec,ign:A.ign,bolt}});
   c.shield=r.shield;if(F.aspd!=null)c.aspd=F.aspd;if(F.maxHp!=null)c.maxHp=F.maxHp;if(F.maxSp!=null)c.maxSp=F.maxSp;
   // in-game Max HP / SP typed under "Check against the game" win: they include anything the build can't see (buffs, a stale job change)
   const ck=buildOf(c).check||{};if(num(ck.hp)>0)c.maxHp=num(ck.hp);if(num(ck.sp)>0)c.maxSp=num(ck.sp)}
@@ -505,7 +505,7 @@ function optBoxes(slot,g,it){const ch=BUILD.optChoices(slot,it),gk=BUILD.optGear
 // costume enchant stones: a list per costume slot, each stone with what it gives
 const STONE_FX={str:"STR",agi:"AGI",vit:"VIT",int:"INT",dex:"DEX",luk:"LUK",crit:"CRIT",hit:"HIT",flee:"FLEE",def:"DEF",mdef:"MDEF",hp:"MaxHP",sp:"MaxSP",aspd:"ASPD",
   atk:"ATK",matk:"MATK",exp_percent:"EXP %",damage_percent:"Physical damage %",hp_recovery_percent:"HP recovery %",attack_delay_percent:"After-attack delay %",atk_percent:"ATK %",matk_percent:"MATK %",hp_percent:"MaxHP %",sp_percent:"MaxSP %",crit_damage_percent:"Critical damage %",cast_time_variable_percent:"Variable cast %"};
-const stoneFx=x=>x.off&&!x.b.length?x.off:x.b.map(([t,k,g,v])=>{const l=k==="size"?`Damage vs ${g} %`:t==="damage_taken_percent"?`${g[0].toUpperCase()+g.slice(1)} resist %`:STONE_FX[t]||t,pc=/ %$/.test(l);
+const stoneFx=x=>x.off&&!x.b.length?x.off:x.b.map(([t,k,g,v])=>{if(t==="double_attack")return `Double Attack Lv ${v} with any weapon`;if(t==="sp_per_kill")return `Recovers ${v} SP per kill`;const l=k==="size"?`Damage vs ${g} %`:t==="damage_taken_percent"?`${g[0].toUpperCase()+g.slice(1)} resist %`:STONE_FX[t]||t,pc=/ %$/.test(l);
   if(t==="damage_taken_percent")v=-v;return `${l.replace(/ %$/,"")} ${v>0?"+":""}${v}${pc?"%":""}`}).join(", ");
 // a stone goes on the costume in its slot: b.special.costume = {slot: costume id}, picked from the costumes that take the slot
 // (data/costumes.js; names from data/clientitems.js). A costume that takes more than one slot (Upper / Middle) is in each of them
@@ -576,10 +576,17 @@ function renderGearSets(b){const el=$("gearSets");if(!el)return;const ds=setsDon
 const refBonusHtml=(it,refine)=>refFx(it,refine).filter(x=>x.st).map(x=>refFxSpan(x,refine)).join(" · ");
 const shFx=x=>stoneFx({b:(x.g||[]).flatMap(g=>g.b||[])});
 const eggFx=x=>[x.b.length?stoneFx({b:x.b}):"",x.off||""].filter(Boolean).join(", ");
+// under a costume: each stone set its stone belongs to (data/stones.js STONE_SETS: an Exchange pair, the Critical and Variable Casting
+// stones). Complete, its bonuses as the gear sets show them; else how many it has and the stones missing
+function stoneSetLine(sel,k,all){const id=+(sel||{})[k];if(!id)return "";const sets=(typeof STONE_SETS!=="undefined"?STONE_SETS:[]).filter(z=>z.need.includes(id));if(!sets.length)return "";
+  const worn=BUILD.stonesWorn(sel).map(x=>x.id),nm=i=>{const x=all.find(s=>s.id===i);return x?x.name:String(i)};
+  return `<div class="note fxLine rowSets">${sets.map(z=>{const miss=z.need.filter(i=>!worn.includes(i));
+    return miss.length?`<span class="ref-off" title="${esc(`Missing: ${miss.map(nm).join(", ")}`)}"><b>${esc(z.name)}</b> ${z.need.length-miss.length}/${z.need.length}, missing: ${esc(miss.map(nm).join(", "))}</span>`
+      :`<span class="setOn"><b>${esc(z.name)}</b>: ${esc(stoneFx({b:z.b}))}</span>`}).join("<br>")}</div>`}
 function renderStones(){const b=gearSet(),sel=b.stones||{},ring=(b.special||{}).ring,sh=(b.special||{}).shield,cos=(b.special||{}).costume||{},all=typeof STONES!=="undefined"?STONES:[],eggs=typeof TAMING_EGGS!=="undefined"?TAMING_EGGS:[];costumeLists();
   const evAll=typeof EVENT_EQUIP!=="undefined"?EVENT_EQUIP:[],ev=evAll.find(x=>x.id===+(b.special||{}).event),stoneOf=k=>sel[k]&&all.find(x=>x.slot===k&&x.id===+sel[k]),shOn=sh&&shadowShields().find(x=>x.id===+sh),egg=ring&&eggs.find(x=>x.id===+ring);
   $("stoneRow").innerHTML=BUILD.STONE_SLOTS.map(z=>{const lo=z.label.toLowerCase();
-    return `<tr data-sk="${z.k}"><td>Costume ${lo}</td><td><div class="itemBox">${itemIcon(cos[z.k])}<input class="item" data-costume="${z.k}" list="cos_${z.k}" placeholder="none" title="The costume the ${lo} stone goes on" aria-label="Costume ${lo}" value="${esc(costumeName(cos[z.k]))}"></div>${spFxLine(stoneOf(z.k)&&stoneFx(stoneOf(z.k)))}</td>
+    return `<tr data-sk="${z.k}"><td>Costume ${lo}</td><td><div class="itemBox">${itemIcon(cos[z.k])}<input class="item" data-costume="${z.k}" list="cos_${z.k}" placeholder="none" title="The costume the ${lo} stone goes on" aria-label="Costume ${lo}" value="${esc(costumeName(cos[z.k]))}"></div>${spFxLine(stoneOf(z.k)&&stoneFx(stoneOf(z.k)))}${stoneSetLine(sel,z.k,all)}</td>
     <td><div class="itemBox">${itemIcon(sel[z.k])}<select data-stone="${z.k}" aria-label="Costume ${lo} stone"><option value="">no stone</option>${all.filter(x=>x.slot===z.k)
     .map(x=>`<option value="${x.id}"${+sel[z.k]===x.id?" selected":""} title="${esc(stoneFx(x))}">${esc(x.name.replace(/ \((Upper|Middle|Lower|Garment)\)$/,""))}</option>`).join("")}</select></div></td><td></td></tr>`}).join("")+
     `<tr data-sk="event"><td>Event equipment</td><td><div class="itemBox">${iconHtml("gear",ev&&ev.id)}<select data-event="1" aria-label="Event equipment"><option value="">none</option>${evAll.map(x=>`<option value="${x.id}"${ev&&ev.id===x.id?" selected":""} title="${esc(x.txt)}">${esc(x.name)}</option>`).join("")}</select></div>${spFxLine(ev&&ev.txt)}</td><td></td><td></td></tr>

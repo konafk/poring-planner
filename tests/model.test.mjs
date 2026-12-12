@@ -1528,6 +1528,11 @@ t("Spell Fist: each basic attack also lands its physical hit", () => {
   near(run(`hitChance(${MOB})`), 100);                                    // the Spell Fist proc itself still always lands
   run("CRD().daSF=true;CRD().daPct=7");                                        // Side Winder: the 2nd hit is physical too
   near(run(`sfPerAttack(${MOB})`), run(`sfMagic(${MOB})`) + phys * 1.07);
+  // a card auto-cast rolls once per swing, double attack or not: only the hit is doubled
+  const one = run(`withAtk(BASIC,()=>withEl(null,()=>useAvg(${MOB},dmgPerHit(${MOB}),0)))`);
+  run("C().bx={...(C().bx||{}),daAny:3}");                                  // the Double Attack Stone's Lv 3 (21%) wins over Side Winder's 7%
+  near(run(`sfPhys(${MOB},daFactor())`) - run(`sfPhys(${MOB})`), one * 0.21);
+  run("C().bx={...C().bx,daAny:0}");
   run("C().atkTxt='0'");                                                   // no ATK still leaves the 1 damage minimum
   assert.ok(run(`sfPhys(${MOB})`) < phys);
 });
@@ -2219,6 +2224,14 @@ t("Thief Double Attack: daggers hit twice 7% × Lv of the time with HIT +1% × L
   setup("Thief", { ...base, weapon: "One-handed sword", skills: { "double-attack": 10 } });
   near(run(`perUse(${ORC})`), run(`dmgPerHit(${ORC})`)); assert.equal(run(`hitChance(${ORC})`), 80);
   assert.ok(dagger > run(`dpsOf(${ORC})`) * 1.2, "dagger 75% × 1.7 beats a sword's 100% on orcs");
+  // the Double Attack Stone (Garment): Lv 3 with any weapon, 21% twice and HIT +3%; with a dagger the higher level counts
+  run("C().bx={...(C().bx||{}),daAny:3}");
+  near(run(`perUse(${ORC})`), run(`dmgPerHit(${ORC})`) * 1.21); assert.equal(run(`hitChance(${ORC})`), 83);
+  run("C().weapon='Dagger'");assert.equal(run("daSkill().lv"), 10);
+  run("C().skills={'double-attack':2}");assert.equal(run("daSkill().lv"), 3);
+  near(run("daFactor()"), 1.21);                                             // Spell Fist's hits double 21% of the time too
+  run("CRD().daSF=true;CRD().daPct=30");near(run("daFactor()"), 1.3);run("CRD().daSF=false");   // Side Winder's, when higher
+  run("C().bx={...C().bx,daAny:0}");
   // no skill tree: the preset that names it counts Lv10, a dagger still needed
   setup("Thief", { ...base, weapon: "Dagger", preset: 0, a: JSON.parse(run("JSON.stringify(JOBS.Thief.p[0])")) });
   near(run(`perUse(${ORC})`), hit * 1.7);
@@ -2622,6 +2635,10 @@ t("SP back from cards: Dracula, Dark Priest, +5 SP per kill, SP recovery %", () 
   run("C().weapon='Two-handed sword';C().a={...C().a,type:'magic'}");       // physical only
   assert.equal(at("killSPPerSec()"), 0);
   run(`C().a=${JSON.stringify(AUTO)};CRD().killSp=[]`);
+  // the Recovery Stone (Lower): 1 SP per kill of any race, any attack, on top of the cards
+  run("C().bx={...(C().bx||{}),spKill:1};C().a={...C().a,type:'magic'}");
+  near(at("killSPPerSec()"), 1 / at(`rawFight(${mob})`)); assert.equal(at(`killSPPerSec("card")`), 0);
+  run(`C().a=${JSON.stringify(AUTO)};C().bx={...C().bx,spKill:0}`);
   near(at("regenPerSec()"), base);
   run("C().eq=[{by:'spRec',v:15}];applyBuild()");                           // Eggyra Card in status window mode: an Equipment stats line
   assert.equal(run("spRegen8()"), Math.floor(11 * 1.15));

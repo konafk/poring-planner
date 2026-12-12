@@ -275,10 +275,16 @@ function leftDmg(m){if(!dualHit())return 0;const P=atkParts(),d=physDmg(m,handAt
 // damage of one use before hit and crit: every hit of the attack, plus the left hand once
 // Double Attack (Thief, so Assassin and Rogue too): with a dagger in the right hand, basic attacks hit twice and get HIT, both from the
 // level's description ("Activation Chance: 7%, HIT Bonus: 1%" a level). With a skill tree it's the learned level; without one, attacks that
-// name it (a.da) take Lv10. No effect with any other weapon
-const daLv=(c=C())=>c.a.type!=="auto"||c.weapon!=="Dagger"?0:hasTree(c)?skLv(c,"double-attack"):c.a.da?10:0;
-const daSkill=()=>{const lv=daLv();if(!lv)return {lv:0,ch:0,hit:0};const d=String((skRowOf("double-attack",lv)||[])[7]||""),m=d.match(/Chance:\s*(\d+)%/i),h=d.match(/HIT Bonus:\s*(\d+)%/i);
-  return {lv,ch:(m?+m[1]:7*lv)/100,hit:h?+h[1]:lv}};
+// name it (a.da) take Lv10. No effect with any other weapon, except the Double Attack Stone's Lv 3 (c.bx.daAny, build mode), with any
+// weapon: the higher level counts
+const daLv=(c=C())=>{if(c.a.type!=="auto")return 0;const own=c.weapon!=="Dagger"?0:hasTree(c)?skLv(c,"double-attack"):c.a.da?10:0;
+  return Math.max(own,num(c.bx&&c.bx.daAny))};
+const daSkill=()=>{const lv=daLv();if(!lv)return {lv:0,ch:0,hit:0};const d=String((skRowOf("double-attack",lv)||[])[7]||""),h=d.match(/HIT Bonus:\s*(\d+)%/i);
+  return {lv,ch:daChAt(lv),hit:h?+h[1]:lv}};
+// a Double Attack level's chance, from its description
+const daChAt=lv=>{const m=String((skRowOf("double-attack",lv)||[])[7]||"").match(/Chance:\s*(\d+)%/i);return (m?+m[1]:7*lv)/100};
+// the Double Attack Stone's chance (Lv 3, any weapon), which Spell Fist's hits use as they do Side Winder's
+const daStoneCh=()=>{const v=num(C().bx&&C().bx.daAny);return v?daChAt(v):0};
 // basic attacks hit twice (right hand only) at the higher of Double Attack's chance and Side Winder's (any weapon)
 const swMul=()=>C().a.type!=="auto"?1:1+Math.max(daSkill().ch,cdOn("daSF")?num(CRD().daPct)/100:0);
 const perUse=m=>{const a=C().a,h=a.sizeHits?a.sizeHits[{S:0,M:1,L:2}[m.size]??1]:num(a.hits,1);return dmgPerHit(m)*Math.max(0.01,h)*swMul()+leftDmg(m)};
@@ -480,8 +486,9 @@ const dbLvN=()=>Math.min(5,Math.max(1,num(G().dbLv,5)));
 const dbChance=()=>hsOnNow()&&G().dbOn?(30+10*dbLvN())/100:0;
 // Spell Fist upkeep: 76 SP plus a bolt every 300 s
 const sgUpkeep=()=>(sfOn()?(76+30)*sgSpMult()/300:0)+(hsOnNow()&&G().dbOn?(35+5*dbLvN())*sgSpMult()/90:0);
-// Side Winder Card: chance for a basic attack to hit twice; under Spell Fist the 2nd hit procs it too
-const daFactor=()=>cdOn("daSF")?1+num(CRD().daPct)/100:1;
+// Side Winder Card or the Double Attack Stone (the higher chance): a Spell Fist swing can hit twice, the bolt with it; Hindsight and
+// card auto-casts still roll once (a double attack counts as one attack, as for Duple Light's orbs)
+const daFactor=()=>1+Math.max(cdOn("daSF")?num(CRD().daPct)/100:0,daStoneCh());
 // Hunter Fly Card: each physical attack has a 5% chance to restore 100 HP/s for 5 s (refreshes, doesn't stack). Basic attacks
 // and Spell Fist swing at your ASPD, physical skills once per use; spells don't trigger it
 const physAtkPerSec=()=>{const t=C().a.type;return t==="auto"||t==="spellfist"?atkPerSec():t==="phys"&&!C().a.falcon?1/useSec():0};
@@ -501,8 +508,10 @@ const dpSPPerSec=()=>{if(!cdOn("dpOn")||state.job!=="Sage")return 0;const r=phys
   return r*withAtk(isSF()?BASIC:C().a,()=>{const cr=critChance(m),hc=hitChance(m)/100;return cr+(1-cr)*hc})};
 // +5 SP per kill (Nereid, Tri-Joint… Cards) when a melee physical attack kills that race: counted over the time spent fighting it.
 // Not with Spell Fist, where the killing blow is as likely to be the bolt
-const killSPPerSec=()=>{const cd=CRD(),m=SG_MOB||calcMob(),t=C().a.type;if(!m||!killSpOn().includes(m.race)||isSF()||(t!=="auto"&&t!=="phys")||isRangedHit())return 0;
-  const f=rawFight(m);return isFinite(f)&&f>0?5/f:0};
+// The Recovery Stone (Lower): SP per kill of anything, any attack (c.bx.spKill, build mode). part: "card" or "stone" for one of them
+const killSPPerSec=part=>{const c=C(),m=SG_MOB||calcMob(),t=c.a.type;if(!m)return 0;
+  const card=part!=="stone"&&killSpOn().includes(m.race)&&!isSF()&&(t==="auto"||t==="phys")&&!isRangedHit()?5:0,sp=card+(part==="card"?0:num(c.bx&&c.bx.spKill));if(!sp)return 0;
+  const f=rawFight(m);return isFinite(f)&&f>0?sp/f:0};
 const cardSPPerSec=()=>dracSPPerSec()+dpSPPerSec()+killSPPerSec();
 // Energy Coat: damage cut and SP per hit taken (% of Max SP) depend on how full your SP is
 const EC_BANDS=[[30,3,"100–81%"],[24,2.5,"80–61%"],[18,2,"60–41%"],[12,1.5,"40–21%"],[6,1,"20–1%"]];
@@ -544,9 +553,10 @@ const sgItemsPerSec=()=>sgItemsOn()?Math.max(0,sgUpkeep()+defSP()+hsFullSP()-reg
 const hsSustain=()=>{const f=hsFullSP();if(f<=0||sgItemsOn())return 1;return Math.max(0,Math.min(1,(regenPerSec()-sgUpkeep()-defSP())/f))};
 // the basic attack under Spell Fist still deals its own physical hit: weapon element, size, DEF, HIT and crits, plus card auto-casts
 const withAtk=(a,fn)=>{const c=C(),k=c.a;c.a=a;try{return fn()}finally{c.a=k}};
-const sfPhys=m=>withAtk(BASIC,()=>withEl(null,()=>useAvg(m,dmgPerHit(m),procPerUse(m))));
+// da: the Double Attack factor, on the hit only: a double attack still counts as one attack, so procs (card auto-casts) roll once
+const sfPhys=(m,da=1)=>withAtk(BASIC,()=>withEl(null,()=>useAvg(m,dmgPerHit(m)*da,procPerUse(m))));
 const sfMagic=m=>{const el=atkEl();return sfChance()*sfHit(m,el)*daFactor()+hsChance()*hsSustain()*hsHit(m,el)*(1+dbChance())};
-const sfPerAttack=m=>sfMagic(m)+sfPhys(m)*daFactor();
+const sfPerAttack=m=>sfMagic(m)+sfPhys(m,daFactor());
 // a hit that lands, low to high, where a basic attack can add damage by chance: Duple Light's orbs (low: the hit alone; high: the
 // physical orb and the magic orb (DL_MAGIC of the time) both on top; the physical one rolls to hit again) and Spell Fist (low: the
 // swing's physical hit; high: it plus the Spell Fist bolt, Lv × 5% of swings, and the Hindsight bolt, twice with Double Bolt).
