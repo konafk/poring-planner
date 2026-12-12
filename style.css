@@ -849,8 +849,8 @@ button.tile:hover{border-color:var(--line-strong)}
 #chartTip b,#goalTip b{font-family:var(--body);font-weight:600}
 
 /* ---- no character yet: the Monsters & maps tables show the game's numbers only, not the ones worked out for a character ---- */
-#mobTable.noChar :is(th,td):is(:nth-child(n+9):nth-child(-n+15),:nth-child(17)),
-#mapTable.noChar :is(th,td):is(:nth-child(6),:nth-child(9),:nth-child(10),:nth-child(12)){display:none}
+#mobTable.noChar :is(th,td):is(:nth-child(n+9):nth-child(-n+17),:nth-child(19)),
+#mapTable.noChar :is(th,td):is(:nth-child(6),:nth-child(n+9):nth-child(-n+12),:nth-child(14)){display:none}
 .mineSw{gap:6px;font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap}
 .noCharNote{padding:12px 14px;border:1px dashed var(--line-strong);border-radius:calc(12px*var(--sq))}
 #farmNoChar{display:none}
@@ -1559,3 +1559,23 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 .consGrid [data-food] .pbName{flex-wrap:wrap}
 .consGrid [data-food] select{width:100%;min-width:0}
 .consGrid .eqrow:has(>.pbName input[data-f=on]:checked),.consGrid .eqrow[data-food]:not(:has(option:checked[value=""])){border-color:var(--accent);background:var(--accent-soft)}
+/* ---- the tour (js/tour.js): the page dimmed but for a hole around one part (cut out of .tourDim by a clip-path), and a card beside it; a sheet along the bottom on a
+   phone. The shade takes the clicks so nothing changes under it. The first visit's offer is the same card, at the bottom ---- */
+.tourShade{position:fixed;inset:0;z-index:60}
+.tourDim{position:fixed;inset:0;z-index:60;pointer-events:none;background:rgba(0,0,0,.45)}
+.tourHole{position:fixed;z-index:61;pointer-events:none;border-radius:calc(10px*var(--sq));box-shadow:0 0 0 2px var(--accent)}
+.tourCard{position:fixed;z-index:62;width:min(360px,calc(100vw - 24px));display:flex;flex-direction:column;gap:8px;padding:16px 16px 14px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:calc(16px*var(--sq));box-shadow:var(--shadow-pop);animation:rise .18s ease-out}
+.tourCard h2{font-size:1.1rem;margin:0}
+.tourCard p{margin:0;font-size:14px;line-height:1.55;color:var(--muted);text-wrap:pretty}
+.tourHead{display:flex;align-items:center;justify-content:space-between;margin:-6px -8px -4px 0}
+.tourBar{justify-content:flex-end;margin-top:6px}
+.tourDots{display:flex;gap:5px;margin-right:auto}
+.tourDots i{width:6px;height:6px;border-radius:50%;background:var(--line-strong)}
+.tourDots i.on{background:var(--accent)}
+.tourOffer{left:50%;bottom:20px;transform:translateX(-50%)}
+.tourOffer{animation:none}
+@media (max-width:640px){
+  .tourCard{left:8px!important;right:8px;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;animation:sheetIn .22s cubic-bezier(.2,.8,.2,1)}
+  .tourOffer{transform:none}
+}
+@media (prefers-reduced-motion:reduce){.tourCard{animation:none!important}}

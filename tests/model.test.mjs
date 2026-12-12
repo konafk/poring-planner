@@ -295,6 +295,15 @@ t("EXP and drop rate buffs add up: account buffs, Essential Package, Growth Elix
   run(`state.acctBuffs={};C().consItems={};state.dropBonus=0`);
 });
 
+t("Inn Buff: Base/Job EXP +10%, never on top of a Growth Elixir (client: using one removes the Inn Buff)", () => {
+  run(`state.acctBuffs={};C().consItems={"Inn Buff":true}`);
+  assert.equal(run(`consSum("exp_base")`), 10); assert.equal(run(`consSum("exp_job")`), 10);
+  // both ticked (an old save, or set by hand): the Growth Elixir counts, the Inn Buff doesn't
+  run(`C().consItems={"Inn Buff":true,"Growth Elixir":true}`);
+  assert.equal(run(`consSum("exp_base")`), 50); assert.equal(run(`consSum("exp_job")`), 50);
+  run(`C().consItems={}`);
+});
+
 t("Agi Up Potion: flat ASPD from its box, +1 when it's empty", () => {
   run(`C().consItems={"Agi Up Potion":true};delete state.agiUpAspd`); assert.equal(run(`consSum("aspd")`), 1);
   run(`state.agiUpAspd=3`); assert.equal(run(`consSum("aspd")`), 3);
@@ -3469,6 +3478,48 @@ t("poison: monsters with Poison Attack poison you part of the time: HP drain, no
   near(run(`poisonUp(${pm})`), a2 * D2 / (1 + a2 * D2));
 });
 
+t("damage per hit and hits to die: your hit, its hits on you through your DEF, and its ATK skills", () => {
+  setup("Knight", { atkTxt: "100+300", fleeTxt: "100", defTxt: "20+40", maxHp: 5000, crit: 0, hitScale: 0.3, mobInterval: 1.5, st: { vit: "1" }, a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
+  // your hit: the one the farming maths uses (no Duple Light or Spell Fist, so low = average = high), with uses per kill
+  const y = run(`yourHit(${MOB})`), one = run(`dmgPerHit(${MOB})+leftDmg(${MOB})`);
+  assert.deepEqual([y.lo, y.avg, y.hi], [one, one, one]);
+  assert.equal(y.uses, run(`usesPerKill(${MOB})`));
+  assert.equal(y.crit, null);                                                            // no CRIT: no crit line
+  run("C().crit=40");
+  const yc = run(`yourHit(${MOB})`);
+  assert.ok(yc.critCh > 0); assert.equal(yc.crit, Math.floor(one * run("critMul()")));   // a crit as useAvg counts it
+  // its hits on you: ATK 100–200 through hard DEF 40 and soft DEF 20 (one monster, no crowd cut), 5,000 HP
+  const at = atk => atk * 4040 / 4400 - 20, h = run(`mobHit(${MOB})`);
+  near(h.lo, at(100)); near(h.avg, at(150)); near(h.hi, at(200));
+  near(h.avg, run(`mobHitDmg(${MOB})`));                                                 // the same hit HP lost / min counts
+  assert.equal(h.die, Math.ceil(5000 / at(150)));                                        // 43
+  assert.equal(h.few, Math.ceil(5000 / at(200))); assert.equal(h.many, Math.ceil(5000 / at(100)));
+  assert.equal(h.skill, null);
+  assert.equal(run("hitsToDie(100,500)"), 5); assert.equal(run("hitsToDie(99,500)"), 6); // the hit that takes it to 0 kills
+  assert.equal(run("hitsToDie(0,500)"), null); assert.equal(run("hitsToDie(100,0)"), null);
+  // damage-taken cuts count (gear's −20% from Brute, as in takenMul)
+  const cut = run(`(()=>{const c=C(),k=c.bx;c.bx={taken:{race:{Brute:-20},size:{},ele:{},kind:{}}};try{return mobHit(${MOB}).avg}finally{c.bx=k}})()`);
+  near(cut, at(150) * 0.8);
+  // skills: Bash Lv 10 is ATK 400% (its skill text), from its average ATK; Double Strafe hits twice; magic and monster-only skills have no numbers
+  assert.deepEqual(JSON.parse(run("JSON.stringify(mskAtk(5,10))")), { pct: 400, hits: 1 });
+  assert.equal(run("mskAtk(46,4)").hits, 2);
+  assert.equal(run("mskAtk(19,5)"), null);                                               // Fire Bolt: magic
+  assert.equal(run("mskAtk(197,1)"), null);                                              // Emotion
+  assert.equal(run("mskAtk(5,11)"), null);                                               // past the levels the text has
+  const sk = MOB.replace("drops:[]", "drops:[],skills:[[197,'Idling',1,5,0,5000,'',1],[5,'Attacking',10,5,0,5000,'',1]]");
+  const bash = run(`mobSkillHit(${sk},5,10)`);
+  near(bash.per, at(600)); assert.equal(bash.die, Math.ceil(5000 / at(600)));
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(mobHit(${sk}).skill)`)), { name: "Bash", lv: 10, die: bash.die, per: bash.per, hits: 1 });
+  // the Monsters table and the map list read them off the monster's row
+  const r = run(`(()=>{const r=mobRow0(${sk},0);return {hit:r.hit,mob:r.mob,uses:r.uses}})()`);
+  assert.equal(r.mob.die, 43); assert.equal(r.mob.skill.die, bash.die); assert.equal(r.hit.uses, r.uses);
+  assert.equal(run("dieLeast(" + JSON.stringify(r.mob) + ")"), bash.die);
+  // no ATK data: "?"; no Max HP: no hits to die
+  assert.equal(run(`mobHit({...${MOB},atkMin:null,atkMax:null})`), null);
+  run("C().maxHp=0"); assert.equal(run(`mobHit(${MOB}).die`), null);
+  assert.deepEqual([1, 3, 4, 6, 7, null].map(n => run(`dieCls(${n})`)), ["bad", "bad", "warnc", "warnc", "good", ""]);
+});
+
 t("a fresh session is named after its map and follows it while the name is the default", () => {
   run(`cur().name="New session";toggleSessMob(25328)`);
   assert.equal(run(`cur().name`), run(`mapLabel(sessMap(cur()))`));
@@ -4512,6 +4563,58 @@ t("a monster's world map opens on the world with the most of its spawns", () => 
   assert.equal(most([["nrd_fild01", null], ["prt_d02", null], ["pay_f08", null]]), 0);   // with no counts at all, the most maps
   assert.equal(most([["not_a_map", 9]]), -1);
   assert.equal(most([]), -1);
+});
+
+t("Heal & potions tab: Heal at every level, the Vitata Card's, and every HP / SP item, from the farming numbers' own functions", () => {
+  setup("Priest", { baseLv: 60, intTxt: "50", matkTxt: "200+50", st: {}, cons: [], potOn: false, cards: { vitata: false } });
+  run(`C().skills={heal:10};C().consItems={"Ale's Blessing":true};C().bx={...(C().bx||{}),healRecv:2,healPow:3}`);
+  // (Base Lv + INT) / 5 × 3 × Lv + MATK, × Heal received (Ale's +20%, gear +2%) × Heal power (+3%); SP 10 + 3 × Lv from the skill data
+  const h10 = run("healAt(10)");
+  assert.equal(h10.base, Math.floor((60 + 50) / 5) * 3 * 10 + 250); near(h10.hp, h10.base * 1.22 * 1.03); assert.equal(h10.sp, 40); near(h10.per, h10.hp / 40);
+  const opt = run("healOpt()"); near(opt.hp, h10.hp); near(opt.sp, h10.sp);   // the learned level is what farming uses
+  for (let lv = 1; lv <= 10; lv++) assert.equal(run(`healAt(${lv}).spBase`), 10 + 3 * lv);
+  // the try boxes: another INT / Base Lv / MATK changes the row, never the character or what farming uses
+  const tryInt = run("healAt(10,{int:99})");
+  assert.equal(tryInt.base, Math.floor((60 + 99) / 5) * 3 * 10 + 250);
+  assert.equal(run("healAt(1,{baseLv:99,int:1,matk:0})").base, Math.floor(100 / 5) * 3);
+  assert.equal(run("C().intTxt"), "50"); near(run("healOpt().hp"), h10.hp);
+  // SP cost cuts and a Job Essence's Heal line count, as in healOpt
+  run(`C().bx={...C().bx,spCost:-10,spPctOf:{Heal:-5}}`);
+  near(run("healAt(10).sp"), 40 * 0.85); near(run("healOpt().sp"), 40 * 0.85);
+  run(`C().bx={...C().bx,spCost:0,spPctOf:{}}`);
+  // Vitata Card, any job: the Heal HP box through healHpEff, its SP + 25% even while the card is off; on, it's healOpt's when Heal isn't learned
+  setup("Knight", { baseLv: 60, st: {}, cons: [], cards: { vitata: false, healHp: 300, healSp: 13, spBonus: 25 } });
+  let v = run("vitataHeal()");
+  assert.equal(v.on, false); near(v.hp, run("healHpEff()")); near(v.hp, 300); near(v.sp, 13 * 1.25);
+  assert.equal(run("healOpt()"), null);
+  run("CRD().vitata=true"); v = run("vitataHeal()");
+  assert.equal(v.on, true); near(v.sp, 13 * 1.25);                    // the card's +25% now comes from spCostMul, not added twice
+  const vo = run("healOpt()"); assert.equal(vo.name, "Vitata's Heal Lv1"); near(vo.hp, v.hp); near(vo.sp, v.sp);
+  near(run("healAt(1).spBase"), 13);                                    // a Knight's Heal Lv 1 row takes the SP from a tree that has Heal
+  // potions: every item recItem knows, the same numbers, best zeny per HP / SP first, unpriced last
+  setup("Merchant", { st: { vit: "40", int: "10" }, cons: [], potOn: false });
+  run(`state.recovery={discount:true};C().consItems={"Ale's Blessing":true};C().bx={...(C().bx||{}),itemHp:2,itemSp:3}`);
+  for (const k of ["hp", "sp"]) {
+    const rows = run(`potCalc("${k}")`), all = run(`recItems("${k}")`);
+    assert.equal(rows.length, all.length);
+    for (const x of rows) { const r = run(`recItem("${x.id}","${k}")`); near(x.avg, r.avg, x.name); assert.equal(x.price, r.price); assert.equal(x.per, r.per); assert.equal(x.perW, r.perW) }
+    const per = Array.from(rows, x => x.per ?? Infinity); assert.deepEqual(per, [...per].sort((a, b) => a - b));
+  }
+  near(run(`potCalc("hp").find(x=>x.id==="501").avg`), 45 * 1.22); near(run(`potCalc("sp").find(x=>x.id==="548").avg`), 32 * 1.23);
+  const byW = Array.from(run(`potCalc("hp",{sort:"perW"})`), x => x.perW ?? -1); assert.deepEqual(byW, [...byW].sort((a, b) => b - a));
+  // Potion Research (Alchemist): +5% a level on the HP potions only, in recItem, so farming counts it too
+  setup("Alchemist", { st: {}, cons: [], potOn: false });
+  run(`state.recovery={discount:true};C().skills={"potion-research":5}`);
+  near(run(`recItem("501").avg`), 45 * 1.25); near(run(`recItem("547").avg`), 325 * 1.25);
+  near(run(`recItem("509").avg`), (75 + 115) / 2); near(run(`recItem("548").avg`), 32);   // a herb, and an SP item: not potions
+  near(run(`potCalc("hp").find(x=>x.id==="501").avg`), 45 * 1.25);
+  // the classic VIT / INT bonus: only when asked, added to the other bonuses; Yggdrasil (a share of Max HP / SP) takes none
+  run(`C().st={vit:"40",int:"10"};C().maxHp=5000`);
+  near(run(`potCalc("hp",{stat:true}).find(x=>x.id==="501").avg`), 45 * (1.25 + 0.8));
+  near(run(`potCalc("hp",{stat:true,vit:10}).find(x=>x.id==="504").avg`), 325 * (1.25 + 0.2));
+  near(run(`potCalc("sp",{stat:true}).find(x=>x.id==="548").avg`), 32 * 1.2);
+  assert.equal(run(`potCalc("hp",{stat:true}).find(x=>x.id==="607").avg`), run(`recItem("607","hp").avg`));
+  near(run(`recItem("501").avg`), 45 * 1.25);                          // the farming numbers leave VIT out
 });
 
 console.log(`${n} tests passed`);

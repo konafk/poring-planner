@@ -30,7 +30,7 @@ Plain scripts that `index.html` loads in this order. They share one global scope
 | --- | --- |
 | `game.js` | Merges the monster tables; holds the element and size tables, the jobs and the attack presets. |
 | `state.js` | Storage and accounts, saved state and its migrations, small helpers. |
-| `model.js` | Damage, SP, defence and Sage models, maps (and which are open, from the roadmap) and the tracker maths. |
+| `model.js` | Damage, SP, defence and Sage models, maps (and which are open, from the roadmap) and the tracker maths. Damage per hit and hits to die (`yourHit`, `mobHit`, `mobSkillHit`) reuse `dmgPerHit` / `hitRange` / `critMul` and `mobHitDmg`, and ride on each monster's row (`mobRow0`: `hit`, `mob`). |
 | `render.js` | Draws the Character, Session and Monsters & maps tabs. |
 | `events.js` | Input handlers, stats, the log form, accounts, sessions, backups, the share link and the column picker. |
 | `skills.js` | Skill trees, passives and buffs. |
@@ -48,8 +48,10 @@ Plain scripts that `index.html` loads in this order. They share one global scope
 | `star.js` | The Star weapons tab: the ★ weapons by weapon type, the certificates each still needs and the monster that gets you them fastest, and the Activation routes. |
 | `mskills.js` | The Monster skills tab: `data/mobskills.js` by skill (the monsters that use each one and how), the planner's kinds of skill (`MSK_KINDS`, `MSK_KIND_OF`) and the filters (`state.msk`: text, monster, kind, open maps). |
 | `refinecalc.js` | The Refine calculator (Simulators): the climb from one refine to another as a chain (each try up one, down one with HD ore, or a destroyed piece starting again at +0), its expected tries, ore, zeny and pieces destroyed, and Cheapest (policy iteration on the chain). Settings in `state.refcalc`. |
+| `healcalc.js` | The Heal & potions tab (Simulators): Heal at every level and the Vitata Card's (`healAt`, `vitataHeal` in `model.js`, which `healOpt` uses too), and every HP / SP item best first (`potCalc`, from `recItem`), with try boxes kept in the page only (`HC`, never saved). |
 | `affixitems.js` | The Affixes tab: the items that add affixes to gear (`CLIENT.upgrades`), the gear each one works on, and the affixes players saw them add (`data/affixitems.js`). |
 | `shared.js` | Shared prices and cloud backup: the Discord login (through Supabase, `SHARED` at the top holds its address and public key), the Market tab's shared prices and Share button, and the Account tab's cloud backup. Hidden until `SHARED` is filled in; see [Shared prices](shared-prices.md). |
+| `tour.js` | Take the tour: its steps (the tab and the part each one lights up), the hole and card that follow the part as the page scrolls, the keys, and the first visit's offer. It opens tabs with `showTab(t, true)` (not saved) and unfolds a folded card by its class only, so it writes nothing but `rozero-farm-planner-tour` (offered or done). `FIRST_VISIT` comes from the first script in `index.html`, read before the app saves anything. |
 | `start.js` | Tabs and their headings, the main nav's levels (the sidebar's groups, menus and the open tab's sections; menus along the top on narrow windows), collapsible cards, the Character tab's section links, the get started card's buttons, the search (Ctrl+K), the sidebar's Compact button and its Settings menu (Hints / Theme / Full width / Future content / Price boxes), and the first render. |
 
 ### `data/`
@@ -150,7 +152,7 @@ node tests/model.test.mjs    # damage and tracker maths, loaded with a stand-in 
 node tests/stamp.test.mjs    # index.html carries no ?v= stamps, and the deploy stamps every file
 ```
 
-`tests/browser/smoke.mjs` opens the real page in Chromium: every tab shows only its own panels, Ctrl+K search opens a monster's details, a details link (`#item/909`) opens its popup, the theme in the Settings menu cycles and the sidebar follows it, the account and session pickers sit on the Character and Session tabs with their + New buttons (the server rates under the session picker), Archive takes a session out of the session picker and Show archived lists it under Archived (Copy backup without archived leaves it out) and Unarchive brings it back, the main nav (the sidebar's sections and group menus, the menus along the top on a phone), and no tab scrolls sideways at phone width. It fails on any script error. It needs Playwright, so it isn't a `*.test.mjs` file:
+`tests/browser/smoke.mjs` opens the real page in Chromium: every tab shows only its own panels, Ctrl+K search opens a monster's details, a details link (`#item/909`) opens its popup, the theme in the Settings menu cycles and the sidebar follows it, the account and session pickers sit on the Character and Session tabs with their + New buttons (the server rates under the session picker), Archive takes a session out of the session picker and Show archived lists it under Archived (Copy backup without archived leaves it out) and Unarchive brings it back, the main nav (the sidebar's sections and group menus, the menus along the top on a phone), the tour (offered once on a first visit, its keys, Esc closing it on the tab it started from with nothing else saved, and a sheet along the bottom on a phone), and no tab scrolls sideways at phone width. It fails on any script error. It needs Playwright, so it isn't a `*.test.mjs` file:
 
 ```sh
 npm i --no-save playwright && npx playwright install chromium && node tests/browser/smoke.mjs

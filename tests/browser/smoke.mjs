@@ -379,6 +379,57 @@ try {
     await page.close();
   });
 
+  await t("the tour: offered once on a first visit, keys move through it, Esc closes it where it started, and it saves nothing else", async () => {
+    const { page, errs } = await open();
+    const saved = () => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => k !== "rozero-farm-planner-tour").sort().map(k => [k, localStorage.getItem(k)])));
+    await page.waitForSelector(".tourOffer");                          // nothing saved yet: one offer, not the tour itself
+    assert.ok(!await page.isVisible(".tourCard[role=dialog][aria-modal]"));
+    const before = await saved();
+    await page.click("#tourOfferGo");
+    assert.equal(await page.textContent("#tourCount"), "1 of 7");
+    assert.ok(!await page.isVisible(".tourOffer"));
+    await page.keyboard.press("ArrowRight");                           // step 2 is on the Character tab
+    assert.equal(await page.textContent("#tourCount"), "2 of 7");
+    assert.equal(await page.getAttribute('[data-tabbtn="char"]', "aria-selected"), "true");
+    assert.equal(await page.evaluate("location.hash"), "#home");        // the address keeps the tab it started on
+    await page.keyboard.press("Enter");
+    assert.equal(await page.textContent("#tourCount"), "3 of 7");
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await page.textContent("#tourCount"), "2 of 7");
+    await page.keyboard.press("Escape");
+    assert.ok(!await page.isVisible(".tourCard"));
+    assert.equal(await page.getAttribute('[data-tabbtn="home"]', "aria-selected"), "true");
+    assert.deepEqual(await saved(), before);
+    await page.reload();                                               // offered (and taken): not again
+    await page.waitForSelector('[data-tabbtn="home"][aria-selected="true"]');
+    await page.waitForTimeout(1200);
+    assert.ok(!await page.isVisible(".tourOffer"));
+    await page.click("#tourBtn");                                      // Home's button runs it to the end
+    for (let i = 1; i < 7; i++) await page.keyboard.press("ArrowRight");
+    assert.equal(await page.textContent("#tourCount"), "7 of 7");
+    assert.equal(await page.textContent("#tourNext"), "Done");
+    await page.keyboard.press("Enter");
+    assert.ok(!await page.isVisible(".tourCard"));
+    assert.equal(await page.getAttribute('[data-tabbtn="home"]', "aria-selected"), "true");
+    assert.deepEqual(errs, []);
+    await page.close();
+  });
+
+  await t("phone width: the tour is a sheet along the bottom, every step lights up its part", async () => {
+    const { page, errs } = await open({ viewport: { width: 390, height: 800 } });
+    await page.click("#tourBtn");
+    for (let i = 1; i <= 7; i++) {
+      assert.equal(await page.textContent("#tourCount"), `${i} of 7`);
+      const [card, hole] = await page.evaluate(() => [".tourCard[aria-modal]", ".tourHole"].map(s => document.querySelector(s).getBoundingClientRect().toJSON()));
+      assert.ok(card.bottom > 780 && card.width > 360, `step ${i}: the card is a sheet`);
+      assert.ok(hole.height > 20 && hole.top < card.top, `step ${i}: its part shows above the sheet`);
+      await page.click("#tourNext");
+    }
+    assert.ok(!await page.isVisible(".tourCard"));
+    assert.deepEqual(errs, []);
+    await page.close();
+  });
+
   await t("phone width: no tab scrolls sideways", async () => {
     const { page, errs } = await open({ viewport: { width: 390, height: 800 } });
     for (const tab of await tabs(page)) {
