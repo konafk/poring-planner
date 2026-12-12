@@ -320,10 +320,11 @@ const GOAL_TOP_LV=Math.min(MAX_BASE_LV,Math.max(...Object.keys(EXP_TABLE).map(Nu
 // goalLv80 marks it done, so a Lv 70 goal picked after that stays
 if(!state.goalLv80){if(+state.goalLv===70)state.goalLv=null;state.goalLv80=1}
 const atMaxLv=()=>num(C().baseLv)>=MAX_BASE_LV;
-// Even Share: a kill gives the party 100% + 10% per member beyond the first, split evenly (110% for 2, 120% for 3 ... 210% for 12),
-// for base and job EXP alike. Checked in game with +20% EXP: Boulder Dwarf Captain (32,822) → 15,753 each for 3 members, 12,800 for 4;
+// Even Share: a kill gives the party 100% + 10% per member beyond the first, up to 130% from 4 members on, split evenly
+// (110% for 2, 120% for 3, 130% for 4 to 12), for base and job EXP alike. Players' tests in game gave 130-132% for every party of 4 to 12;
+// the odd 131-132% is the damage-dealt rounding below. Checked in game with +20% EXP: Boulder Dwarf Captain (32,822) → 15,753 each for 3 members, 12,800 for 4;
 // Squad Leader (33,361) → 22,017 for 2. The game shares EXP by damage dealt, so a kill can come out 1 EXP off
 const partyN=(s=cur())=>Math.min(12,Math.max(1,Math.round(num(s&&s.partyN,1))));
-const partyBonus=(s=cur())=>10*(partyN(s)-1);
+const partyBonus=(s=cur())=>10*Math.min(3,partyN(s)-1);
 const partyPct=(s=cur())=>Math.floor((100+partyBonus(s))/partyN(s));  // each member's whole % of a kill, for display
 
