@@ -1471,6 +1471,41 @@ t("damage against Boulder Dwarves counts only against Boulder Dwarves, from card
   setup("Knight", { mode: "status", eq: [] });
 });
 
+t("auto-cast cards in your gear: spells, physical skills, Lex Aeterna, Impositio Manus at the reported chances", () => {
+  const AUTO = { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 };
+  setup("Knight", { atkTxt: "100+300", matkTxt: "100+100", intTxt: "50", wAtk: 0, wElem: "Neutral", hitTxt: "300", crit: 0, aspd: 170, defTxt: "10+10",
+    hitScale: 1, mobInterval: 1.5, st: {}, skills: {}, a: AUTO });
+  const M = 'MOBS.find(x=>x.name==="Orc Warrior")', p0 = run(`procPerUse(${M})`);
+  const wear = g => run(`C().mode='build';C().build={gear:${JSON.stringify(g)}}`);
+  wear({ weapon: { id: 1158, cards: [4203, 4203] } });                       // two Mutant Dragonoid: Fire Ball Lv3, 5% each
+  assert.equal(run("cardAcs()[0].n"), 2);
+  near(run(`procPerUse(${M})`), p0 + run(`spellDmg(${M},spellAt("Fire Ball",3))`) * (1 - 0.95 ** 2));
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(spellAt("Meteor Storm",1))`)), { el: "Fire", lv: 1, pct: 175, hits: 1 });  // (125 + INT)%
+  wear({ weapon: { id: 1158, cards: [4212] } });                             // Bongun (worn here as a test): Bash Lv1 130%, 2%, rolls to hit
+  const bash = run(`physAcDmg(${M},cardAcs()[0])`); assert.ok(bash > 0);
+  near(run(`procPerUse(${M})`), p0 + bash * 0.02);
+  wear({ acc1: { cards: [4238] } });                                         // Owl Baron: Lex Aeterna 3%, the swing again
+  near(run(`procPerUse(${M})`), p0 * 1.03 + 0.03 * run(`perUse(${M})`));
+  wear({ acc1: { cards: [4237] }, acc2: { cards: [4238] } });                // the pair adds Lightning Bolt Lv5 at 2%
+  assert.deepEqual(JSON.parse(run("JSON.stringify(cardAcs().map(x=>x.name))")), ["Owl Duke & Owl Baron", "Owl Baron", "Owl Duke"]);
+  near(run("impoAtk()"), 15 * (1 - 0.997 ** (run("atkPerSec()") * 120)));     // Owl Duke: Impositio Manus Lv3, ATK +15 while up
+  run("C().pbuffs={impositio:{on:true}}"); assert.equal(run("impoAtk()"), 0); run("C().pbuffs={}");
+  run("C().a={...C().a,type:'phys'}"); assert.equal(run(`cardAcDmg(${M})`), 0); assert.equal(run("impoAtk()"), 0);  // basic attacks only
+  run(`C().a=${JSON.stringify(AUTO)}`);
+  run("C().mode='status'"); assert.equal(run("cardAcs().length"), 0);
+});
+
+t("Job Essence SP cost lines: flat and % for the skill they name", () => {
+  const MB = { name: "Magnum Break Lv10", type: "phys", pct: 300, hits: 1, el: "Fire", cast: 0, delay: 0, sp: 30, targets: 1 };
+  setup("Knight", { atkTxt: "100+300", wAtk: 0, wElem: "Neutral", hitTxt: "300", crit: 0, aspd: 170, defTxt: "10+10", hitScale: 1, mobInterval: 1.5, st: {}, skills: {}, a: MB });
+  const sp0 = run("skillSPPerSec()"), u = run("useSec()");
+  run("C().bx={...(C().bx||{}),spOf:{'Magnum Break':-10},spPctOf:{'Magnum Break':-15}}");
+  near(run("skillSPPerSec()"), (30 - 10) * (run("spCostMul()") - 0.15) / u);
+  assert.ok(run("skillSPPerSec()") < sp0);
+  run("C().bx={...C().bx,spOf:{'Double Strafe':-5},spPctOf:{}}"); near(run("skillSPPerSec()"), sp0);  // another skill's: nothing
+  run("C().bx={...C().bx,spOf:{},spPctOf:{}}");
+});
+
 t("Goblin Leader and Orc Lady Cards: +30% physical damage to Goblins / Orcs, Orc Lady not against MVPs", () => {
   const g = id => run(`JSON.stringify((CARDS.find(e=>e.id===${id})||{}).g||null)`);
   assert.equal(g(4155), JSON.stringify([{ b: [["physical_damage_percent", "monster_group", "goblin", 30]] }]));

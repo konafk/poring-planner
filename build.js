@@ -72,7 +72,7 @@ const BUILD=(()=>{
 
   // ---- bonus accumulation ----
   const blank=()=>({st:{str:0,agi:0,vit:0,int:0,dex:0,luk:0},stPct:{str:0,agi:0,vit:0,int:0,dex:0,luk:0},atk:0,matk:0,atkPct:0,matkPct:0,hit:0,flee:0,pd:0,crit:0,critDmg:0,aspd:0,aspdPct:0,aspdMod:0,
-    hp:0,hpPct:0,sp:0,spPct:0,def:0,vitDef:0,mdef:0,ranged:0,melee:0,skill:0,skillOf:{},vct:0,fct:0,acd:0,vctOf:{},fctOf:{},ignDef:0,ignMdef:0,
+    hp:0,hpPct:0,sp:0,spPct:0,def:0,vitDef:0,mdef:0,ranged:0,melee:0,skill:0,skillOf:{},vct:0,fct:0,acd:0,vctOf:{},fctOf:{},spOf:{},spPctOf:{},ignDef:0,ignMdef:0,
     ign:{def:{race:{},size:{},ele:{},kind:{}},mdef:{race:{},size:{},ele:{},kind:{}}},
     phys:{all:0,race:{},size:{},ele:{},kind:{},group:{}},magic:{all:0,race:{},size:{},ele:{},kind:{},group:{}},myEle:{},taken:{race:{},size:{},ele:{},kind:{}},exp:{all:0,race:{}},drop:0,critRace:{},daAny:0,spKill:0,healPow:0,healRecv:0,itemHp:0,itemSp:0,hpPer10:0,noSize:0,spCost:0,spRec:0,hpRec:0,wEle:null,unmodelled:[]});
   // lines that only matter for PvP survival, healing or status resistance: not part of the farming maths, so not reported either
@@ -121,6 +121,9 @@ const BUILD=(()=>{
     // variable cast % cuts add up; of the fixed cast % cuts only the highest counts
     if(type==="cast_time_variable_percent"&&!kind){if(b[5])addTo(A.vctOf,b[5],-v);else A.vct-=v;return true}
     if(type==="cast_time_fixed_percent"&&!kind){const top=(o,k)=>{o[k]=-v>0?Math.max(o[k]||0,-v):(o[k]||0)-v};if(b[5])top(A.fctOf,b[5]);else top(A,"fct");return true}
+    // one skill's SP cost: flat ("Magnum Break SP cost -10") or % ("Heal ... SP cost -15%"), by the skill's name
+    if(type==="skill_sp"&&!kind&&b[5]){addTo(A.spOf,b[5],v);return true}
+    if(type==="skill_sp_percent"&&!kind&&b[5]){addTo(A.spPctOf,b[5],v);return true}
     if(type==="skill_damage_percent"&&!kind){if(b[5])addTo(A.skillOf,b[5],v);else A.skill+=v;return true}
     if((type==="damage_percent"||type==="magic_damage_percent"||type==="physical_damage_percent")&&bucket(kind)){
       // race "all" ("monsters of all races"): every race's bonus, which the game sums with the other race bonuses; size "all" the same

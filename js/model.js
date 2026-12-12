@@ -240,7 +240,7 @@ const atkParts=()=>{const p=String(cf("atkTxt")||"0").split("+").map(x=>parseFlo
   return {st,gear,weapon:w*wb,left:lw*wb,eq:Math.max(0,gear-w-lw)}};
 // one hand's ATK before the skill %: post ATK (weapon ATK × size penalty + equipment ATK) × the post bonuses, plus post ATK × ATK %
 // (added, not multiplied with the cards), all × the weapon's element; then status ATK × Neutral, outside the cards and ATK %
-const handAtk=(m,w,wType,el,front)=>{const P=atkParts(),post=w*sizeMod(m,wType)/100+P.eq;
+const handAtk=(m,w,wType,el,front)=>{const P=atkParts(),post=w*sizeMod(m,wType)/100+P.eq+impoAtk();
   return post*(bonusParts(m).post+num(cf("atkPct"))/100)*elemMult(m,el)/100+front*elemMult(m,"Neutral")/100};
 // status ATK counts twice; a skill while dual-wielding counts it once (basic attacks: right hand twice, left hand once)
 const frontAtk=()=>atkParts().st*(dualOn()&&C().a.type!=="auto"?1:2);
@@ -303,7 +303,26 @@ const critChance=m=>{const c=C();if((c.a.type!=="auto"&&!c.a.critHalf)||c.a.mr)r
 // uses needed per kill: whole hits that land, spread over misses
 // average damage of one use: hits that land (crits always do, × 1.4 × (1 + crit damage %)) plus auto-casts: card and scroll auto-casts
 // only proc on swings that connect, Auto Shadow Spell (free) procs on a miss too, like Spell Fist and Hindsight
-const procPerUse=m=>acDmg(m)*acChance()+dlDmg(m)+autoBlitzDmg(m);
+// auto-cast cards (build mode: the cards in your gear, each copy rolling on its own) on each basic attack that connects, at the reported
+// chance (the game's text says only "chance"): a spell (as the auto-cast box's), a physical skill (rolls to hit itself), Lex Aeterna on
+// the target (the next hit does double: the swing's damage again) and Impositio Manus on you (ATK +5 a level for 120 s, impoAtk)
+const CARD_AC=[{id:4203,name:"Mutant Dragonoid",spell:"Fire Ball",lv:3,pct:5,learned:"fire-ball"},  // the learned level if higher
+  {id:4323,name:"Hatii Bebe",spell:"Frost Driver",lv:3,pct:5},{id:4264,name:"Wind Ghost",spell:"Jupitel Thunder",lv:3,pct:2,mastered:"jupitel-thunder"},
+  {id:27275,name:"Bloody Knight",spell:"Meteor Storm",lv:1,pct:2},{ids:[4237,4238],name:"Owl Duke & Owl Baron",spell:"Lightning Bolt",lv:5,pct:2},
+  {id:4268,name:"Injustice",phys:"Sonic Blow",lv:1,skill:200,pct:2},{id:4212,name:"Bongun",phys:"Bash",lv:1,skill:130,pct:2},
+  {id:4238,name:"Owl Baron",lex:true,lv:1,pct:3},{id:4237,name:"Owl Duke",impo:true,lv:3,pct:0.3}];
+// the ones in your gear: n copies (a pair: both cards), ch the chance a swing casts it, lv the level cast
+const cardAcs=(c=C())=>c.mode!=="build"?[]:CARD_AC.map(x=>{const n=x.ids?Math.min(...x.ids.map(i=>cardsInGear(c,[i]))):cardsInGear(c,[x.id]);
+  const tree=hasTree(c),lv=x.learned&&tree?Math.max(x.lv,skLv(c,x.learned)):x.mastered&&tree&&skLv(c,x.mastered)>=10?10:x.lv;
+  return {...x,n,lv,ch:1-Math.pow(1-x.pct/100,n)}}).filter(x=>x.n>0);
+// a physical auto-cast skill's damage: its ATK %, rolling to hit
+const physAcDmg=(m,x)=>withAtk({...BASIC,name:x.phys,type:"phys",pct:x.skill,hits:1},()=>dmgPerHit(m)*hitChance(m)/100);
+const cardAcDmg=m=>C().a.type!=="auto"?0:cardAcs().reduce((t,x)=>t+(x.spell?spellDmg(m,spellAt(x.spell,x.lv)):x.phys?physAcDmg(m,x):0)*x.ch,0);
+const lexCh=()=>C().a.type!=="auto"?0:cardAcs().filter(x=>x.lex).reduce((t,x)=>t+x.ch,0);
+// Impositio Manus from Owl Duke: ATK +15 (Lv3) while up, the share of the time it's up over 120 s of swings; nothing when a Priest's is on
+const impoAtk=()=>{const x=cardAcs().find(y=>y.impo);if(!x||C().a.type!=="auto"||typeof pbuffOf==="function"&&(pbuffOf(C()).impositio||{}).on)return 0;
+  return 5*x.lv*(1-Math.pow(1-x.ch,atkPerSec()*120))};
+const procPerUse=m=>{const p=acDmg(m)*acChance()+dlDmg(m)+autoBlitzDmg(m)+cardAcDmg(m),lx=lexCh();return lx?p+lx*(perUse(m)+p):p};
 const procFree=m=>ssDmg(m)*SS_CHANCE;
 // Duple Light (Priest, Zero): each melee basic attack that hits adds a physical orb ((500 + 50 × Lv)% ATK, the weapon's element and size
 // penalty, rolling to hit again) and, DL_MAGIC of the time, a magic orb ((800 + 80 × Lv)% MATK, Neutral, always hits). No base-level scaling.
@@ -397,7 +416,11 @@ const gearPer10=()=>num((C().bx||{}).hpPer10);
 const hpRegenPerSec=(m=SG_MOB||calcMob())=>(hpRegen6()/6+(ihrPer10()+gearPer10())/10)*(1-poisonUp(m))+consHPPerSec();
 // SP the attack itself costs per second (Spell Fist: its upkeep); defSP adds Energy Coat and Vitata's heals against the monster in play
 // Guillotine Fist spends all your SP (Max SP each use), whatever SP cost cuts you have
-const skillSPPerSec=()=>(C().a.asura?num(cf("maxSp")):(num(C().a.sp)+(fsUsed()?num(fsRow()[0])/FS_USES:0))*spCostMul())/useSec()+dlUpkeep()+convSpPerSec();
+// gear's SP cost for one skill (build mode, c.bx.spOf / spPctOf: Job Essences), when the name has it: flat SP, and % added to the others
+const skSp=(name,o)=>Object.entries(o||{}).reduce((t,[k,v])=>String(name||"").toLowerCase().includes(k.toLowerCase())?t+num(v):t,0);
+const skSpFlat=(name=C().a.name)=>skSp(name,(C().bx||{}).spOf),skSpPct=(name=C().a.name)=>skSp(name,(C().bx||{}).spPctOf);
+const skillSPPerSec=()=>{const a=C().a,own=num(a.sp)>0?Math.max(0,num(a.sp)+skSpFlat()):0;
+  return (a.asura?num(cf("maxSp")):(own+(fsUsed()?num(fsRow()[0])/FS_USES:0))*Math.max(0,spCostMul()+skSpPct()/100))/useSec()+dlUpkeep()+convSpPerSec()};
 // HP you spend yourself per second: Martyr's Reckoning 9% of Max HP per attack, a.hpCost per use (Excruciating Palm)
 const selfHpPerSec=()=>{const a=C().a;return a.mr?0.09*num(cf("maxHp"))/useSec():num(a.hpCost)/useSec()};
 const spNeedPerSec=()=>isSF()?sgUpkeep()+defSP()+hsFullSP()*hsSustain():skillSPPerSec()+defSP();
@@ -539,7 +562,7 @@ function defense(m){
   const sf=isSF(),max=num(cf("maxSp")),ec=ecOn(),hpBack=hfHpPerSec()+hpRegenPerSec(m),regen=regenPerSec(m),up=sf?sgUpkeep():skillSPPerSec(),hs=sf?hsFullSP():0,spMul=sf?sgSpMult():spCostMul();
   // pz: share of the time you're poisoned, psn: HP a second it drains (Energy Coat doesn't cut it)
   const pz=poisonUp(m),psn=pz*poisonHpPerSec(),self=selfHpPerSec(); // self: HP your own attack spends
-  const band=i=>{const red=ec?EC_BANDS[i][0]:0,ecSP=ec?hits*EC_BANDS[i][1]/100*max:0,taken=raw*(1-red/100)*hits,hp=Math.max(0,taken+psn+self-hpBack),cd=CRD(),healSP=cdOn("vitata")&&healHpEff()>0?hp/healHpEff()*num(cd.healSp)*spMul:0;return {i,red,ecSP,healSP,hp,taken,pz,psn,self,label:ec?EC_BANDS[i][2]:""}};
+  const band=i=>{const red=ec?EC_BANDS[i][0]:0,ecSP=ec?hits*EC_BANDS[i][1]/100*max:0,taken=raw*(1-red/100)*hits,hp=Math.max(0,taken+psn+self-hpBack),cd=CRD(),healSP=cdOn("vitata")&&healHpEff()>0?hp/healHpEff()*num(cd.healSp)*(sf?spMul:Math.max(0,spMul+skSpPct("Heal")/100)):0;return {i,red,ecSP,healSP,hp,taken,pz,psn,self,label:ec?EC_BANDS[i][2]:""}};
   const cost=b=>up+b.ecSP+b.healSP;
   let b=null;for(let i=0;i<5;i++){const x=band(i);if(cost(x)+hs<=regen){b=x;break}}
   // fb: no band fits your regen, so SP items (or none) set it
@@ -600,8 +623,8 @@ const skRowOf=(slug,lv)=>{for(const t of SKILLS[state.job]||[])for(const s of t.
 // Heal (Acolyte, Priest, Monk, Crusader) at its learned level: (BaseLv + INT) / 5 × 3 × Lv + MATK, × Heal received % (rAthena's renewal
 // formula, not checked in game), SP from Zero's skill data. Without it, Vitata's Heal Lv1 (the HP / SP boxes on the Cards card). null: no Heal
 function healOpt(){const lv=skLv(C(),"heal");
-  if(lv>0){const r=skRowOf("heal",lv);return {name:`Heal Lv${lv}`,hp:(Math.floor((num(C().baseLv)+(statVal(C(),"int")||0))/5)*3*lv+matkOf())*(1+consSum("heal_pct")/100),sp:num(r?r[0]:10+3*lv)*spCostMul()}}
-  return cdOn("vitata")&&healHpEff()>0?{name:"Vitata's Heal Lv1",hp:healHpEff(),sp:num(CRD().healSp)*(isSF()?sgSpMult():spCostMul())}:null}
+  if(lv>0){const r=skRowOf("heal",lv);return {name:`Heal Lv${lv}`,hp:(Math.floor((num(C().baseLv)+(statVal(C(),"int")||0))/5)*3*lv+matkOf())*(1+(consSum("heal_pct")+num((C().bx||{}).healRecv))/100)*(1+num((C().bx||{}).healPow)/100),sp:num(r?r[0]:10+3*lv)*Math.max(0,spCostMul()+skSpPct("Heal")/100)}}
+  return cdOn("vitata")&&healHpEff()>0?{name:"Vitata's Heal Lv1",hp:healHpEff(),sp:num(CRD().healSp)*(isSF()?sgSpMult():Math.max(0,spCostMul()+skSpPct("Heal")/100))}:null}
 // Indulge (Sage) at its learned level: 10% of Max HP for (10 × Lv)% of that as SP, less the Lv SP it costs (the 10% is classic RO's,
 // not checked in game). null: not learned, or it can't give SP back
 function indulgeOpt(){const lv=skLv(C(),"indulge");if(!(lv>0))return null;const hp=num(cf("maxHp"))*0.1,r=skRowOf("indulge",lv),sp=hp*lv/10-num(r?r[0]:lv)*spCostMul();

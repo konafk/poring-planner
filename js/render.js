@@ -74,6 +74,12 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
   const c=C(),a=c.a,p=JOBS[state.job].p[c.preset];
   $("atkSummary").textContent=a.type==="spellfist"?`· ${[sfOn()?`Spell Fist Lv ${G().sfLv}: ${Math.round(sfChance()*100)}% per attack, ${sfPct()}% MATK`:"",hsOnNow()?`Hindsight Lv ${hsLvN()}: ${Math.round(hsChance()*100)}% per attack, a Lv ${hsBoltLv()} bolt`:""].filter(Boolean).join(" · ")||"Spell Fist and Hindsight off"} with ${sfBolts().map(b=>({Fire:"Fire",Water:"Cold",Wind:"Lightning"})[b]).join(" / ")||"no"} bolts`:`· ${a.type==="magic"?"Magic":a.type==="auto"?"Basic attacks":"Physical"} ${a.pct}% × ${a.hits} ${atkEl()}${a.targets>1?` · ${a.targets} targets`:""}${p&&p.note?` · ${p.note}`:""}`;
   {const ac=AC(),s=acSpell(),basic=a.type==="auto"||a.type==="spellfist";$("acInfo").innerHTML=ac.on?(basic?`${s.pct}% × ${s.hits} ${s.el} MATK (Lv ${s.lv}), no SP`:'<span class="bad">only procs on basic attacks: pick a basic attack or Spell Fist</span>'):""}
+  // the auto-cast cards in your gear (build mode), each with what it casts and its chance per swing that connects
+  {const L=cardAcs();$("cardAcInfo").hidden=!L.length;$("cardAcInfo").innerHTML=L.length?`<b>Auto-cast cards in your gear</b> (reported chances, on basic attacks that connect${a.type==="auto"||a.type==="spellfist"?"":'; <span class="bad">pick a basic attack or Spell Fist</span>'}): `+L.map(x=>{
+    const what=x.spell?(s=>`${x.spell} Lv ${s.lv}, ${s.pct}% × ${s.hits} ${s.el} MATK`)(spellAt(x.spell,x.lv)):x.phys?`${x.phys} Lv ${x.lv}, ${x.skill}% ATK`:x.lex?"Lex Aeterna on the target: the next hit does double":
+      `Impositio Manus Lv ${x.lv} on you: ATK +${5*x.lv}${typeof pbuffOf==="function"&&(pbuffOf(c).impositio||{}).on?", nothing added (a Priest's is on)":
+        a.type==="auto"||a.type==="spellfist"?`, up ${Math.round(withAtk(BASIC,impoAtk)/(5*x.lv)*100)}% of the time`:""}`;
+    return `${esc(x.name)}${x.n>1?` ×${x.n}`:""}: ${what} · ${+(x.ch*100).toFixed(2)}%`}).join("; "):""}
   if(a.type==="spellfist")$("atkSummary").textContent+=` · each attack also lands its physical hit (ATK, weapon element)`;
   // base-level skills: what the BaseLv/100 factor does at your level (Soul Destroyer, Axe Tornado and Triangle Shot miss the Lv100 check)
   if(a.blv){const lv=num(c.baseLv,99);$("atkSummary").textContent+=a.blvBug?` · Zero bug: this skill takes × base level / 100 below Lv100 too (× ${lv}/100 at Lv ${lv}): ${Math.round(pctEff())}% per hit`

@@ -337,7 +337,12 @@ t("Job Essences: on the Subjugation Team's / Expedition's armors only, by the ar
   // class lines: "Swordsman Class" covers Knight, not Mage
   assert.equal(run(29411, 0, {}, "Knight").acc.critDmg, 7); assert.equal(run(29411, 0, {}, "Mage").acc.critDmg, 0);
   // what the model can't use is listed under "Not counted"
-  assert.ok(s1.unmodelled.includes("Swordsman's Essence Lv.1: Magnum Break SP cost -10"));
+  assert.ok(run(29392, 0, {}, "Hunter").unmodelled.includes("Archer's Essence Lv.1: Double Strafe SP cost -5") === false);
+  assert.ok(run(29410, 0, {}, "Bard").unmodelled.some(x => x.startsWith("Bard & Dancer's Essence Lv.1: Amp cooldown")));
+  // a skill's SP cost: flat or %, by the skill (Swordsman's: Magnum Break -10; Acolyte's: Heal, Increase Agility, Blessing -15%)
+  assert.deepEqual(s1.acc.spOf, { "Magnum Break": -10 }); assert.equal(run(29391, 0, {}, "Priest").acc.spPctOf.Heal, -15);
+  // Crusader Essence II Lv.2: Received Heal Amount +15% for Swordsman classes
+  assert.equal(run(29573, 0, {}, "Crusader").acc.healRecv, 15); assert.equal(run(29573, 0, {}, "Priest").acc.healRecv, 0);
   // a typed value left over from another option doesn't turn it into a line
   const left = BUILD.compute({ baseLv: 3, jobLv: 1, base, skills: {}, gear: { armor: { id: 2, opts: [{ k: "ess_29387", v: 50 }] } } }, "Knight", aspdBase);
   assert.ok(!left.unmodelled.some(x => /option not counted/.test(x)));
