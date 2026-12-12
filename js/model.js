@@ -275,16 +275,20 @@ function leftDmg(m){if(!dualHit())return 0;const P=atkParts(),d=physDmg(m,handAt
 // damage of one use before hit and crit: every hit of the attack, plus the left hand once
 // Double Attack (Thief, so Assassin and Rogue too): with a dagger in the right hand, basic attacks hit twice and get HIT, both from the
 // level's description ("Activation Chance: 7%, HIT Bonus: 1%" a level). With a skill tree it's the learned level; without one, attacks that
-// name it (a.da) take Lv10. No effect with any other weapon, except the Double Attack Stone's Lv 3 (c.bx.daAny, build mode), with any
-// weapon: the higher level counts
-const daLv=(c=C())=>{if(c.a.type!=="auto")return 0;const own=c.weapon!=="Dagger"?0:hasTree(c)?skLv(c,"double-attack"):c.a.da?10:0;
-  return Math.max(own,num(c.bx&&c.bx.daAny))};
+// name it (a.da) take Lv10. No effect with any other weapon, unless an item gives Double Attack (daItem): then it works with every weapon,
+// at the item's level or the learned one if higher
+// the item's level: the Double Attack Stone's Lv 3 (c.bx.daAny, build mode); the Side Winder Card gives it too (its own chance, daPct)
+const daItemLv=(c=C())=>num(c.bx&&c.bx.daAny);
+const daItem=(c=C())=>daItemLv(c)>0||cdOn("daSF");
+const daLearned=(c=C())=>hasTree(c)?skLv(c,"double-attack"):c.a.da?10:0;
+const daLv=(c=C())=>{if(c.a.type!=="auto")return 0;const item=daItem(c);return c.weapon==="Dagger"||item?Math.max(daLearned(c),daItemLv(c)):0};
 const daSkill=()=>{const lv=daLv();if(!lv)return {lv:0,ch:0,hit:0};const d=String((skRowOf("double-attack",lv)||[])[7]||""),h=d.match(/HIT Bonus:\s*(\d+)%/i);
   return {lv,ch:daChAt(lv),hit:h?+h[1]:lv}};
 // a Double Attack level's chance, from its description
 const daChAt=lv=>{const m=String((skRowOf("double-attack",lv)||[])[7]||"").match(/Chance:\s*(\d+)%/i);return (m?+m[1]:7*lv)/100};
-// the Double Attack Stone's chance (Lv 3, any weapon), which Spell Fist's hits use as they do Side Winder's
-const daStoneCh=()=>{const v=num(C().bx&&C().bx.daAny);return v?daChAt(v):0};
+// with a Double Attack item, the chance at its level or the learned one if higher (any weapon): Spell Fist's swings use it as they do
+// Side Winder's own chance
+const daStoneCh=()=>{const c=C();if(!daItem(c))return 0;const lv=Math.max(daLearned(c),daItemLv(c));return lv?daChAt(lv):0};
 // basic attacks hit twice (right hand only) at the higher of Double Attack's chance and Side Winder's (any weapon)
 const swMul=()=>C().a.type!=="auto"?1:1+Math.max(daSkill().ch,cdOn("daSF")?num(CRD().daPct)/100:0);
 const perUse=m=>{const a=C().a,h=a.sizeHits?a.sizeHits[{S:0,M:1,L:2}[m.size]??1]:num(a.hits,1);return dmgPerHit(m)*Math.max(0.01,h)*swMul()+leftDmg(m)};

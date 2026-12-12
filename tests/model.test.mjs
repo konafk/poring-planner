@@ -2224,12 +2224,16 @@ t("Thief Double Attack: daggers hit twice 7% × Lv of the time with HIT +1% × L
   setup("Thief", { ...base, weapon: "One-handed sword", skills: { "double-attack": 10 } });
   near(run(`perUse(${ORC})`), run(`dmgPerHit(${ORC})`)); assert.equal(run(`hitChance(${ORC})`), 80);
   assert.ok(dagger > run(`dpsOf(${ORC})`) * 1.2, "dagger 75% × 1.7 beats a sword's 100% on orcs");
-  // the Double Attack Stone (Garment): Lv 3 with any weapon, 21% twice and HIT +3%; with a dagger the higher level counts
+  // the Side Winder Card is a Double Attack item too: with it the learned Lv10 works with the sword
+  run("CRD().daSF=true;CRD().daPct=7");near(run(`perUse(${ORC})`), run(`dmgPerHit(${ORC})`) * 1.7);run("CRD().daSF=false");
+  // the Double Attack Stone (Garment): Double Attack with any weapon, at Lv 3 or the learned level if higher (Lv10 here: 70%, HIT +10%)
   run("C().bx={...(C().bx||{}),daAny:3}");
+  near(run(`perUse(${ORC})`), run(`dmgPerHit(${ORC})`) * 1.7); assert.equal(run(`hitChance(${ORC})`), 90);
+  run("C().skills={'double-attack':2}");                                     // learned lower: the stone's Lv 3, 21% and HIT +3%
   near(run(`perUse(${ORC})`), run(`dmgPerHit(${ORC})`) * 1.21); assert.equal(run(`hitChance(${ORC})`), 83);
-  run("C().weapon='Dagger'");assert.equal(run("daSkill().lv"), 10);
-  run("C().skills={'double-attack':2}");assert.equal(run("daSkill().lv"), 3);
+  run("C().weapon='Dagger'");assert.equal(run("daSkill().lv"), 3);
   near(run("daFactor()"), 1.21);                                             // Spell Fist's hits double 21% of the time too
+  run("C().skills={'double-attack':5}");near(run("daFactor()"), 1.35);run("C().skills={'double-attack':2}"); // or at the learned level
   run("CRD().daSF=true;CRD().daPct=30");near(run("daFactor()"), 1.3);run("CRD().daSF=false");   // Side Winder's, when higher
   run("C().bx={...C().bx,daAny:0}");
   // no skill tree: the preset that names it counts Lv10, a dagger still needed
@@ -2402,8 +2406,8 @@ t("cards any job can slot: Side Winder, Hunter Fly, Vitata", () => {
   const per = run(`perUse(${MOB})`), hp = run(`hpLossPerMin(${MOB})`), fight = run(`fightSec(${MOB})`), sp = run("spNeedPerSec()");
   run("CRD().daSF=true;CRD().daPct=7");                                     // Side Winder: basic attacks hit twice 7% of the time
   near(run(`perUse(${MOB})`), per * 1.07);
-  run("C().skills={'double-attack':10}");                                   // Double Attack needs a dagger: without one the card still counts
-  near(run(`perUse(${MOB})`), per * 1.07);
+  run("C().skills={'double-attack':10}");                                   // a Knight can't learn Double Attack: still the card's 7%
+  near(run(`perUse(${MOB})`), per * 1.07);                                  // (a Thief with the card uses the learned level, any weapon)
   run("C().skills={};C().a={...AUTO_,type:'phys',pct:300,sp:10}".replace("AUTO_", JSON.stringify(AUTO)));
   const skillPer = run(`perUse(${MOB})`);
   run("CRD().daSF=false");
