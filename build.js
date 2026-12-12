@@ -135,7 +135,7 @@ const BUILD=(()=>{
     if(m[3]){if(PCT[k])out.push([PCT[k],null,null,v]);else bad.push(p)}else out.push([k,null,null,v])});return {lines:out,bad}}
   // an option by its affix name and a number: the bonus line it counts as (the value negated for a reduction), null when unknown
   function named(p){const m=p.match(/^(.+?)\s*:?\s*([+-]?)\s*(\d+(?:\.\d+)?)\s*(%?)$/);if(!m)return null;
-    const n=m[1].trim().toLowerCase(),o=OPTIONS.find(x=>x.line&&!!x.pct===!!m[4]&&x.label.replace(/ %$/,"").toLowerCase()===n);if(!o)return null;
+    const n=m[1].trim().toLowerCase(),o=OPTIONS.find(x=>x.line&&!!x.pct===!!m[4]&&(x.label.replace(/ %$/,"").toLowerCase()===n||x.fmt&&x.fmt.replace(/\s*[+-]?%d(%%)?/,"").replace(/%%/g,"%").trim().toLowerCase()===n));if(!o)return null;
     const v=(m[2]==="-"?-1:1)*+m[3];return [...o.line,o.neg?-v:v]}
   // random options picked from lists in build mode: gear.opts = [{k, v}], up to OPT_MAX per item whatever the item. Typed lines a save
   // had from before the lists that don't match one are kept as text in gear.optsText when the rows replace them (still not understood)
@@ -214,8 +214,19 @@ const BUILD=(()=>{
       (AFFIX_GEAR[type]||[]).forEach(gk=>{const r=x.gear[gk];x.gear[gk]=r?[Math.min(r[0],min),Math.max(r[1],max)]:[min,max]})});
     LEGACY.forEach(x=>{if(!by[x.k]&&!OPT_ALIAS[x.k]){by[x.k]={...x,g:"Other",gear:{}};o.push(by[x.k])}});
     // Job Essences (data/essences.js): armor enchants at the end of the list. No value to type: they go by the armor's refine and your skills
+    // Unbreakable: boss-drop armor can roll it, the armor can't be broken in battle. No value and nothing to count (flag)
+    o.push({k:"unbreakable",g:"Other",label:"Unbreakable",name:"Unbreakable",line:null,pct:false,neg:false,gear:{armor:[1,1]},flag:true});
     (typeof ESSENCES!=="undefined"?ESSENCES:[]).forEach(x=>o.push({k:"ess_"+x.id,g:`Job essence: ${x.tier===1?"1st":"2nd"} jobs`,label:x.name,line:null,pct:false,neg:false,gear:{},ess:x}));return o})();
+  // the game's wording (data/affixnames.js, from the client): fmt "MHP +%d" for the item window's line, name "MHP" for the lists
+  // ("MHP %" a percent, "Damage Taken from Insect Monsters −%" a reduction). Affixes the game has no text for keep their label
+  OPTIONS.forEach(x=>{const f=typeof AFFIX_NAMES!=="undefined"&&AFFIX_NAMES[x.k];if(!f)return;x.fmt=f;
+    x.name=f.replace(/\s*([+-])%d(%%)?/,(m,sg,p)=>sg==="-"?" −%":p?" %":"").replace(/%%/g,"%").trim()});
   const OPT_BY=Object.fromEntries(OPTIONS.map(x=>[x.k,x]));
+  // an affix as the item window writes it: "MHP +213", "Damage Taken from Insect Monsters -7%"; its name alone with no value
+  function optText(k,v){const o=OPT_BY[optKey(k)];if(!o)return String(k);if(o.flag)return o.name;const has=v!=null&&v!==""&&Number.isFinite(+v);
+    if(!o.fmt)return o.label.replace(/ %$/,"")+(has?` ${+v>0?"+":""}${+v}${o.pct?"%":""}`:"");
+    if(!has)return o.name;const n=+v;
+    return o.fmt.replace(/([+-]?)%d/,(m,sg)=>sg?(n<0?(sg==="+"?"-":"+"):sg)+Math.abs(n):String(n)).replace(/%%/g,"%")}
   // the gear kind a row's item rolls options as: weapons by type (staves magic, bows / instruments / whips ranged, the rest
   // melee; a weapon in the Shield row too), else armor / garment / shoes; null for parts the database lists no pool for. Books and
   // weapons with MATK (Encyclopedia, Bazerald) also roll the magic series: "melee+magic"
@@ -227,14 +238,14 @@ const BUILD=(()=>{
   function optChoices(slot,it){const gk=optGear(slot,it),ks=gk?gk.split("+"):[],other=x=>!Object.keys(x.gear).length;
     if(!ks.some(k=>OPTIONS.some(x=>x.gear[k])))return OPTIONS.filter(x=>!x.ess).map(x=>({...x,range:null}));
     return OPTIONS.filter(x=>x.ess?ks.includes("armor"):other(x)||ks.some(k=>x.gear[k])).map(x=>{const rs=ks.map(k=>x.gear[k]).filter(Boolean);
-      return {...x,range:rs.length?[Math.min(...rs.map(r=>r[0])),Math.max(...rs.map(r=>r[1]))]:null}})}
+      return {...x,range:!x.flag&&rs.length?[Math.min(...rs.map(r=>r[0])),Math.max(...rs.map(r=>r[1]))]:null}})}
   const optKey=k=>OPT_ALIAS[k]||k;
   // the picked rows; a build saved before the lists keeps its typed text and is read as rows where it matches one
   function optRows(opts){if(Array.isArray(opts))return opts.filter(x=>x&&OPT_BY[optKey(x.k)]).map(x=>({...x,k:optKey(x.k)}));
     return parseOptions(opts).lines.map(([t,kd,tg,v])=>{const o=OPTIONS.find(x=>x.line&&x.line[0]===t&&x.line[1]===kd&&x.line[2]===tg);return o&&{k:o.k,v:o.neg?-v:v}}).filter(Boolean)}
   // bonus lines of the picked rows; off: the ones the model can't count (shown under "Not counted")
   function optLines(opts){if(!Array.isArray(opts))return {...parseOptions(opts),off:[]};const lines=[],off=[];
-    optRows(opts).filter(x=>+x.v&&!OPT_BY[x.k].ess).forEach(x=>{const o=OPT_BY[x.k];if(o.line)lines.push([...o.line,o.neg?-x.v:+x.v]);else off.push(`${o.label.replace(/ %$/,"")} ${x.v}${o.pct?"%":""}`)});
+    optRows(opts).filter(x=>+x.v&&!OPT_BY[x.k].ess).forEach(x=>{const o=OPT_BY[x.k];if(o.line)lines.push([...o.line,o.neg?-x.v:+x.v]);else off.push(optText(x.k,x.v))});
     return {lines,bad:[],off}}
   // a row's options: the picked ones and any typed lines kept from before the lists
   function optLinesOf(o){const a=optLines(o.opts);if(!o.optsText)return a;const t=parseOptions(o.optsText);return {lines:[...a.lines,...t.lines],bad:[...a.bad,...t.bad],off:a.off}}
@@ -381,5 +392,5 @@ const BUILD=(()=>{
     for(const f of top)for(const cs of cardReadings(f.runs)){const r=read(f.it,cs),k=JSON.stringify(r);if(!seen.has(k)&&alts.length<ALT_MAX){seen.add(k);alts.push(r)}}
     return alts.length?{...best,alts}:best}
 
-  return {SLOTS,CARD_FOR,WTYPE,STAT6,FIRST_OF,SHIELD_ASPD,DUAL_W,LEFT_ASPD,dualOk,TWO_H,twoHanded,item,jobBonus,refineAt,status,raiseCost,statPoints,statSpent,vitDefAdd,compute,curve,parseOptions,OPTIONS,OPT_MAX,optRows,optLines,optBad,optGear,optChoices,STONE_SLOTS,stone,stonesWorn,tamingEgg,readCardNames,readGearName}})();
+  return {SLOTS,CARD_FOR,WTYPE,STAT6,FIRST_OF,SHIELD_ASPD,DUAL_W,LEFT_ASPD,dualOk,TWO_H,twoHanded,item,jobBonus,refineAt,status,raiseCost,statPoints,statSpent,vitDefAdd,compute,curve,parseOptions,OPTIONS,OPT_MAX,optRows,optText,optLines,optBad,optGear,optChoices,STONE_SLOTS,stone,stonesWorn,tamingEgg,readCardNames,readGearName}})();
 if(typeof module!=="undefined")module.exports=BUILD;

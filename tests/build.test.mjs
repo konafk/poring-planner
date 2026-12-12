@@ -47,7 +47,7 @@ Object.assign(globalThis, {
   JOBDATA: { Knight: { bonus: { str: [1, 6], vit: [5] }, hp: [40, 48, 58], sp: [10, 12, 14] } },
 });
 // the real affix list (the database) and costume enchant stones, as the page loads them before build.js
-for (const f of ["affixes", "stones", "special", "essences"]) (0, eval)(readFileSync(new URL(`../data/${f}.js`, import.meta.url), "utf8").replace(/^const (\w+)=/gm, "globalThis.$1="));
+for (const f of ["affixes", "affixnames", "stones", "special", "essences"]) (0, eval)(readFileSync(new URL(`../data/${f}.js`, import.meta.url), "utf8").replace(/^const (\w+)=/gm, "globalThis.$1="));
 const BUILD = require("../build.js");
 const aspdBase = () => 150;
 const base = { str: 50, agi: 30, vit: 20, int: 1, dex: 30, luk: 10 };
@@ -262,8 +262,9 @@ t("random options come from the affix list, filtered to what the row's gear roll
   const opts = [{ k: "heal_percent", v: 8 }, { k: "mdmg_ele_fire", v: 5 }, { k: "ign_def_race_demon", v: 10 }, { k: "ign_def_kind_normal", v: 5 },
     { k: "res_race_demon", v: 5 }, { k: "pres_ele_water", v: 6 }, { k: "sp_cost_percent", v: 4 }, { k: "mele_fire", v: 3 }];
   const r = BUILD.compute({ baseLv: 3, jobLv: 1, base, gear: { weapon: { id: 1, opts } } }, "Knight", aspdBase);
-  assert.ok(r.unmodelled.includes("Blade option not counted: Heal increase 8%"));
-  assert.ok(r.unmodelled.includes("Blade option not counted: Magic Damage to Fire enemies 5%"));
+  // in the game's wording (data/affixnames.js)
+  assert.ok(r.unmodelled.includes("Blade option not counted: Heal Amount +8%"), r.unmodelled.join("; "));
+  assert.ok(r.unmodelled.includes("Blade option not counted: Magical Damage to Fire Enemies +5%"));
   // ignore DEF of a race or of normal monsters counts against those monsters only (acc.ign), not as plain ignore DEF
   assert.ok(!r.unmodelled.some(x => x.includes("ignore_def_percent")));
   assert.equal(r.acc.ignDef, 0);
@@ -288,6 +289,19 @@ t("ignore DEF / MDEF of a race, size, element or boss / normal monsters", () => 
   const A = BUILD.compute({ baseLv: 3, jobLv: 1, base, gear: { weapon: { id: 1, opts } } }, "Knight", aspdBase).acc;
   assert.equal(A.ign.mdef.race.Dragon, 15); assert.equal(A.ign.def.size.S, 10); assert.equal(A.ign.def.ele.Undead, 20); assert.equal(A.ign.mdef.kind.boss, 5);
   assert.equal(A.ignDef + A.ignMdef, 0);
+});
+
+t("affixes in the game's wording; Unbreakable on armor, with no value", () => {
+  assert.equal(BUILD.optText("hp", 213), "MHP +213");
+  assert.equal(BUILD.optText("res_race_insect", 7), "Damage Taken from Insect Monsters -7%");
+  assert.equal(BUILD.optText("aspd_percent", 1), "ASPD +1%");
+  assert.equal(BUILD.optText("ign_def_race_demon", 13), "Ignore Physical Defense of Demon Monsters +13%");
+  assert.equal(BUILD.OPTIONS.find(o => o.k === "hp_percent").name, "MHP %");
+  const ub = BUILD.optChoices("armor", BUILD.item(2)).find(o => o.k === "unbreakable");
+  assert.ok(ub && ub.range === null && !BUILD.optChoices("weapon", BUILD.item(1)).some(o => o.k === "unbreakable"));
+  assert.equal(BUILD.optText("unbreakable", ""), "Unbreakable");
+  const r = BUILD.compute({ baseLv: 3, jobLv: 1, base, gear: { armor: { id: 2, opts: [{ k: "unbreakable", v: "" }] } } }, "Knight", aspdBase);
+  assert.ok(!r.unmodelled.some(x => /Unbreakable/.test(x)));
 });
 
 t("Job Essences: armor only, by the armor's refine and your skills", () => {
@@ -375,7 +389,7 @@ t("other special equipment: named rows with effects from the affix list, counted
   assert.equal(r.acc.phys.race.Demon, 5);
   assert.equal(r.acc.taken.ele.Fire, -10);                                       // resist: less damage taken
   assert.equal(r.acc.crit - none.acc.crit, 3);
-  assert.ok(r.unmodelled.includes("Event Ring not counted: Magic Damage to Fire enemies 4%"));
+  assert.ok(r.unmodelled.includes("Event Ring not counted: Magical Damage to Fire Enemies +4%"));
   assert.equal(run([{ ...row, on: false }]).acc.phys.race.Demon, undefined);     // unticked: not worn
   assert.equal(run([{ opts: [{ k: "atk", v: 10 }] }]).acc.atk, 10);               // no name, still counted
 });

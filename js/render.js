@@ -695,8 +695,7 @@ const priceMove=id=>{const s=state.priceSeen[id],p=state.prices[id];return s&&s[
 // refine and affixes: only weapons and armor (not cards) have them. A row's affixes are the ones its gear rolls (BUILD.optChoices)
 const mktGearOnly=id=>{const g=MKT_GEAR[id];return g&&!g.card?g:null};
 const mktSlot=g=>{const s=g.slot||[];return s.includes("weapon")?"weapon":s.includes("footgear")?"shoes":s.includes("garment")?"garment":s.includes("armor")?"armor":s[0]||""};
-const MKT_OPT_BY=()=>MKT_OPT_BY.m||(MKT_OPT_BY.m=Object.fromEntries(BUILD.OPTIONS.map(o=>[o.k,o])));
-const optTxt=x=>{const o=MKT_OPT_BY()[x.k];return o?`${o.label.replace(/ %$/,"")}${x.v!=null?` ${x.v>0?"+":""}${x.v}${o.pct?"%":""}`:""}`:x.k};
+const optTxt=x=>BUILD.optText(x.k,x.v); // the game's wording: "MHP +213", "ASPD +1%"
 // what's in a copy's slots: cards (one per card slot; a costume's one slot holds the enchant stone on it, data/stones.js), the slot 4
 // enchant of Subjugation Team and Expedition armor, garments and shoes (data/memorial.js MEM_ENCHANT, a line such as "STR +1"), and
 // the pet egg sealed in a Taming Ring (data/special.js)

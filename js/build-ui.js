@@ -497,10 +497,10 @@ const optKept=g=>[g.optsText,...BUILD.optBad(g.opts)].filter(Boolean).join(", ")
 const optDrop=g=>{g.opts=BUILD.optRows(g.opts);delete g.optsText};
 const optFoot=(g,n)=>(optKept(g)?`<div class="note">Kept as typed, not counted: ${esc(optKept(g))} · <a href="#" data-optsdrop>remove</a></div>`:"")+(n>=BUILD.OPT_MAX?`<div class="note">max ${BUILD.OPT_MAX} options (the most an item rolls)</div>`:"");
 const optList=ch=>{const gs=[...new Set(ch.map(o=>o.g))];
-  return gs.map(g=>`<optgroup label="${esc(g)}">${ch.filter(o=>o.g===g).map(o=>`<option value="${o.k}">${esc(o.label)}${o.range?` (${o.range[0]}${o.range[1]!==o.range[0]?"–"+o.range[1]:""})`:""}</option>`).join("")}</optgroup>`).join("")};
+  return gs.map(g=>`<optgroup label="${esc(g)}">${ch.filter(o=>o.g===g).map(o=>`<option value="${o.k}">${esc(o.name||o.label)}${o.range?` (${o.range[0]}${o.range[1]!==o.range[0]?"–"+o.range[1]:""})`:""}</option>`).join("")}</optgroup>`).join("")};
 function optBoxes(slot,g,it){const ch=BUILD.optChoices(slot,it),gk=BUILD.optGear(slot,it)||"all",list=OPT_HTML[gk]||(OPT_HTML[gk]=optList(ch)),rows=BUILD.optRows(g.opts);
   const one=(x,i)=>{const o=x&&ch.find(c=>c.k===x.k),saved=x&&!o?BUILD.OPTIONS.find(c=>c.k===x.k):null,r=o&&o.range,ess=(o||saved||{}).ess;
-    return `<div class="opt"><select data-opt="${i}"${x?"":` class="optAdd"`}><option value="">${x?"remove":"+ affix"}</option>${saved?`<optgroup label="Saved"><option value="${saved.k}">${esc(saved.label)}</option></optgroup>`:""}${list}</select>${x&&!ess?`<input data-optv="${i}" type="number" step="any"${r?` min="${r[0]}" max="${r[1]}" placeholder="${r[0]}–${r[1]}" title="${esc(o.label)}: ${r[0]}–${r[1]}"`:""} value="${esc(x.v??"")}">`:""}</div>${ess?`<div class="note essFx">${esc(ess.t)}</div>`:""}`};
+    return `<div class="opt"><select data-opt="${i}"${x?"":` class="optAdd"`}><option value="">${x?"remove":"+ affix"}</option>${saved?`<optgroup label="Saved"><option value="${saved.k}">${esc(saved.name||saved.label)}</option></optgroup>`:""}${list}</select>${x&&!ess&&!(o||saved||{}).flag?`<input data-optv="${i}" type="number" step="any"${r?` min="${r[0]}" max="${r[1]}" placeholder="${r[0]}–${r[1]}" title="${esc(o.name||o.label)}: ${r[0]}–${r[1]}"`:""} value="${esc(x.v??"")}">`:""}</div>${ess?`<div class="note essFx">${esc(ess.t)}</div>`:""}`};
   return `<div class="opts">${rows.map(one).join("")}${rows.length<BUILD.OPT_MAX?one(null,rows.length):""}${optFoot(g,rows.length)}</div>`}
 // costume enchant stones: a list per costume slot, each stone with what it gives
 const STONE_FX={str:"STR",agi:"AGI",vit:"VIT",int:"INT",dex:"DEX",luk:"LUK",crit:"CRIT",hit:"HIT",flee:"FLEE",def:"DEF",mdef:"MDEF",hp:"MaxHP",sp:"MaxSP",aspd:"ASPD",
@@ -525,7 +525,7 @@ const shadowShields=()=>(typeof SHADOW_SHIELDS!=="undefined"?SHADOW_SHIELDS:[]).
 // twice as one line with ×2; then the affixes picked, on one line ("ASPD increase +1%", the Market's wording, optTxt)
 function cardFxLine(cards,opts){const seen=new Map();(cards||[]).forEach(id=>{const x=id&&BUILD.item(id),t=x&&gearFx(x);if(!t)return;const k=x.id;
     if(seen.has(k))seen.get(k).n++;else seen.set(k,{x,t,n:1})});
-  const af=BUILD.optRows(opts).map(o=>optTxt({k:o.k,v:o.v===""?null:o.v}));
+  const af=BUILD.optRows(opts).map(o=>optTxt(o));
   return `<div class="note fxLine cardFx" data-cardfx>${[...seen.values()].map(({x,t,n})=>`<span><b>${esc(x.name)}${n>1?` ×${n}`:""}</b>: ${esc(t)}</span>`).join("")}${af.length?`<span><b>Affixes</b>: ${esc(af.join(", "))}</span>`:""}</div>`}
 function spFxLine(t){return t?`<div class="note fxLine">${esc(t)}</div>`:""}
 // an item's or card's effect as the Equipment and Cards tabs write it (gear-db.js fxOf), for the line under its box
