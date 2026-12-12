@@ -786,18 +786,20 @@ t("monsters with no EXP in the data are listed but left out of EXP averages", ()
   assert.ok(r.epk > 0 && isFinite(r.epm));
 });
 
-t("base EXP matches in-game kills: Mist, Skel Worker (Lv 70 Sage, +15%) and Clock Tower B2F (Lv 70 Priest, +10%)", () => {
+t("base EXP matches in-game kills: Mist, Skel Worker (Lv 70 Sage, +15%); Clock Tower B2F on ragnadex.com", () => {
   run(`state.bonus=15`);
   assert.equal(run(`killExp(MOBS.find(m=>m.name==="Mist"))`), 94937);
   assert.equal(run(`killExp(MOBS.find(m=>m.name==="Skel Worker"))`), 69887);
-  // Clock Tower B2F, a Lv 70 Priest with +10% EXP
-  run(`state.bonus=10`);
-  assert.equal(run(`["Brilight","High Orc","Orc Archer"].map(n=>killExp(MOBS.find(m=>m.name===n))).join()`), "11085,21794,17883");
+  // Clock Tower B2F: ragnadex.com's HP and EXP (checked for Zero), chosen over the in-game kills of 2026-11-12
+  assert.equal(run(`["Brilight","High Orc","Orc Archer"].map(n=>(m=>[m.hp,m.exp,m.job].join("/"))(MOBS.find(m=>m.name===n))).join()`), "88720/53232/10646,103962/62377/12475,94836/56901/11380");
   // their HP: base EXP is 60% of it
   assert.equal(run(`["Brilight","High Orc","Orc Archer"].map(n=>(m=>Math.floor(m.hp*0.6)===m.exp)(MOBS.find(m=>m.name===n))).join()`), "true,true,true");
-  // the rest of the Clock Tower is on the database's EXP: shown with a * as unconfirmed; the ones checked in game aren't
-  assert.equal(run(`fmtExp(MOBS.find(m=>m.name==="Penomena"))`), "59,610*");
-  assert.equal(run(`["Brilight","High Orc","Orc Archer","Mist"].map(n=>fmtExp(MOBS.find(m=>m.name===n))).join(" ")`), "10,078 19,813 16,258 82,554");
+  // Penomena's HP (ragnadex.com, checked for Zero): its base EXP is 60% of it too
+  assert.equal(run(`(m=>m.hp+" "+(Math.floor(m.hp*0.6)===m.exp))(MOBS.find(m=>m.name==="Penomena"))`), "99350 true");
+  // no * on the Clock Tower's EXP any more: ragnadex.com marks it checked for Zero
+  assert.equal(run(`fmtExp(MOBS.find(m=>m.name==="Penomena"))`), "59,610");
+  assert.equal(run(`MOBS.filter(m=>m.expUnsure).length`), 0);
+  assert.equal(run(`["Brilight","High Orc","Orc Archer","Mist"].map(n=>fmtExp(MOBS.find(m=>m.name===n))).join(" ")`), "53,232 62,377 56,901 82,554");
   assert.equal(run(`EXP_UNSURE.size`), run(`[...EXP_UNSURE].filter(id=>MOBS.some(m=>m.id===id&&!m.expUnknown)).length`));
   // Mist's job EXP isn't known yet
   assert.ok(run(`(m=>!m.expUnknown&&m.jobUnknown)(MOBS.find(m=>m.name==="Mist"))`));
