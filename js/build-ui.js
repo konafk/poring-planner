@@ -500,7 +500,7 @@ const optList=ch=>{const gs=[...new Set(ch.map(o=>o.g))];
   return gs.map(g=>`<optgroup label="${esc(g)}">${ch.filter(o=>o.g===g).map(o=>`<option value="${o.k}">${esc(o.label)}${o.range?` (${o.range[0]}${o.range[1]!==o.range[0]?"–"+o.range[1]:""})`:""}</option>`).join("")}</optgroup>`).join("")};
 function optBoxes(slot,g,it){const ch=BUILD.optChoices(slot,it),gk=BUILD.optGear(slot,it)||"all",list=OPT_HTML[gk]||(OPT_HTML[gk]=optList(ch)),rows=BUILD.optRows(g.opts);
   const one=(x,i)=>{const o=x&&ch.find(c=>c.k===x.k),saved=x&&!o?BUILD.OPTIONS.find(c=>c.k===x.k):null,r=o&&o.range,ess=(o||saved||{}).ess;
-    return `<div class="opt"><select data-opt="${i}"><option value="">${x?"remove":"+ affix"}</option>${saved?`<optgroup label="Saved"><option value="${saved.k}">${esc(saved.label)}</option></optgroup>`:""}${list}</select>${x&&!ess?`<input data-optv="${i}" type="number" step="any"${r?` min="${r[0]}" max="${r[1]}" placeholder="${r[0]}–${r[1]}" title="${esc(o.label)}: ${r[0]}–${r[1]}"`:""} value="${esc(x.v??"")}">`:""}</div>${ess?`<div class="note essFx">${esc(ess.t)}</div>`:""}`};
+    return `<div class="opt"><select data-opt="${i}"${x?"":` class="optAdd"`}><option value="">${x?"remove":"+ affix"}</option>${saved?`<optgroup label="Saved"><option value="${saved.k}">${esc(saved.label)}</option></optgroup>`:""}${list}</select>${x&&!ess?`<input data-optv="${i}" type="number" step="any"${r?` min="${r[0]}" max="${r[1]}" placeholder="${r[0]}–${r[1]}" title="${esc(o.label)}: ${r[0]}–${r[1]}"`:""} value="${esc(x.v??"")}">`:""}</div>${ess?`<div class="note essFx">${esc(ess.t)}</div>`:""}`};
   return `<div class="opts">${rows.map(one).join("")}${rows.length<BUILD.OPT_MAX?one(null,rows.length):""}${optFoot(g,rows.length)}</div>`}
 // costume enchant stones: a list per costume slot, each stone with what it gives
 const STONE_FX={str:"STR",agi:"AGI",vit:"VIT",int:"INT",dex:"DEX",luk:"LUK",crit:"CRIT",hit:"HIT",flee:"FLEE",def:"DEF",mdef:"MDEF",hp:"MaxHP",sp:"MaxSP",aspd:"ASPD",
@@ -522,10 +522,11 @@ const shadowShields=()=>(typeof SHADOW_SHIELDS!=="undefined"?SHADOW_SHIELDS:[]).
 // the lists name the stone, shield or egg; what the one picked gives shows under its box (like a Job Essence on the Armor row), and
 // each option's tooltip has its own
 // the slotted cards' effects, under the item (not under each card box, which made the row tall): one line per card, the same card
-// twice as one line with ×2
-function cardFxLine(cards){const seen=new Map();(cards||[]).forEach(id=>{const x=id&&BUILD.item(id),t=x&&gearFx(x);if(!t)return;const k=x.id;
+// twice as one line with ×2; then the affixes picked, on one line ("ASPD increase +1%", the Market's wording, optTxt)
+function cardFxLine(cards,opts){const seen=new Map();(cards||[]).forEach(id=>{const x=id&&BUILD.item(id),t=x&&gearFx(x);if(!t)return;const k=x.id;
     if(seen.has(k))seen.get(k).n++;else seen.set(k,{x,t,n:1})});
-  return `<div class="note fxLine cardFx" data-cardfx>${[...seen.values()].map(({x,t,n})=>`<span><b>${esc(x.name)}${n>1?` ×${n}`:""}</b>: ${esc(t)}</span>`).join("")}</div>`}
+  const af=BUILD.optRows(opts).map(o=>optTxt({k:o.k,v:o.v===""?null:o.v}));
+  return `<div class="note fxLine cardFx" data-cardfx>${[...seen.values()].map(({x,t,n})=>`<span><b>${esc(x.name)}${n>1?` ×${n}`:""}</b>: ${esc(t)}</span>`).join("")}${af.length?`<span><b>Affixes</b>: ${esc(af.join(", "))}</span>`:""}</div>`}
 function spFxLine(t){return t?`<div class="note fxLine">${esc(t)}</div>`:""}
 // an item's or card's effect as the Equipment and Cards tabs write it (gear-db.js fxOf), for the line under its box
 function gearFx(it){return it&&typeof fxOf==="function"?fxOf(it).join(" · "):""}
@@ -695,7 +696,7 @@ function renderGearTable(){const c=C(),b=gearSet(c),mem=memOf(c);GEAR_LISTS={};l
     const both=s.k==="shield"&&twoHandOn(b.gear),w2=both&&BUILD.item(b.gear.weapon.id),off=both&&!it;
     // Store keeps the piece in Storage (storage.js) with its refine, cards and affixes; Take off empties the row (gearOff). Both sit under the slot's name
     const store=g.id?`<span class="rowActs">${it&&s.k!=="ammo"?`<button type="button" class="small" data-store="${s.k}" title="Keep it in Storage with its refine, cards and affixes, for any character">Store</button>`:""}<button type="button" class="small" data-off="${s.k}" title="Take it off: it keeps its refine, cards and affixes for when you put it on again">Take off</button></span>`:"";
-    return `<tr data-slot="${s.k}" class="${[both?"bothHands":"",s.k===gearSelKey()?"sel":""].filter(Boolean).join(" ")}"><td>${s.k==="shield"&&state.job==="Assassin"?"Shield / left hand":s.label}${both?`<div class="note">${it?"not counted: ":""}${esc(w2.name)} takes both hands</div>`:""}${store}</td><td><div class="itemBox">${iconHtml("gear",it&&it.id)}${refinable?`<span class="refBox" title="Refine (+0 to +20)"><span aria-hidden="true">+</span><input class="ref" type="number" min="0" max="20" value="${num(g.refine)}" aria-label="Refine"></span>`:""}<input class="item" list="gl_${s.k}" placeholder="${off?"two-handed weapon":items.length?"none":"no items for this job"}" title="${off?esc(`${w2.name} is two-handed: take it off to use a shield${state.job==="Assassin"?" or a left-hand weapon":""}`):"The item, or its name from the equipment window (+7 Healing Shining Clip) or with its cards (+7 Shining Clip Vitata): sets the refine and cards too"}" value="${esc(it?labelOf(it,items):"")}"${off?" disabled":""}></div>${refinable?`<div class="refSlideRow"><span aria-hidden="true">Refine</span><input type="range" class="refSlide" min="0" max="20" step="1" value="${num(g.refine)}" aria-label="Refine"></div>`:""}${refFxLine(it,g.refine)}${it&&it.slots?cardFxLine(g.cards):""}${rowSetLine(b.gear,s.k)}</td>
+    return `<tr data-slot="${s.k}" class="${[both?"bothHands":"",s.k===gearSelKey()?"sel":""].filter(Boolean).join(" ")}"><td>${s.k==="shield"&&state.job==="Assassin"?"Shield / left hand":s.label}${both?`<div class="note">${it?"not counted: ":""}${esc(w2.name)} takes both hands</div>`:""}${store}</td><td><div class="itemBox">${iconHtml("gear",it&&it.id)}${refinable?`<span class="refBox" title="Refine (+0 to +20)"><span aria-hidden="true">+</span><input class="ref" type="number" min="0" max="20" value="${num(g.refine)}" aria-label="Refine"></span>`:""}<input class="item" list="gl_${s.k}" placeholder="${off?"two-handed weapon":items.length?"none":"no items for this job"}" title="${off?esc(`${w2.name} is two-handed: take it off to use a shield${state.job==="Assassin"?" or a left-hand weapon":""}`):"The item, or its name from the equipment window (+7 Healing Shining Clip) or with its cards (+7 Shining Clip Vitata): sets the refine and cards too"}" value="${esc(it?labelOf(it,items):"")}"${off?" disabled":""}></div>${refinable?`<div class="refSlideRow"><span aria-hidden="true">Refine</span><input type="range" class="refSlide" min="0" max="20" step="1" value="${num(g.refine)}" aria-label="Refine"></div>`:""}${refFxLine(it,g.refine)}${it?cardFxLine(it.slots?g.cards:[],g.opts):""}${rowSetLine(b.gear,s.k)}</td>
       <td></td><td><div class="cards">${cardBoxes}</div></td>
       <td>${it?optBoxes(s.k,g,it):""}</td></tr>`}).join("");
   $("gearTable").tBodies[0].innerHTML=rows;$("gearLists").innerHTML=lists;renderGearSets(b);renderSlotStore(c,b);renderStones();gearSelMark();
@@ -1055,7 +1056,7 @@ $("gearTable").addEventListener("change",e=>{const tr=e.target.closest("tr[data-
     if(v)$("gearTable").querySelector(`tr[data-slot="${k}"] [data-optv="${i}"]`)?.focus();return}
   if(e.target.dataset.card!=null){const v=e.target.value.trim(),id=GEAR_LISTS["c_"+k].get(v),i=+e.target.dataset.card;g.cards=g.cards||[];
     if(!v)g.cards[i]=null;else if(id!=null)g.cards[i]=id;
-    if(!v||id!=null){const fl=e.target.closest("tr").querySelector("[data-cardfx]");if(fl)fl.outerHTML=cardFxLine(g.cards)}
+    if(!v||id!=null){const fl=e.target.closest("tr").querySelector("[data-cardfx]");if(fl)fl.outerHTML=cardFxLine(g.cards,g.opts)}
     // the box's picture follows the card without redrawing the table, so the box you tab to keeps focus
     const ico=e.target.parentElement.querySelector(".ico");if(ico&&(!v||id!=null))ico.outerHTML=iconHtml("card",g.cards[i],.5);
     else{// card names as the game shows them ("Double Healing", or the whole item name): fill this box and the ones after it
@@ -1076,7 +1077,8 @@ $("gearOffAll").addEventListener("click",e=>{e.preventDefault();const c=C(),s=ge
 $("gearTable").addEventListener("click",e=>{if(!e.target.closest("[data-optsdrop]"))return;e.preventDefault();const g=gearSet().gear[e.target.closest("tr").dataset.slot];if(!g)return;
   optDrop(g);save();renderGearTable();renderAll()});
 $("gearTable").addEventListener("input",e=>{if(e.target.dataset.optv!=null){const g=gearSet().gear[e.target.closest("tr").dataset.slot];if(!g)return;
-    const rows=BUILD.optRows(g.opts),x=rows[+e.target.dataset.optv];if(x){x.v=e.target.value===""?"":num(e.target.value);optSet(g,rows);save();renderAll()}return}
+    const rows=BUILD.optRows(g.opts),x=rows[+e.target.dataset.optv];if(x){x.v=e.target.value===""?"":num(e.target.value);optSet(g,rows);save();renderAll();
+      const fl=e.target.closest("tr").querySelector("[data-cardfx]"),it=BUILD.item(g.id);if(fl)fl.outerHTML=cardFxLine(it&&it.slots?g.cards:[],g.opts)}return}
   if(!e.target.classList.contains("ref")&&!e.target.classList.contains("refSlide"))return;const k=e.target.closest("tr").dataset.slot;const g=gearSet().gear[k];if(!g)return;
   g.refine=Math.max(0,Math.min(20,num(e.target.value)));save();renderAll();
   // the row's refine bonuses follow the refine typed, without redrawing the table (the box keeps focus)

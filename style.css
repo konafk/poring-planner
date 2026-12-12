@@ -437,7 +437,7 @@ td .map{cursor:default}
 #gearTable .opts,#specialTable .opts{display:flex;flex-direction:column;gap:4px;min-width:250px}
 #gearTable .opt,#specialTable .opt{display:flex;gap:6px}
 #gearTable .opt select,#specialTable .opt select{flex:1;min-width:0;padding:4px 26px 4px 6px;font-size:13px}
-#gearTable .opt input,#specialTable .opt input{width:72px;flex:none}
+#gearTable .opt input,#specialTable .opt input{width:60px;flex:none}
 /* a Job Essence's effect wraps to the width of its list instead of stretching the table */
 #gearTable .essFx{white-space:normal;width:0;min-width:100%;text-align:left}
 /* Storage (storage.js): Store under each gear row's slot name, the stored pieces and sets with a note and Put on */
@@ -514,7 +514,9 @@ input.switch[type=checkbox]:focus-visible{box-shadow:0 0 0 3px var(--accent-soft
 #gearTable .cardBox>.ico-card{margin:0 3px} /* 18px wide at this size: centred in the 24px slot the gear icons fill */
 #gearTable .cards{flex-direction:column;gap:8px}
 #gearTable td>.opts{padding-left:30px}
-#gearTable .opts{gap:8px}
+#gearTable .opts{gap:8px} /* starting where the card boxes do, past their icon */
+/* "+ affix", the box that adds one: grey like an empty box's placeholder */
+:is(#gearTable,#specialTable) .opt select.optAdd{color:var(--muted)}:is(#gearTable,#specialTable) .opt select.optAdd :is(option,optgroup){color:var(--fg)}
 :is(#gearTable,#specialTable) .opts{min-width:0}
 #gearTable .cards{min-width:0}
 #gearTable .cards input{min-width:0}
@@ -530,7 +532,7 @@ input.switch[type=checkbox]:focus-visible{box-shadow:0 0 0 3px var(--accent-soft
 @media (min-width:1000px){#gearTable :is(thead,tbody) tr{grid-template-columns:120px minmax(240px,440px) minmax(220px,1fr)}
   #gearTable tbody tr>:first-child{grid-column:1;grid-row:1/span 3}#gearTable tbody tr>:nth-child(2){grid-column:2;grid-row:1/span 3}
   #gearTable tr>:nth-child(4){grid-column:3;grid-row:1;padding-top:8px}#gearTable tr>:nth-child(5){grid-column:3;grid-row:2;padding-top:0}
-  #gearTable thead th:nth-child(4){display:block}#gearTable td>.opts{padding-left:0}}
+  #gearTable thead th:nth-child(4){display:block}}
 #buildPanel.altedit :is(#gearTable,#specialTable){background:var(--accent-soft)}
 /* card tick boxes: one card per line, its numbers only while ticked */
 .cdList{display:flex;flex-direction:column;gap:6px;margin:4px 0;padding:12px 14px;border:1px solid var(--line);border-radius:calc(10px*var(--sq));background:var(--surface)}
