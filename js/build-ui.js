@@ -173,12 +173,12 @@ const AXE_MACE=["One-handed axe","Two-handed axe","One-handed mace","Two-handed 
 const PBUFF=[
   {k:"blessing",job:"Acolyte",name:"Blessing",lv:[1,10,10],fx:l=>[["str",l],["int",l],["dex",l],["hit",2*l]]},
   // Clementia: Blessing Lv 10 (stats +10, HIT +20) and Job Lv / 10 on each: a Job Lv 70 Priest shows STR, INT, DEX +17 and HIT +27 (2026-11-14)
-  {k:"clementia",job:"Priest",name:"Clementia (advanced Blessing)",lv:[1,70,50,"Priest Job Lv"],fx:j=>{const v=10+Math.floor(j/10);return [["str",v],["int",v],["dex",v],["hit",v+10]]},
+  {k:"clementia",job:"Priest",name:"Clementia",lv:[1,70,50,"Priest Job Lv"],fx:j=>{const v=10+Math.floor(j/10);return [["str",v],["int",v],["dex",v],["hit",v+10]]},
     how:"Blessing Lv 10 + Priest Job Lv/10"},
   {k:"incAgi",job:"Acolyte",name:"Increase AGI",lv:[1,10,10],fx:l=>[["agi",2+l],["aspd_percent",l]]},
   // Canto Candidus: Increase AGI Lv 10 (AGI +12, ASPD +10%) and Priest Job Lv / 10 on each, as Clementia: a Job Lv 70 Priest gives AGI +19,
   // ASPD +17%. Defaults to Job Lv 70, the value it had before it took a level
-  {k:"canto",job:"Priest",name:"Canto Candidus (advanced Increase AGI)",lv:[1,70,70,"Priest Job Lv"],fx:j=>{const v=Math.floor(j/10);return [["agi",12+v],["aspd_percent",10+v]]},
+  {k:"canto",job:"Priest",name:"Canto Candidus",lv:[1,70,70,"Priest Job Lv"],fx:j=>{const v=Math.floor(j/10);return [["agi",12+v],["aspd_percent",10+v]]},
     how:"Increase AGI Lv 10 + Priest Job Lv/10"},
   // Angelus on Zero: Max HP +50 and VIT-based DEF +5% per level (the VIT / 2 part of soft DEF), 30 s × level, the caster's whole party
   {k:"angelus",job:"Acolyte",name:"Angelus",lv:[1,10,10],fx:l=>[["hp",50*l],["vit_def_percent",5*l]]},
