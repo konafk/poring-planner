@@ -190,18 +190,24 @@ const PBUFF=[
   // a party Sage's Endow: your weapon's element (both hands) at no cost to you, and +1% a level to your spells of that element. One at
   // a time (a new Endow replaces the old one); a converter or skill picked under Weapon element goes over it (see pEndow in model.js)
   ...[["endowFire","Endow Blaze","Fire"],["endowWater","Endow Tsunami","Water"],["endowWind","Endow Tornado","Wind"],["endowEarth","Endow Quake","Earth"]]
-    .map(([k,name,el])=>({k,job:"Sage",name,el,lv:[1,5,5],fx:()=>[],eff:l=>`weapon element ${el}, ${el} spells +${l}%`}))];
+    .map(([k,name,el])=>({k,job:"Sage",name,el,lv:[1,5,5],fx:()=>[],eff:l=>`weapon element ${el}, ${el} spells +${l}%`})),
+  // a party Sage's ground skill you stand in (Zero's skill text, Lv 1 to 5): its element's damage +10/14/17/19/20%, on your physical
+  // attacks and spells of that element (gel, read in bonusParts, model.js), and a stat line. Ground skills don't overlap: one at a time
+  ...[["volcano","Volcano","Fire",l=>[["atk",5+5*l],["matk",5+5*l]]],["deluge","Deluge","Water",l=>[["hp_percent",[0,5,9,12,14,15][l]]]],
+    ["whirlwind","Whirlwind","Wind",l=>[["flee",3*l]]]].map(([k,name,gel,fx])=>({k,job:"Sage",name,gel,lv:[1,5,5],fx,
+    eff:l=>`${gel} damage +${PB_GROUND_PCT[l]}%, `+fx(l).map(([t,v])=>PB_LABEL[t]?PB_LABEL[t](v):`${t.toUpperCase()} +${v}`).join(", ")}))];
+const PB_GROUND_PCT=[0,10,14,17,19,20];
 // each buff's skill, for its icon
-const PB_ICON={blessing:"blessing",clementia:"clementia",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",assumptio:"assumptio",canto:"cantocandidus",riff:"impressive-riff",adren:"adrenaline-rush",endowFire:"endow-blaze",endowWater:"endow-tsunami",endowWind:"endow-tornado",endowEarth:"endow-quake"};
+const PB_ICON={blessing:"blessing",clementia:"clementia",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",assumptio:"assumptio",canto:"cantocandidus",riff:"impressive-riff",adren:"adrenaline-rush",endowFire:"endow-blaze",endowWater:"endow-tsunami",endowWind:"endow-tornado",endowEarth:"endow-quake",volcano:"volcano",deluge:"deluge",whirlwind:"whirlwind"};
 const pbuffOf=c=>{if(!c.pbuffs||typeof c.pbuffs!=="object")c.pbuffs={};return c.pbuffs};
 const pbLv=(b,o)=>b.lv?Math.min(b.lv[1],Math.max(b.lv[0],num(o.lv,b.lv[2]))):0;
 // what it does at level lv (the level you typed, else the default)
-const PB_LABEL={aspd_percent:v=>`ASPD +${v}%`,aspd_mod:v=>`potion/skill value ${v}`,hp:v=>`Max HP +${v}`,vit_def_percent:v=>`VIT DEF +${v}%`,heal_pct:v=>`Heal received +${v}%`};
+const PB_LABEL={aspd_percent:v=>`ASPD +${v}%`,aspd_mod:v=>`potion/skill value ${v}`,hp:v=>`Max HP +${v}`,vit_def_percent:v=>`VIT DEF +${v}%`,heal_pct:v=>`Heal received +${v}%`,hp_percent:v=>`Max HP +${v}%`};
 const pbEff=(b,lv=b.lv?b.lv[2]:0)=>(typeof b.eff==="function"?b.eff(lv):b.eff)||b.fx(lv).map(([t,v])=>PB_LABEL[t]?PB_LABEL[t](v):`${t.toUpperCase()} +${v}`).join(", ")+(b.how?` (${b.how})`:"");
 // a buff counts when ticked and it fits your weapon. It doesn't stack with the same buff switched on in your Skills card, and
 // Clementia (the advanced Blessing) replaces Blessing, Canto Candidus (the advanced Increase AGI) replaces Increase AGI: a character
 // has one of each pair, so ticking one unticks the other, and it replaces your own Blessing / Increase AGI from the Skills card too
-const PB_SELF={blessing:"blessing",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",adren:"adrenaline-rush"},PB_OVER={blessing:"clementia",incAgi:"canto"};
+const PB_SELF={blessing:"blessing",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",adren:"adrenaline-rush",volcano:"volcano",deluge:"deluge",whirlwind:"whirlwind"},PB_OVER={blessing:"clementia",incAgi:"canto"};
 const PB_PAIRS=[["blessing","clementia"],["incAgi","canto"]];
 const pbTicked=(k,c)=>!!(pbuffOf(c)[k]||{}).on;
 // your own Skills card buff (skills.js skillEffects) that a ticked advanced buff from others replaces
@@ -281,13 +287,15 @@ function renderAspdBuffs(){const c=C(),k=potKey(c),act=document.activeElement;$(
   if(!$("pbuffList").contains(act))$("pbuffList").innerHTML=[...new Set(PBUFF.map(b=>b.job))].map(j=>`<h4 class="pbJob">${esc(j)}</h4>`+PBUFF.filter(b=>b.job===j).map(b=>{const o=pbuffOf(c)[b.k]||{},off=b.w&&!b.w.includes(c.weapon),own=PB_SELF[b.k]&&(c.buffs||{})[PB_SELF[b.k]]&&skLv(c,PB_SELF[b.k]),
       base=Object.keys(PB_OVER).find(x=>PB_OVER[x]===b.k),repl=o.on&&base&&PB_SELF[base]&&(c.buffs||{})[PB_SELF[base]]&&skLv(c,PB_SELF[base]);
     return `<div class="eqrow" data-pb="${b.k}"><label class="bar pbName"><input type="checkbox" data-f="on" ${o.on?"checked":""}>${PB_ICON[b.k]?iconHtml("skill",PB_ICON[b.k]):""}${esc(b.name)}</label>
-    ${b.lv?`<label class="bar">${b.lv[3]||"Lv"} <input data-f="lv" type="number" min="${b.lv[0]}" max="${b.lv[1]}" value="${pbLv(b,o)}" class="w-xs"></label>`:""}
+    ${b.lv?b.lv[3]?`<label class="bar">${b.lv[3]} <input data-f="lv" type="number" min="${b.lv[0]}" max="${b.lv[1]}" value="${pbLv(b,o)}" class="w-xs"></label>`
+      // a skill level: picked from its levels (a Job Lv, as Clementia's, stays a box)
+      :`<label class="bar">Lv <select data-f="lv" aria-label="${esc(b.name)} level">${Array.from({length:b.lv[1]-b.lv[0]+1},(_,i)=>b.lv[0]+i).map(n=>`<option value="${n}"${n===pbLv(b,o)?" selected":""}>${n}</option>`).join("")}</select></label>`:""}
     <span class="note"><span data-pbeff>${esc(pbEff(b,pbLv(b,o)))}</span>${off?' · <span class="warnc">not with this weapon</span>':own&&!(PB_OVER[b.k]&&pbTicked(PB_OVER[b.k],c))?" · on in your Skills card, counted there":repl?` · replaces your ${esc(PBUFF.find(x=>x.k===base).name)} from the Skills card`:""}</span></div>`}).join("")).join("")}
 $("pbuffList").addEventListener("input",e=>{const f=e.target.dataset.f,row=e.target.closest("[data-pb]");if(!f||!row)return;const o=pbuffOf(C())[row.dataset.pb]||(pbuffOf(C())[row.dataset.pb]={});
   o[f]=f==="on"?e.target.checked:num(e.target.value);
-  // one Endow at a time, and one of Blessing / Clementia and of Increase AGI / Canto Candidus: ticking one unticks the others
+  // one Endow at a time, one Sage ground skill at a time, and one of Blessing / Clementia and of Increase AGI / Canto Candidus: ticking one unticks the others
   if(f==="on"&&o.on){const k=row.dataset.pb,pair=PB_PAIRS.find(p=>p.includes(k));
-    PBUFF.filter(x=>x.k!==k&&(PBUFF.find(y=>y.k===k).el?x.el:pair&&pair.includes(x.k))).forEach(x=>{const q=pbuffOf(C())[x.k];if(q)q.on=false;
+    PBUFF.filter(x=>x.k!==k&&(PBUFF.find(y=>y.k===k).el?x.el:PBUFF.find(y=>y.k===k).gel?x.gel:pair&&pair.includes(x.k))).forEach(x=>{const q=pbuffOf(C())[x.k];if(q)q.on=false;
       const box=$("pbuffList").querySelector(`[data-pb="${x.k}"] [data-f="on"]`);if(box)box.checked=false})}
   // the list isn't redrawn while you type in it, so the effect text follows the level here
   {const b=PBUFF.find(x=>x.k===row.dataset.pb),el=row.querySelector("[data-pbeff]");if(b&&el)el.textContent=pbEff(b,pbLv(b,o))}save();renderAll()});

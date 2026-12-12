@@ -2,6 +2,8 @@
 let EL_OVR=null;
 // a party Sage's Endow from Buffs from others ({el, lv, name}, the first ticked), and your weapon's element with it: the one you typed, else
 // the Endow's. Spell Fist and Hindsight hit with the bolt's element, so neither changes them
+// a party Sage's Volcano / Deluge / Whirlwind that counts (ticked, not your own switched on in the Skills card): {el, pct}
+const pGround=(c=C())=>{const b=typeof PBUFF!=="undefined"&&PBUFF.find(x=>x.gel&&pbOn(x,c));return b?{el:b.gel,pct:PB_GROUND_PCT[pbLv(b,pbuffOf(c)[b.k])]}:null};
 const pEndow=(c=C())=>{const b=typeof PBUFF!=="undefined"&&PBUFF.find(x=>x.el&&pbTicked(x.k,c));return b?{el:b.el,lv:pbLv(b,pbuffOf(c)[b.k]),name:b.name}:null};
 const wElNow=()=>(pEndow()||{}).el||C().wElem;
 const atkEl=()=>{const a=C().a;if(a.type==="spellfist")return EL_OVR||sfBolts()[0]||"Fire";return a.el==="W"?(EL_OVR||wElNow()):a.el};
@@ -181,6 +183,8 @@ const bonusParts=(m,magic=false)=>{const c=C();let post=1,full=1+num(c.dmgBonus)
   if(SKFX){if(!magic){full*=1+SKFX.pct/100;post*=1+(SKFX.physEle[atkEl()]||0)/100}else post*=1+(SKFX.myEle[atkEl()]||0)/100}
   // a party Sage's Endow: +Lv% to your spells of its element (not on top of your own Endow buff of that element)
   if(magic){const pe=pEndow(c),own=pe&&CONV_SKILL[pe.el]&&CONV_SKILL[pe.el].sl;if(pe&&pe.el===atkEl()&&!((c.buffs||{})[own]&&skLv(c,own)))post*=1+pe.lv/100}
+  // a party Sage's ground skill: its element's damage, physical and spells
+  {const g=pGround(c);if(g&&g.el===atkEl())post*=1+g.pct/100}
   return {post,full}};
 const bonusMul=(m,magic=false)=>{const b=bonusParts(m,magic);return b.post*b.full};
 // build mode: gear EXP bonus % (plus vs a monster's race), and damage taken from its race / size / element / boss-normal kind

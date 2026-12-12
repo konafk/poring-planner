@@ -1924,6 +1924,23 @@ t("Endows from a party Sage (Buffs from others): your weapon's element, free, an
   run(`C().pbuffs={}`);
 });
 
+t("a party Sage's Volcano, Deluge, Whirlwind: element damage on attacks and spells, a stat line, one at a time", () => {
+  setup("Knight", { atkTxt: "150+200", matkTxt: "50+0", fleeTxt: "100", maxHp: 4000, wAtk: 0, wElem: "Neutral", weapon: "Two-handed sword", hitTxt: "300", st: {}, potOn: false,
+    cons: [], converters: false, convEl: "", pbuffs: {}, buffs: {}, skills: {}, a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
+  const mob = `MOBS.find(m=>m.name==="Poring")`;
+  const phys0 = run(`withEl("Fire",()=>bonusParts(${mob},false).post)`), mag0 = run(`withEl("Fire",()=>bonusParts(${mob},true).post)`);
+  run(`C().pbuffs={volcano:{on:true,lv:3}};SKFX=skillEffects(C());applyConsumables()`);
+  near(run(`withEl("Fire",()=>bonusParts(${mob},false).post)`), phys0 * 1.17);   // Volcano Lv 3: Fire damage +17%
+  near(run(`withEl("Fire",()=>bonusParts(${mob},true).post)`), mag0 * 1.17);
+  near(run(`withEl("Water",()=>bonusParts(${mob},false).post)`), phys0);
+  assert.equal(run(`cf("atkTxt")`), "150+220");                                  // ATK/MATK +20
+  assert.equal(run(`pbEff(PBUFF.find(b=>b.k==="volcano"),3)`), "Fire damage +17%, ATK +20, MATK +20");
+  run(`C().pbuffs={whirlwind:{on:true,lv:5}};applyConsumables()`);
+  assert.equal(run(`cf("fleeTxt")`), "115");                                     // Whirlwind Lv 5: FLEE +15
+  assert.equal(run(`pbEff(PBUFF.find(b=>b.k==="deluge"),2)`), "Water damage +14%, Max HP +9%");
+  run(`C().pbuffs={}`);
+});
+
 t("ASPD potion and buffs from others (RO樂園攻速計算機 values)", () => {
   setup("Knight", { baseLv: 90, atkTxt: "100+300", aspd: 160, weapon: "Two-handed sword", st: { str: "50", agi: "80", vit: "1", int: "1", dex: "40", luk: "1" }, intTxt: "1",
     potOn: true, potType: "conc", cons: [], pbuffs: {}, buffs: {}, skills: {}, a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
