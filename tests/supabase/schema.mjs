@@ -164,4 +164,34 @@ await t("sellers: only reports marked selling, with the Discord id from the post
   await as(2, `delete from public.reports where item_id = 7001 and selling`);
   assert.deepEqual((await as(0, `select * from public.sellers('skadi', 7001)`)).map(x => Number(x.price)), [950]);
 });
+await t("problem reports: players send, stamped as themselves; only admins read them, with the Discord name, and only change done", async () => {
+  // the page sends with return=minimal: a player can't read reports back, not even their own
+  const send = (n, body, details = "{}") => as(n, `insert into public.problems (user_id, body, details, done) values ($1, $2, $3::jsonb, true)`, [U(3), body, details]);
+  await fails(0, `insert into public.problems (body) values ('hi')`, [], /permission denied|row-level security|Log in/);
+  await send(2, "  The Market tab is blank  ", '{"page":"Market","window":"390x800"}');
+  await fails(2, `insert into public.problems (body) values ('hi') returning id`, [], /row-level security/);
+  const r = (await db.query(`select user_id, body, done from public.problems`)).rows;
+  assert.deepEqual([r[0].user_id, r[0].body, r[0].done], [U(2), "The Market tab is blank", false]);   // its own account, trimmed, not done
+  await fails(2, `insert into public.problems (body) values ('   ')`, [], /check constraint/);
+  await fails(2, `insert into public.problems (body) values ($1)`, ["x".repeat(2001)], /check constraint/);
+  await fails(2, `insert into public.problems (body, details) values ('hi', '[1]')`, [], /check constraint/);
+  await fails(2, `insert into public.problems (body, details) values ('hi', $1::jsonb)`, [JSON.stringify({ a: "x".repeat(2000) })], /check constraint/);
+  await fails(5, `insert into public.problems (body) values ('hi')`, [], /can't send/);                 // banned (above)
+  for (let i = 0; i < 5; i++) await send(3, "report " + i);       // 5 a day
+  await fails(3, `insert into public.problems (body) values ('one too many')`, [], /reports today/);
+  assert.equal((await as(2, `select * from public.problems`)).length, 0);                              // not even their own
+  assert.equal((await as(0, `select * from public.problem_reports()`).catch(() => [])).length, 0);
+  assert.equal((await as(2, `select * from public.problem_reports()`)).length, 0);
+  await as(2, `update public.problems set done = true`).catch(() => {});
+  await as(2, `delete from public.problems`);
+  const list = await as(1, `select * from public.problem_reports()`);                                  // player 1 is an admin (above)
+  assert.equal(list.length, 6);
+  const mine = list.find(x => x.body === "The Market tab is blank");
+  assert.deepEqual([mine.discord_name, mine.discord_id, mine.done, mine.details.page], ["Seller Two", "11112222", false, "Market"]);
+  await as(1, `update public.problems set done = true where id = $1`, [mine.id]);
+  assert.equal((await as(1, `select done from public.problems where id = $1`, [mine.id]))[0].done, true);
+  await fails(1, `update public.problems set body = 'changed' where id = $1`, [mine.id], /permission denied/);
+  await as(1, `delete from public.problems where id = $1`, [mine.id]);
+  assert.equal((await as(1, `select * from public.problem_reports()`)).length, 5);
+});
 console.log(n, "tests passed");

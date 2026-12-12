@@ -61,6 +61,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
       </div></div>
     </nav>
     <div class="sideFoot">
+      <button type="button" class="iconBtn" id="reportBtn" aria-haspopup="dialog" aria-controls="reportDlg" title="Report a problem: tell the site's owner what went wrong"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4.5L17 13H5"/></svg><span>Report a problem</span></button>
       <button type="button" class="iconBtn" id="sideBtn" aria-pressed="false" title="Shrink the sidebar to icons"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2 2 2"/></svg><span>Compact sidebar</span></button>
       <div class="menu setMenu">
         <button type="button" class="iconBtn menuBtn" id="setBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="setMenu" title="Settings: hints, theme, full width, future content, price boxes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></button>
@@ -70,6 +71,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <button type="button" role="menuitem" data-keep id="wideBtn" aria-pressed="false" title="Let the page use the whole window width"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg><span>Full width: off</span></button>
         <button type="button" role="menuitem" data-keep id="futureBtn" aria-pressed="false" title="Show or hide gear that isn't out on Global yet (Contingent and Conqueror)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Future content: hidden</span></button>
         <button type="button" role="menuitem" data-keep id="priceBtn" aria-pressed="true" title="Show or hide the boxes to type what you pay for items. Hidden, prices you typed still count and the rest use NPC prices"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Price boxes: shown</span></button>
+        <button type="button" role="menuitem" id="probsBtn" hidden title="The problem reports players sent (admins only)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4.5L17 13H5"/></svg><span>Problem reports</span></button>
         </div>
       </div>
     </div>
@@ -1080,6 +1082,24 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     <div class="bar"><button type="button" id="priceAdd">Add</button><button type="button" class="ghost" data-addclose>Cancel</button></div>
   </div>
 </dialog>
+<dialog class="jump eqDlg reportDlg" id="reportDlg" aria-labelledby="reportDlgTitle">
+  <div class="eqDlgHead"><div class="grow"><b id="reportDlgTitle">Report a problem</b><div class="note">Something wrong, missing or confusing? Say what happened and the site's owner will see it.</div></div><button type="button" class="dlgBtn" data-reportclose aria-label="Close" title="Close (Esc)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <form class="eqDlgBody" id="reportForm" novalidate>
+    <label>What went wrong<textarea id="reportText" rows="5" maxlength="2000" placeholder="What you did, what you expected and what happened instead"></textarea></label>
+    <label class="bar"><input type="checkbox" id="reportTech" checked> Include technical details</label>
+    <div class="reportSent" id="reportSent"><span class="note">What will be sent with your text</span><pre id="reportPre"></pre></div>
+    <div class="note" id="reportWho"></div>
+    <div class="note bad" id="reportMsg" role="alert"></div>
+    <div class="bar" id="reportBar"></div>
+  </form>
+</dialog>
+<dialog class="jump eqDlg probsDlg" id="probsDlg" aria-labelledby="probsDlgTitle">
+  <div class="eqDlgHead"><div class="grow"><b id="probsDlgTitle">Problem reports</b><div class="note" id="probsSub"></div></div><button type="button" class="dlgBtn" data-probsclose aria-label="Close" title="Close (Esc)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="eqDlgBody">
+    <div class="bar" role="group" aria-label="Show"><button type="button" class="small" data-probsf="open" aria-pressed="true">Open</button><button type="button" class="small" data-probsf="done" aria-pressed="false">Done</button><button type="button" class="small" data-probsf="all" aria-pressed="false">All</button></div>
+    <div class="probsList" id="probsList"></div>
+  </div>
+</dialog>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <div id="syncAsk" class="syncAsk" role="alertdialog" aria-label="Choose which accounts to keep" hidden></div>
 <!-- app code, split by section; these run in order and share one global scope (plain scripts, so the page still opens from file://) -->
@@ -1111,6 +1131,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
 <script src="js/lookanim.js"></script>
 <script src="js/stylist.js"></script>
 <script src="js/shared.js"></script>
+<script src="js/report.js"></script>
 <script src="js/start.js"></script>
 <script src="js/tour.js"></script>
 </body>

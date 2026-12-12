@@ -224,3 +224,64 @@ create trigger backups_stamp before insert or update on public.backups for each 
 drop policy if exists "your own backup" on public.backups;
 create policy "your own backup" on public.backups for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 revoke all on public.backups from anon;
+
+-- ---- problem reports: Report a problem (sidebar) sends what went wrong, with the page's technical details if the player leaves them
+-- ticked. Logged-in players only, stamped with their account and the time; only admins read them (Problem reports in Settings),
+-- mark them done or delete them. Nobody edits a report's text ----
+insert into public.settings (key, value, about) values
+  ('problems_per_day', 5, 'problem reports one player can send in a day')
+on conflict (key) do nothing;
+create table if not exists public.problems (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  body text not null check (length(btrim(body)) between 1 and 2000),
+  details jsonb not null default '{}'::jsonb check (jsonb_typeof(details) = 'object' and octet_length(details::text) <= 2000),
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists problems_user on public.problems (user_id, created_at);
+alter table public.problems enable row level security;
+create or replace function public.problems_check() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  per_day int := coalesce((select s.value from public.settings s where s.key = 'problems_per_day'), 5);
+begin
+  new.user_id := auth.uid();
+  if new.user_id is null then raise exception 'Log in to report a problem'; end if;
+  if exists (select 1 from public.banned b where b.user_id = new.user_id) then raise exception 'This account can''t send reports'; end if;
+  new.body := btrim(new.body);
+  new.done := false;
+  new.created_at := now();
+  if (select count(*) from public.problems p where p.user_id = new.user_id and p.created_at > now() - interval '1 day') >= per_day then
+    raise exception 'You''ve sent % reports today. Try again tomorrow', per_day;
+  end if;
+  return new;
+end $$;
+drop trigger if exists problems_check on public.problems;
+create trigger problems_check before insert on public.problems for each row execute function public.problems_check();
+drop policy if exists "send as yourself" on public.problems;
+create policy "send as yourself" on public.problems for insert to authenticated with check (user_id = (select auth.uid()));
+drop policy if exists "admins read problems" on public.problems;
+create policy "admins read problems" on public.problems for select to authenticated using (public.is_admin());
+drop policy if exists "admins mark problems done" on public.problems;
+create policy "admins mark problems done" on public.problems for update to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admins delete problems" on public.problems;
+create policy "admins delete problems" on public.problems for delete to authenticated using (public.is_admin());
+-- admins change only done: the text, details, sender and time stay as they were sent
+revoke all on public.problems from anon;
+revoke update on public.problems from authenticated;
+grant update (done) on public.problems to authenticated;
+-- the reports for the admin list, newest first, with the sender's Discord name and id (to message them); nothing for anyone else
+create or replace function public.problem_reports()
+returns table (id bigint, body text, details jsonb, done boolean, created_at timestamptz, discord_name text, discord_id text)
+language sql stable security definer set search_path = '' as $$
+  select p.id, p.body, p.details, p.done, p.created_at,
+         coalesce(u.raw_user_meta_data->'custom_claims'->>'global_name', u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name'),
+         coalesce(u.raw_user_meta_data->>'provider_id', u.raw_user_meta_data->>'sub')
+  from public.problems p left join auth.users u on u.id = p.user_id
+  where public.is_admin()
+  order by p.created_at desc
+  limit 500
+$$;
+revoke all on function public.problem_reports() from public;
+grant execute on function public.problem_reports() to authenticated;
