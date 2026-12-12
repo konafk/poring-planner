@@ -203,10 +203,10 @@ try {
     assert.match(await page.textContent("#spots .spot"), /✓ farming/);
     // Your numbers on the Character tab: the map's kill time, damage per second, EXP and zeny, then the time per attack, ASPD and SP
     await goTab(page, "char");
-    const keys = await page.$$eval("#charTiles .tile .k", ks => ks.map(k => k.textContent.replace(/how\?$/, "")));
+    const keys = await page.$$eval("#charTiles .tile .k", ks => ks.map(k => k.textContent));
     assert.deepEqual(keys.slice(1), ["Damage / s", "EXP / min", "Zeny / hr", "Time per attack", "ASPD", "SP use vs regen"]);
     // Show the working: the map's EXP / min opens its steps, which end on the number the tile shows
-    await page.click('#charTiles [data-wk="mexp"]');
+    await page.$eval('#charTiles [data-wk="mexp"]', b => b.click());   // the first-visit tour offer can sit over it, and a later test needs the offer
     assert.ok(await page.isVisible("#wkDlg"));
     const tileV = await page.$eval('#charTiles [data-wk="mexp"]', b => b.closest(".tile").querySelector(".v").textContent);
     const lastV = await page.$eval("#wkDlg .wkSteps li:last-child b", b => b.textContent);

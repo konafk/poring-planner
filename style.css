@@ -1234,9 +1234,10 @@ button.naviMark.warp:hover{transform:translate(-50%,-50%) scale(1.4)}
 .infoDlg .eqDlgBody>*+*{margin-top:16px}
 .infoDlg .eqDlgBody>details.infoSec{padding-top:16px;border-top:1px solid var(--line)}
 .infoDlg .eqDlgBody>details.infoSec:first-child{padding-top:0;border-top:0}
-/* Show the working (js/working.js): the "how?" beside a number, and its steps */
-.wkHow{display:inline-block;margin-left:6px;padding:0 7px;border:1px solid var(--line-strong);border-radius:999px;background:none;color:var(--muted);font:500 11px/16px var(--body);vertical-align:1px;cursor:pointer}
-.wkHow:hover,.wkHow:focus-visible{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+/* Show the working (js/working.js): the info icon beside a number, and its steps */
+.wkHow{display:inline-flex;align-items:center;justify-content:center;margin-left:4px;padding:1px;border:0;border-radius:999px;background:none;color:var(--muted);vertical-align:-3px;cursor:pointer}
+.wkHow .ic{width:15px;height:15px;stroke-width:1.9}
+.wkHow:hover,.wkHow:focus-visible{color:var(--accent);background:var(--accent-soft)}
 .wkDlg .eqDlgBody{gap:16px}
 .wkSteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .wkSteps li{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid var(--line)}

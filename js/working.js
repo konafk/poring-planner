@@ -1,4 +1,4 @@
-// ---- Show the working: a "how?" button next to a number opens the steps the maths took to reach it, with your own values in them ----
+// ---- Show the working: an info button (ⓘ) next to a number opens the steps the maths took to reach it, with your own values in them ----
 // The steps aren't a second copy of the maths: the model writes them down as it works (wk / wkRun in js/model.js), run again here the
 // way the page ran it (the same monster, element and walking), so the working ends on the number the page shows. tests/model.test.mjs
 // checks that for several jobs and attacks.
@@ -38,7 +38,7 @@ function spWorking(){const a=wkRun("sp",()=>spNeedPerSec()),b=wkRun("sp",()=>reg
 // the number's working: {name, about (what it's against), v, shown, steps, off}. what: a monster ({…} or its id), or a map code
 function working(key,what){const N=WK_NUM[key];if(!N)return null;const w=walkSec();let x={},about="";
   if(N.on==="mob"){const m=typeof what==="object"?what:MOB_BY_ID.get(+what);if(!m)return null;const r=mobRow(m,w);x={m,el:r.el2};about=`vs ${m.name}`}
-  else if(N.on==="map"){const r=mapStats(what,w);if(!r)return null;x={mp:what,el:r.el2};about=`on ${mapName(what)||mapCode(what)}`}
+  else if(N.on==="map"){const r=mapStats(what,w);if(!r)return null;x={mp:what,el:r.el2};about=`On ${mapName(what)||mapCode(what)}`}
   const res=N.run?N.run(x):N.row?withEl(x.el,()=>{const o=wkRun(key,()=>mobRow0x(x.m,w));return {v:o.v[N.row],steps:o.steps}})
     :withEl(x.el,()=>{const o=wkRun(key,()=>mapStats0(x.mp,w));return {v:o.v?o.v[N.map]:null,steps:o.steps}});
   if(x.el&&(convOn()||isSF()))about+=` · with ${isSF()?`${x.el} bolts`:convWith(x.el)}`;
@@ -47,7 +47,7 @@ function working(key,what){const N=WK_NUM[key];if(!N)return null;const w=walkSec
 // a step's value as words: 75%, ×1.2, 2.40 s, 1,234
 const wkVal=s=>s.v==null?"":!isFinite(s.v)?"∞":s.u==="%"?`${wkN(s.v)}%`:s.u==="×"?`×${wkN(s.v,3)}`:s.u==="s"?`${wkN(s.v)} s`:s.u==="/s"?`${wkN(s.v,3)}/s`:wkN(s.v);
 // the button: key one of WK_NUM's, arg the monster's id or the map's code. label names the number for screen readers
-const wkHow=(key,arg,label)=>`<button type="button" class="wkHow" data-wk="${key}"${arg!=null?` data-wkarg="${esc(String(arg))}"`:""} title="Show the working" aria-label="How ${esc(label||WK_NUM[key].name)} is worked out">how?</button>`;
+const wkHow=(key,arg,label)=>`<button type="button" class="wkHow" data-wk="${key}"${arg!=null?` data-wkarg="${esc(String(arg))}"`:""} title="Show the working" aria-label="How ${esc(label||WK_NUM[key].name)} is worked out"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.6v.1"/></svg></button>`;
 function openWorking(key,arg){const d=$("wkDlg"),o=working(key,arg);if(!o)return;
   $("wkDlgTitle").textContent=o.name;$("wkDlgSub").textContent=[o.about,`${o.shown} on the page`].filter(Boolean).join(" · ");
   $("wkDlgBody").innerHTML=`<ol class="wkSteps">${o.steps.map(s=>`<li class="${s.head?"wkHead":/^=/.test(s.l)?"wkEq":""}"><div><span>${esc(s.l)}</span>${s.n?`<div class="note">${esc(s.n)}</div>`:""}</div><b class="mono">${esc(wkVal(s))}</b></li>`).join("")}</ol>`

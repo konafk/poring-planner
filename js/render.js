@@ -53,7 +53,7 @@ function charOutTiles(){const m=calcMob(),tile=(k,v,sub,tip,how)=>`<div class="t
   if(!m)return "";// no monster picked: only the attack's own numbers
   // a whole map farmed (Farm here) and no one monster picked: the map's mix, the numbers Where to farm ranked it by
   {const ss=cur(),mp=sessMap(ss),r=!state.calcMobId&&sessMobs(ss).length>1&&mp?mapStats(mp,walkSec()):null;
-    if(r&&isFinite(r.secT))return tile(`on ${esc(mapName(mp)||mapCode(mp))}`,`${r.secT.toFixed(1)}s`,`a kill: ${r.sec.toFixed(1)}s fighting + ${(r.secT-r.sec).toFixed(1)}s walking`,walkSrcTxt(),wkHow("mtime",mp,"the time a kill on the map"))+
+    if(r&&isFinite(r.secT))return tile(`On ${esc(mapName(mp)||mapCode(mp))}`,`${r.secT.toFixed(1)}s`,`a kill: ${r.sec.toFixed(1)}s fighting + ${(r.secT-r.sec).toFixed(1)}s walking`,walkSrcTxt(),wkHow("mtime",mp,"the time a kill on the map"))+
       dpsTile(mapDps(mp,walkSec(),r.el2),"while fighting, averaged over the map's monsters, misses included")+
       tile("EXP / min",fmtN(r.epm),`${fmtN(r.epk)} EXP a kill`,"",wkHow("mexp",mp,"EXP a minute on the map"))+tile("Zeny / hr",fmtN(r.net),"net: loot after HP and SP items","",wkHow("mzeny",mp,"zeny an hour on the map"))}
   const r=mobRow(m,walkSec());if(!r||!isFinite(r.tot))return `<div class="tile out wide"><div class="k">vs ${esc(m.name)}</div><div class="v mono">can't hurt it</div><div class="s">Check your attack and its element</div></div>`;
