@@ -230,7 +230,8 @@ const PBUFF=[
   {k:"epoison",job:"Assassin",name:"Enchant Poison",el:"Poison",fx:()=>[],eff:"Weapon element Poison"},
   {k:"adren",job:"Blacksmith",name:"Adrenaline Rush",w:AXE_MACE,lv:[1,5,5],fx:l=>[["aspd_mod",6],["aspd_percent",10],["hit",5+3*l]],how:"axes and maces; HIT +5 + 3 per level from Zero's skill text"},
   // a party Sage's Endow: your weapon's element (both hands) at no cost to you, and +1% a level to your spells of that element. One at
-  // a time (a new Endow replaces the old one); a converter or skill picked under Weapon element goes over it (see pEndow in model.js)
+  // a time (a new Endow replaces the old one). It and an Element tile (converter, your own skill) are one weapon element: the last one
+  // ticked stays (an older save with both still lets the Element tile win, see pEndow in model.js)
   ...[["endowFire","Endow Blaze","Fire"],["endowWater","Endow Tsunami","Water"],["endowWind","Endow Tornado","Wind"],["endowEarth","Endow Quake","Earth"]]
     .map(([k,name,el])=>({k,job:"Sage",name,el,lv:[1,5,5],fx:()=>[],eff:l=>`Weapon element ${el}, ${el} spells +${l}%`})),
   // a party Sage's ground skill you stand in (Zero's skill text, Lv 1 to 5): its element's damage +10/14/17/19/20%, on your physical
@@ -257,7 +258,7 @@ const PB_LABEL={aspd_percent:v=>`ASPD +${v}%`,aspd_mod:v=>`potion/skill value ${
   pb_phys:v=>`Physical damage +${v}%`,pb_vct:v=>`Variable cast time −${v}%`,pb_acd:v=>`Global delay −${v}%`,pb_sp_cost:v=>`SP consumption ${v}%`,pb_sp_regen2:()=>"Natural SP regen ×2"};
 const pbEff=(b,lv=b.lv?b.lv[2]:0)=>(typeof b.eff==="function"?b.eff(lv):b.eff)||b.fx(lv).map(([t,v])=>PB_LABEL[t]?PB_LABEL[t](v):`${t.toUpperCase()} +${v}`).filter(Boolean).join(", ")+(b.how?` (${b.how})`:"");
 // the tile's text, an element named in it ("Weapon element Fire", "Fire damage +20%") in its colour as elsewhere
-const pbEffHtml=(b,lv)=>esc(pbEff(b,lv)).replace(new RegExp(`\\b(${AE.join("|")})\\b(?= damage| spells|$|,)`,"g"),'<span class="el $1">$1</span>');
+const pbEffHtml=(b,lv)=>esc(pbEff(b,lv)).replace(new RegExp(`\\b(${AE.join("|")})\\b(?= damage| spells| and | monsters(?!')|$|,)`,"g"),'<span class="el $1">$1</span>');
 // a buff counts when ticked and it fits your weapon. It doesn't stack with the same buff switched on in your Skills card, and
 // Clementia (the advanced Blessing) replaces Blessing, Canto Candidus (the advanced Increase AGI) replaces Increase AGI: a character
 // has one of each pair, so ticking one unticks the other, and it replaces your own Blessing / Increase AGI from the Skills card too
@@ -355,24 +356,33 @@ function renderAspdBuffs(){const c=C(),k=potKey(c),act=document.activeElement;$(
   $("pbuffList").querySelectorAll(".pbTog").forEach(b=>{const n=PBUFF.filter(x=>pbGroup(x.job)===b.dataset.pbjob&&(pbuffOf(c)[x.k]||{}).on).length;b.querySelector(".pbOnN").textContent=n?`· ${n} on`:""})}
 // each section of Buffs (Your skills, Skill buffs, Element… Manual) opens and closes from its heading, kept in this browser
 const KEY_CONSSHUT="rozero-farm-planner-consshut";
-{let shut=new Set();try{shut=new Set(JSON.parse(localStorage.getItem(KEY_CONSSHUT)||"[]"))}catch(e){}
-  document.querySelectorAll("#consPanel .consBlk>h3.consSec").forEach(h=>{const blk=h.parentNode,k=blk.dataset.blk,b=document.createElement("button");
-    b.type="button";b.className="pbTog secTog";b.append(...h.childNodes);h.append(b);
-    const set=v=>{blk.classList.toggle("shut",v);b.setAttribute("aria-expanded",String(!v))};set(shut.has(k));
-    b.addEventListener("click",()=>{const v=!blk.classList.contains("shut");set(v);v?shut.add(k):shut.delete(k);try{localStorage.setItem(KEY_CONSSHUT,JSON.stringify([...shut]))}catch(e){}})})}
+let CONS_SHUT=new Set();try{CONS_SHUT=new Set(JSON.parse(localStorage.getItem(KEY_CONSSHUT)||"[]"))}catch(e){}
+const consSecSet=(blk,v)=>{blk.classList.toggle("shut",v);blk.querySelector(".secTog").setAttribute("aria-expanded",String(!v));v?CONS_SHUT.add(blk.dataset.blk):CONS_SHUT.delete(blk.dataset.blk)};
+document.querySelectorAll("#consPanel .consBlk>h3.consSec").forEach(h=>{const blk=h.parentNode,b=document.createElement("button");
+  b.type="button";b.className="pbTog secTog";b.append(...h.childNodes);h.append(b);consSecSet(blk,CONS_SHUT.has(blk.dataset.blk));
+  b.addEventListener("click",()=>{consSecSet(blk,!blk.classList.contains("shut"));consShutSave()})});
 // a job heading opens or closes that job's tiles
 const KEY_PBSHUT="rozero-farm-planner-pbshut";
 let PB_SHUT=new Set();try{PB_SHUT=new Set(JSON.parse(localStorage.getItem(KEY_PBSHUT)||"[]"))}catch(e){}
-$("pbuffList").addEventListener("click",e=>{const b=e.target.closest(".pbTog");if(!b)return;const j=b.dataset.pbjob,shut=!PB_SHUT.has(j);
-  shut?PB_SHUT.add(j):PB_SHUT.delete(j);try{localStorage.setItem(KEY_PBSHUT,JSON.stringify([...PB_SHUT]))}catch(e){}
-  b.setAttribute("aria-expanded",String(!shut));PBUFF.filter(x=>pbGroup(x.job)===j).forEach(x=>{const r=$("pbuffList").querySelector(`[data-pb="${x.k}"]`);if(r)r.hidden=shut})});
+const pbJobSet=(j,shut)=>{shut?PB_SHUT.add(j):PB_SHUT.delete(j);$("pbuffList").querySelector(`.pbTog[data-pbjob="${CSS.escape(j)}"]`)?.setAttribute("aria-expanded",String(!shut));
+  PBUFF.filter(x=>pbGroup(x.job)===j).forEach(x=>{const r=$("pbuffList").querySelector(`[data-pb="${x.k}"]`);if(r)r.hidden=shut})};
+$("pbuffList").addEventListener("click",e=>{const b=e.target.closest(".pbTog");if(!b)return;pbJobSet(b.dataset.pbjob,!PB_SHUT.has(b.dataset.pbjob));consShutSave()});
+// Open all / Close all beside the Buffs title: every section and every job; it says Close all while any of them is open
+const consShutSave=()=>{try{localStorage.setItem(KEY_CONSSHUT,JSON.stringify([...CONS_SHUT]));localStorage.setItem(KEY_PBSHUT,JSON.stringify([...PB_SHUT]))}catch(e){}
+  const anyOpen=[...document.querySelectorAll("#consPanel .consBlk")].some(b=>!b.classList.contains("shut"))||[...new Set(PBUFF.map(b=>pbGroup(b.job)))].some(j=>!PB_SHUT.has(j));
+  $("consAll").textContent=anyOpen?"Close all":"Open all"};
+$("consAll").addEventListener("click",e=>{e.preventDefault();const shut=$("consAll").textContent==="Close all";
+  document.querySelectorAll("#consPanel .consBlk").forEach(b=>consSecSet(b,shut));[...new Set(PBUFF.map(b=>pbGroup(b.job)))].forEach(j=>pbJobSet(j,shut));consShutSave()});
+consShutSave();
 $("pbuffList").addEventListener("input",e=>{const f=e.target.dataset.f,row=e.target.closest("[data-pb]");if(!f||!row)return;const o=pbuffOf(C())[row.dataset.pb]||(pbuffOf(C())[row.dataset.pb]={});
   o[f]=f==="on"?e.target.checked:num(e.target.value);
   // one weapon element (Endow, Aspersio, Enchant Poison), one Sage ground skill, one Bard song, one dance and one ensemble at a time,
   // and one of Blessing / Clementia and of Increase AGI / Canto Candidus: ticking one unticks the others
   if(f==="on"&&o.on){const k=row.dataset.pb,pair=PB_PAIRS.find(p=>p.includes(k)),grp=x=>x.el?"el":x.gel?"gel":x.one||"",g=grp(PBUFF.find(y=>y.k===k));
     PBUFF.filter(x=>x.k!==k&&(g&&grp(x)===g||pair&&pair.includes(x.k))).forEach(x=>{const q=pbuffOf(C())[x.k];if(q)q.on=false;
-      const box=$("pbuffList").querySelector(`[data-pb="${x.k}"] [data-f="on"]`);if(box)box.checked=false})}
+      const box=$("pbuffList").querySelector(`[data-pb="${x.k}"] [data-f="on"]`);if(box)box.checked=false});
+    // a weapon element from someone else replaces the one picked in Element (converter, your own skill, best per monster)
+    if(g==="el"){const c=C();c.converters=false;c.convEl=""}}
   // the list isn't redrawn while you type in it, so the effect text follows the level here
   {const b=PBUFF.find(x=>x.k===row.dataset.pb),el=row.querySelector("[data-pbeff]");if(b&&el)el.innerHTML=pbEffHtml(b,pbLv(b,o))}save();renderAll()});
 // short names ("Sword"), to fit the Clan box in Job & level; its tooltip says what the clan picked gives
