@@ -37,7 +37,7 @@ function renderNumWin(){const r=typeof BUILD_LAST!=="undefined"?BUILD_LAST:null,
   const msg=t=>`<div class="note">${t}</div>`,num=(k,n)=>{const e=document.querySelector(`#numWin [data-numsec="${k}"] .numN`);if(e)e.textContent=n?String(n):""};
   const tot=abilTotals(A,r),cond=abilCond(A),off=r?r.unmodelled||[]:[];
   $("numAbil").innerHTML=!build?msg("Added up in Build from gear: your gear, cards, sets and buffs."):tot.length?tot.map(x=>`<div class="numRow"><span>${esc(x.l)}</span>${x.from!=null?`<span class="numFt mono" title="Before → after these bonuses">${fmtN(x.from)} → <b>${fmtN(x.to)}</b></span>`:""}<b class="${x.txt?"":x.good?"good":"bad"}">${x.txt?esc(x.txt):`${x.v>0?"+":"−"}${fmtN(Math.abs(x.v))}${x.pct?"%":""}`}</b></div>`).join(""):msg("No bonuses yet: put on gear or tick a buff.");
-  // Only some skills or monsters and Not added up show only when there's something in them
+  // Conditional bonuses and Not added up show only when there's something in them
   $("numCond").innerHTML=cond.map(x=>`<div class="${x.good?"good":"bad"}">${esc(x.t)}</div>`).join("");$("numCond").closest("[data-numsec]").hidden=!(build&&cond.length);
   $("numOff").innerHTML=off.length?off.map(x=>`<div>${esc(x)}</div>`).join(""):"";$("numOff").closest("[data-numsec]").hidden=!(build&&off.length);
   num("abil",build&&tot.length);num("cond",build&&cond.length);num("off",build&&off.length);numWinApply()}
