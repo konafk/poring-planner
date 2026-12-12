@@ -96,6 +96,24 @@ const cmpFmt=(v,d)=>v==null||!isFinite(v)?"–":d?(+v).toFixed(d):fmtN(v);
 // the model again. Each set's column shows its value and the change from your gear; the best of a row is bold
 const gearCmpShown=()=>!$("gearCmpCard").closest("[data-tab]").hidden;
 // With no other set yet it shows your gear's numbers alone
+// Float: Compare gear leaves its place and stays over the page, dragged by its title row (state.cmpWin; a phone shows it along the
+// bottom, CSS). A drag doesn't also fold the card (its heading folds it on a click)
+function cmpWinApply(){const el=$("gearCmpCard"),f=state.cmpWin,b=$("cmpFloat");if(!el||!el.classList||!b)return;
+  el.classList.toggle("floating",!!f.on);b.textContent=f.on?"Pin to page":"Float";b.setAttribute("aria-pressed",String(!!f.on));
+  if(!f.on){el.style.left=el.style.top="";return}
+  const de=document.documentElement,w=de&&de.clientWidth||1200,h=de&&de.clientHeight||800,r=el.getBoundingClientRect(),ew=Math.min(r.width||560,w),eh=Math.min(r.height||300,h);
+  const x=f.x==null?w-ew-24:f.x,y=f.y==null?h-eh-96:f.y; // at first above the bottom dock of Your numbers
+  el.style.left=Math.round(Math.max(8,Math.min(x,w-ew-8)))+"px";el.style.top=Math.round(Math.max(8,Math.min(y,h-eh-8)))+"px"}
+{const el=$("gearCmpCard"),hd=el&&el.querySelector(":scope>.bar");
+  if(el&&hd){$("cmpFloat").addEventListener("click",e=>{e.stopPropagation();state.cmpWin.on=!state.cmpWin.on;save();cmpWinApply()});
+    let drag=null,dragged=false;
+    hd.addEventListener("pointerdown",e=>{if(!state.cmpWin.on||e.button!==0||e.target.closest("button"))return;const r=el.getBoundingClientRect();
+      drag={x:e.clientX-r.left,y:e.clientY-r.top,sx:e.clientX,sy:e.clientY,moved:false};dragged=false;hd.setPointerCapture(e.pointerId)});
+    hd.addEventListener("pointermove",e=>{if(!drag)return;if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4)return;drag.moved=true;
+      state.cmpWin.x=e.clientX-drag.x;state.cmpWin.y=e.clientY-drag.y;cmpWinApply()});
+    hd.addEventListener("pointerup",()=>{if(!drag)return;dragged=drag.moved;drag=null;if(dragged)save()});
+    hd.addEventListener("click",e=>{if(dragged){dragged=false;e.stopPropagation()}},true);
+    if(typeof window!=="undefined"&&window.addEventListener)window.addEventListener("resize",()=>cmpWinApply());cmpWinApply()}}
 function renderGearCmp(){const c=C(),T=$("gearCmpTable"),shown=gearCmpShown(),sets=shown?altList(c).map(i=>({i,x:altChar(c,i)})):[];T.hidden=!shown;
   if(!shown){$("gearCmpNote").textContent="";T.tHead.innerHTML=T.tBodies[0].innerHTML="";return}
   const mine=gearStats(),oth=sets.map(s=>withSnap(s.x,gearStats)),m=calcMob(),mp=cmpMap(),n=sets.length+2;
