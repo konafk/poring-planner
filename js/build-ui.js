@@ -184,8 +184,27 @@ const PBUFF=[
   {k:"angelus",job:"Acolyte",name:"Angelus",lv:[1,10,10],fx:l=>[["hp",50*l],["vit_def_percent",5*l]]},
   {k:"impositio",job:"Priest",name:"Impositio Manus",lv:[1,5,5],fx:l=>[["atk",5*l],["matk",5*l]]},
   {k:"assumptio",job:"Priest",name:"Assumptio",lv:[1,5,5],fx:l=>[["def",50*l],["heal_pct",2*l]]},
+  // more from Zero's skill text (data/skills.js). Gloria's and Magnificat's levels only change how long they last.
+  // pb_*: lines the page counts itself (pbSum in model.js): physical damage %, variable cast % and global delay % cuts, SP cost %, SP regen ×2
+  {k:"gloria",job:"Priest",name:"Gloria",fx:()=>[["luk",30]]},
+  {k:"magnificat",job:"Priest",name:"Magnificat",fx:()=>[["pb_sp_regen2",1]]},
+  {k:"suffragium",job:"Priest",name:"Suffragium",lv:[1,3,3],fx:l=>[["pb_vct",[0,10,15,20][l]]]},
+  // a weapon element, as an Endow (one at a time with them), with no spell bonus
+  {k:"aspersio",job:"Priest",name:"Aspersio",el:"Holy",fx:()=>[],eff:"weapon element Holy"},
+  {k:"uproar",job:"Merchant",name:"Crazy Uproar",fx:()=>[["str",4],["atk",30]]},
+  {k:"pthrust",job:"Blacksmith",name:"Power Thrust",lv:[1,5,5],fx:l=>[["pb_phys",[0,5,5,10,10,15][l]]],how:"the party's share; the Blacksmith gets more"},
+  // a Bard's songs don't stack with each other, nor a Dancer's dances, nor ensembles (one: the group, one of each at a time)
   // Impressive Riff: After Attack Delay −2% a level, so +20% at Lv 10 (the client's SkillDescript_enUS, 2026-11-12)
-  {k:"riff",job:"Bard",name:"Impressive Riff",lv:[1,10,10],fx:l=>[["aspd_percent",2*l]]},
+  {k:"riff",job:"Bard",one:"song",name:"Impressive Riff",lv:[1,10,10],fx:l=>[["aspd_percent",2*l]]},
+  {k:"tablature",job:"Bard",one:"song",name:"Perfect Tablature",lv:[1,10,10],fx:l=>[["flee",l<10?18+2*l:40],["perfect_dodge",Math.ceil(l/2)]]},
+  {k:"strings",job:"Bard",one:"song",name:"Magic Strings",lv:[1,10,10],fx:l=>[["pb_vct",2*l],["pb_acd",3*l]]},
+  {k:"lutie",job:"Bard",one:"song",name:"Song of Lutie",lv:[1,10,10],fx:l=>[["hp_percent",l<10?9+l:20],["heal_pct",2*l]]},
+  {k:"ballet",job:"Dancer",one:"dance",name:"Focus Ballet",lv:[1,10,10],fx:l=>[["hit",8*l]]},
+  {k:"ladyLuck",job:"Dancer",one:"dance",name:"Lady Luck",lv:[1,10,10],fx:l=>[["crit",l],["crit_dmg",2*l]]},
+  {k:"gypsy",job:"Dancer",one:"dance",name:"Gypsy's Kiss",lv:[1,10,10],fx:l=>[["sp_percent",l<10?9+l:20],["pb_sp_cost",-(5+l)]]},
+  {k:"battleTheme",job:"Bard",one:"ens",name:"Battle Theme (ensemble)",lv:[1,5,5],fx:l=>[["atk",15+5*l],["def",15*l]]},
+  {k:"mental",job:"Bard",one:"ens",name:"Mental Sensing (ensemble)",lv:[1,5,5],fx:l=>[["exp_base",10+10*l],["exp_job",10+10*l]]},
+  {k:"epoison",job:"Assassin",name:"Enchant Poison",el:"Poison",fx:()=>[],eff:"weapon element Poison"},
   {k:"adren",job:"Blacksmith",name:"Adrenaline Rush",w:AXE_MACE,lv:[1,5,5],fx:l=>[["aspd_mod",6],["aspd_percent",10],["hit",5+3*l]],how:"axes and maces; HIT +5 + 3 per level from Zero's skill text"},
   // a party Sage's Endow: your weapon's element (both hands) at no cost to you, and +1% a level to your spells of that element. One at
   // a time (a new Endow replaces the old one); a converter or skill picked under Weapon element goes over it (see pEndow in model.js)
@@ -198,18 +217,26 @@ const PBUFF=[
     eff:l=>`${gel} damage +${PB_GROUND_PCT[l]}%, `+fx(l).map(([t,v])=>PB_LABEL[t]?PB_LABEL[t](v):`${t.toUpperCase()} +${v}`).join(", ")}))];
 const PB_GROUND_PCT=[0,10,14,17,19,20];
 // the heading a job's buffs go under: a Priest's with the Acolyte's
-const pbGroup=j=>j==="Acolyte"||j==="Priest"?"Acolyte / Priest":j;
+const PB_GROUPS={Acolyte:"Acolyte / Priest",Priest:"Acolyte / Priest",Merchant:"Merchant / Blacksmith",Blacksmith:"Merchant / Blacksmith",Bard:"Bard / Dancer",Dancer:"Bard / Dancer"};
+const pbGroup=j=>PB_GROUPS[j]||j;
+// the headings' order
+const PB_ORDER=["Acolyte / Priest","Merchant / Blacksmith","Bard / Dancer","Assassin","Sage"];
 // each buff's skill, for its icon
-const PB_ICON={blessing:"blessing",clementia:"clementia",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",assumptio:"assumptio",canto:"cantocandidus",riff:"impressive-riff",adren:"adrenaline-rush",endowFire:"endow-blaze",endowWater:"endow-tsunami",endowWind:"endow-tornado",endowEarth:"endow-quake",volcano:"volcano",deluge:"deluge",whirlwind:"whirlwind"};
+const PB_ICON={blessing:"blessing",clementia:"clementia",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",assumptio:"assumptio",canto:"cantocandidus",riff:"impressive-riff",adren:"adrenaline-rush",endowFire:"endow-blaze",endowWater:"endow-tsunami",endowWind:"endow-tornado",endowEarth:"endow-quake",volcano:"volcano",deluge:"deluge",whirlwind:"whirlwind",
+  gloria:"gloria",magnificat:"magnificat",suffragium:"suffragium",aspersio:"aspersio",uproar:"crazy-uproar",pthrust:"power-thrust",tablature:"perfect-tablature",
+  strings:"magic-strings",lutie:"song-of-lutie",ballet:"focus-ballet",ladyLuck:"lady-luck",gypsy:"gypsys-kiss",battleTheme:"battle-theme",mental:"mental-sensing",epoison:"enchant-poison"};
 const pbuffOf=c=>{if(!c.pbuffs||typeof c.pbuffs!=="object")c.pbuffs={};return c.pbuffs};
 const pbLv=(b,o)=>b.lv?Math.min(b.lv[1],Math.max(b.lv[0],num(o.lv,b.lv[2]))):0;
 // what it does at level lv (the level you typed, else the default)
-const PB_LABEL={aspd_percent:v=>`ASPD +${v}%`,aspd_mod:v=>`potion/skill value ${v}`,hp:v=>`Max HP +${v}`,vit_def_percent:v=>`VIT DEF +${v}%`,heal_pct:v=>`Heal received +${v}%`,hp_percent:v=>`Max HP +${v}%`};
-const pbEff=(b,lv=b.lv?b.lv[2]:0)=>(typeof b.eff==="function"?b.eff(lv):b.eff)||b.fx(lv).map(([t,v])=>PB_LABEL[t]?PB_LABEL[t](v):`${t.toUpperCase()} +${v}`).join(", ")+(b.how?` (${b.how})`:"");
+const PB_LABEL={aspd_percent:v=>`ASPD +${v}%`,aspd_mod:v=>`potion/skill value ${v}`,hp:v=>`Max HP +${v}`,vit_def_percent:v=>`VIT DEF +${v}%`,heal_pct:v=>`Heal received +${v}%`,hp_percent:v=>`Max HP +${v}%`,
+  sp_percent:v=>`Max SP +${v}%`,perfect_dodge:v=>`Perfect Dodge +${v}`,crit_dmg:v=>`Critical damage +${v}%`,exp_base:v=>`EXP +${v}%`,exp_job:()=>"",
+  pb_phys:v=>`Physical damage +${v}%`,pb_vct:v=>`Variable cast time −${v}%`,pb_acd:v=>`Global delay −${v}%`,pb_sp_cost:v=>`SP consumption ${v}%`,pb_sp_regen2:()=>"Natural SP regen ×2"};
+const pbEff=(b,lv=b.lv?b.lv[2]:0)=>(typeof b.eff==="function"?b.eff(lv):b.eff)||b.fx(lv).map(([t,v])=>PB_LABEL[t]?PB_LABEL[t](v):`${t.toUpperCase()} +${v}`).filter(Boolean).join(", ")+(b.how?` (${b.how})`:"");
 // a buff counts when ticked and it fits your weapon. It doesn't stack with the same buff switched on in your Skills card, and
 // Clementia (the advanced Blessing) replaces Blessing, Canto Candidus (the advanced Increase AGI) replaces Increase AGI: a character
 // has one of each pair, so ticking one unticks the other, and it replaces your own Blessing / Increase AGI from the Skills card too
-const PB_SELF={blessing:"blessing",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",adren:"adrenaline-rush",volcano:"volcano",deluge:"deluge",whirlwind:"whirlwind"},PB_OVER={blessing:"clementia",incAgi:"canto"};
+const PB_SELF={blessing:"blessing",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",adren:"adrenaline-rush",volcano:"volcano",deluge:"deluge",whirlwind:"whirlwind",
+  pthrust:"power-thrust",tablature:"perfect-tablature",ladyLuck:"lady-luck",ballet:"focus-ballet",battleTheme:"battle-theme"},PB_OVER={blessing:"clementia",incAgi:"canto"};
 const PB_PAIRS=[["blessing","clementia"],["incAgi","canto"]];
 const pbTicked=(k,c)=>!!(pbuffOf(c)[k]||{}).on;
 // your own Skills card buff (skills.js skillEffects) that a ticked advanced buff from others replaces
@@ -289,7 +316,7 @@ function renderAspdBuffs(){const c=C(),k=potKey(c),act=document.activeElement;$(
     return `<div class="eqrow" data-pot="${key}"><label class="bar pbName"><input type="checkbox" data-f="on" ${on?"checked":""}${lvOk?"":" disabled"}><a href="#" data-info="item:${p.id}" title="${esc(p.name)}">${itemIcon(p.id)}</a>${esc(p.name)}</label>
       <span class="note">ASPD potion value ${p.mod}${lvOk?"":` · <span class="warnc">Base Lv ${p.lv}+</span>`}${on?' · <span id="potInfo"></span>':""}</span></div>`}).join("");
   // grouped by the job that casts them (Acolyte and Priest together), in the order the jobs first come up in PBUFF
-  if(!$("pbuffList").contains(act))$("pbuffList").innerHTML=[...new Set(PBUFF.map(b=>pbGroup(b.job)))].map(j=>`<h4 class="pbJob">${esc(j)}</h4>`+PBUFF.filter(b=>pbGroup(b.job)===j).map(b=>{const o=pbuffOf(c)[b.k]||{},off=b.w&&!b.w.includes(c.weapon),own=PB_SELF[b.k]&&(c.buffs||{})[PB_SELF[b.k]]&&skLv(c,PB_SELF[b.k]),
+  if(!$("pbuffList").contains(act))$("pbuffList").innerHTML=[...new Set(PBUFF.map(b=>pbGroup(b.job)))].sort((a,b)=>PB_ORDER.indexOf(a)-PB_ORDER.indexOf(b)).map(j=>`<h4 class="pbJob">${esc(j)}</h4>`+PBUFF.filter(b=>pbGroup(b.job)===j).map(b=>{const o=pbuffOf(c)[b.k]||{},off=b.w&&!b.w.includes(c.weapon),own=PB_SELF[b.k]&&(c.buffs||{})[PB_SELF[b.k]]&&skLv(c,PB_SELF[b.k]),
       base=Object.keys(PB_OVER).find(x=>PB_OVER[x]===b.k),repl=o.on&&base&&PB_SELF[base]&&(c.buffs||{})[PB_SELF[base]]&&skLv(c,PB_SELF[base]);
     return `<div class="eqrow" data-pb="${b.k}"><label class="bar pbName"><input type="checkbox" data-f="on" ${o.on?"checked":""}>${PB_ICON[b.k]?iconHtml("skill",PB_ICON[b.k]):""}${esc(b.name)}</label>
     ${b.lv?b.lv[3]?`<label class="bar">${b.lv[3]} <input data-f="lv" type="number" min="${b.lv[0]}" max="${b.lv[1]}" value="${pbLv(b,o)}" class="w-xs"></label>`
@@ -298,9 +325,10 @@ function renderAspdBuffs(){const c=C(),k=potKey(c),act=document.activeElement;$(
     <span class="note"><span data-pbeff>${esc(pbEff(b,pbLv(b,o)))}</span>${off?' · <span class="warnc">not with this weapon</span>':own&&!(PB_OVER[b.k]&&pbTicked(PB_OVER[b.k],c))?" · on in your Skills card, counted there":repl?` · replaces your ${esc(PBUFF.find(x=>x.k===base).name)} from the Skills card`:""}</span></div>`}).join("")).join("")}
 $("pbuffList").addEventListener("input",e=>{const f=e.target.dataset.f,row=e.target.closest("[data-pb]");if(!f||!row)return;const o=pbuffOf(C())[row.dataset.pb]||(pbuffOf(C())[row.dataset.pb]={});
   o[f]=f==="on"?e.target.checked:num(e.target.value);
-  // one Endow at a time, one Sage ground skill at a time, and one of Blessing / Clementia and of Increase AGI / Canto Candidus: ticking one unticks the others
-  if(f==="on"&&o.on){const k=row.dataset.pb,pair=PB_PAIRS.find(p=>p.includes(k));
-    PBUFF.filter(x=>x.k!==k&&(PBUFF.find(y=>y.k===k).el?x.el:PBUFF.find(y=>y.k===k).gel?x.gel:pair&&pair.includes(x.k))).forEach(x=>{const q=pbuffOf(C())[x.k];if(q)q.on=false;
+  // one weapon element (Endow, Aspersio, Enchant Poison), one Sage ground skill, one Bard song, one dance and one ensemble at a time,
+  // and one of Blessing / Clementia and of Increase AGI / Canto Candidus: ticking one unticks the others
+  if(f==="on"&&o.on){const k=row.dataset.pb,pair=PB_PAIRS.find(p=>p.includes(k)),grp=x=>x.el?"el":x.gel?"gel":x.one||"",g=grp(PBUFF.find(y=>y.k===k));
+    PBUFF.filter(x=>x.k!==k&&(g&&grp(x)===g||pair&&pair.includes(x.k))).forEach(x=>{const q=pbuffOf(C())[x.k];if(q)q.on=false;
       const box=$("pbuffList").querySelector(`[data-pb="${x.k}"] [data-f="on"]`);if(box)box.checked=false})}
   // the list isn't redrawn while you type in it, so the effect text follows the level here
   {const b=PBUFF.find(x=>x.k===row.dataset.pb),el=row.querySelector("[data-pbeff]");if(b&&el)el.textContent=pbEff(b,pbLv(b,o))}save();renderAll()});

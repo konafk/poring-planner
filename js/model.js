@@ -93,7 +93,9 @@ const hourCostHr=()=>potCostHr()+fieldCostHr()+convCostHr();
 const atkPerSec=()=>{const a=aspdEff();return 1000/((200-a)*20)};
 // seconds per use: basic attacks follow ASPD; skills take cast + delay but can't beat your attack speed
 // variable cast time factor: 1 − sqrt((2·DEX + INT) / 530), 0 at 530 (uses your DEX if typed)
-const vctFactor=()=>{const c=C();const dex=statVal(c,"dex");if(dex==null)return 1;return Math.max(0,1-Math.sqrt((2*dex+statVal(c,"int"))/530))};
+// a party buff's variable cast cut (Suffragium, Magic Strings) on top of the DEX / INT one
+const pbVct=()=>typeof pbSum==="function"?Math.max(0,1-pbSum("pb_vct")/100):1;
+const vctFactor=()=>{const c=C();const dex=statVal(c,"dex");if(dex==null)return pbVct();return Math.max(0,1-Math.sqrt((2*dex+statVal(c,"int"))/530))*pbVct()};
 // a card ticked in the Cards rows that build mode already has in your gear (its own lines count from there)
 const cardInGear=(c,ids)=>c.mode==="build"&&Object.values((c.build&&c.build.gear)||{}).some(g=>g&&(g.cards||[]).some(id=>ids.includes(+id)));
 // how many copies of these cards build mode's gear holds (every slot, both hands); 0 outside build mode
@@ -121,7 +123,7 @@ const castSec=(vk=1)=>{const c=C(),a=c.a,vp=num(c.vctPct)-vctCards();
 const castEff=(T=castSec())=>{if(T<=0||noBreak())return T;const l=hitsOnYou(SG_MOB||calcMob());return l>0?Math.expm1(l*T)/l:T};
 // delay after a skill: the longer of the after-cast delay (cut by after-cast delay %) and the skill's own cooldown (the % doesn't touch it).
 // Presets carry both (a.gcd, a.cd); a typed "Delay after" is an after-cast delay
-const delaySec=()=>{const a=C().a,k=1-num(C().acdPct)/100;
+const delaySec=()=>{const a=C().a,k=1-(num(C().acdPct)+(typeof pbSum==="function"?pbSum("pb_acd"):0))/100;
   return a.cd!=null||a.gcd!=null?Math.max(0,num(a.gcd)*k,num(a.cd)):Math.max(0,num(a.delay)*k)};
 // your attack interval runs from the start of the cast: a skill takes cast + delay or the attack interval, whichever is longer
 const useSec=()=>{const a=C().a;if(a.type==="auto"||a.type==="spellfist")return 1/atkPerSec();const u=plainUseSec();return fsUsed()?fsUseSec():u};
@@ -185,6 +187,8 @@ const bonusParts=(m,magic=false)=>{const c=C();let post=1,full=1+num(c.dmgBonus)
   if(magic){const pe=pEndow(c),own=pe&&CONV_SKILL[pe.el]&&CONV_SKILL[pe.el].sl;if(pe&&pe.el===atkEl()&&!((c.buffs||{})[own]&&skLv(c,own)))post*=1+pe.lv/100}
   // a party Sage's ground skill: its element's damage, physical and spells
   {const g=pGround(c);if(g&&g.el===atkEl())post*=1+g.pct/100}
+  // a party Blacksmith's Power Thrust: physical damage
+  if(!magic)full*=1+pbSum("pb_phys")/100;
   return {post,full}};
 const bonusMul=(m,magic=false)=>{const b=bonusParts(m,magic);return b.post*b.full};
 // build mode: gear EXP bonus % (plus vs a monster's race), and damage taken from its race / size / element / boss-normal kind
@@ -332,7 +336,8 @@ function usesPerKill(m){if(isSF()){const d=sfPerAttack(m);return d>0?Math.ceil(m
 const spRecPct=()=>{const c=C();return c.bx?num(c.bx.spRec):0};
 // worked out from Max SP, INT and SP Recovery gear; C().spRegen only pins a tick in tests (saves drop it, state.js)
 const spRegen8=()=>{if(num(C().spRegen)>0)return num(C().spRegen);const i=statVal(C(),"int");const r=1+Math.floor(num(cf("maxSp"))/100)+Math.floor(i/6)+(i>=120?Math.floor((i-120)/2)+4:0);
-  return spRecPct()?Math.floor(r*(1+spRecPct()/100)):r};
+  // Magnificat (a party Priest's): natural SP regen ×2
+  return (spRecPct()?Math.floor(r*(1+spRecPct()/100)):r)*(typeof pbSum==="function"&&pbSum("pb_sp_regen2")>0?2:1)};
 // HP: natural regen is floor(VIT/5) + max(1, floor(MaxHP/200)) per 6s (rAthena, not checked in game), unless typed;
 // "HP Recovery +x%" from gear (Muka, Zombie, Wooden Golem, Merman Cards…) raises it by x%; a typed regen already has it
 const hpRecPct=()=>{const c=C();return c.bx?num(c.bx.hpRec):0};
@@ -347,7 +352,7 @@ const vitPct=()=>C().mode!=="build"&&CRD().vitata?num(CRD().spBonus):0;
 let CONS_SUM={k:null,v:{}};
 const consSum=t=>{const c=C(),rows=ownRows(c),k=rows.map(r=>r.eff).join("\n");
   if(CONS_SUM.k!==k){const v={};rows.forEach(r=>parseCons(r.eff).lines.forEach(([x,,,n])=>v[x]=(v[x]||0)+num(n)));CONS_SUM={k,v}}return (CONS_SUM.v[t]||0)+pbSum(t)};
-const spCostMul=()=>{const c=C();return Math.max(0,1+(c.bx?num(c.bx.spCost):0)/100+(SKFX?SKFX.spCost:0)/100+vitPct()/100+consSum("sp_cost_percent")/100)};
+const spCostMul=()=>{const c=C();return Math.max(0,1+(c.bx?num(c.bx.spCost):0)/100+(SKFX?SKFX.spCost:0)/100+vitPct()/100+consSum("sp_cost_percent")/100+pbSum("pb_sp_cost")/100)};
 // SP / HP per second from consumables such as Small Mana Potion (5% of Max SP every 5 s); like cards it keeps going when you're overweight
 const consSPPerSec=()=>consSum("sp_regen")+consSum("sp_regen_pct")*num(cf("maxSp"))/100;
 const consHPPerSec=()=>consSum("hp_regen")+consSum("hp_regen_pct")*num(cf("maxHp"))/100;

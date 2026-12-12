@@ -1941,6 +1941,27 @@ t("a party Sage's Volcano, Deluge, Whirlwind: element damage on attacks and spel
   run(`C().pbuffs={}`);
 });
 
+t("more buffs from others: Priest, Merchant / Blacksmith, Bard / Dancer songs, Enchant Poison", () => {
+  setup("Knight", { atkTxt: "150+200", matkTxt: "50+0", hitTxt: "200", fleeTxt: "100", crit: 10, critDmg: 0, maxSp: 300, maxHp: 4000, wElem: "Neutral", weapon: "Two-handed sword",
+    st: { luk: "10", int: "20" }, potOn: false, cons: [], converters: false, convEl: "", pbuffs: {}, buffs: {}, skills: {},
+    a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 1, sp: 0, targets: 1 } });
+  const mob = `MOBS.find(m=>m.name==="Poring")`;
+  const full0 = run(`bonusParts(${mob},false).full`), sp0 = run(`spRegen8()`), cm0 = run(`critMul()`), exp0 = run(`killExp(${mob})`);
+  run(`C().pbuffs={gloria:{on:true},uproar:{on:true},pthrust:{on:true,lv:5},magnificat:{on:true},ladyLuck:{on:true,lv:10},strings:{on:true,lv:10},mental:{on:true,lv:5}};SKFX=skillEffects(C());applyConsumables()`);
+  assert.equal(run(`statVal(C(),"luk")`), 40);                                   // Gloria: LUK +30
+  assert.equal(run(`cf("atkTxt").split("+")[1]`), "230");                     // Crazy Uproar: ATK +30
+  near(run(`bonusParts(${mob},false).full`), full0 * 1.15);                     // Power Thrust Lv 5, the party's +15%
+  assert.equal(run(`spRegen8()`), sp0 * 2);                                      // Magnificat
+  near(run(`critMul()`), cm0 * 1.2);                                            // Lady Luck Lv 10: Critical damage +20%
+  near(run(`delaySec()`), 0.7);                                                  // Magic Strings Lv 10: global delay −30%
+  assert.equal(run(`killExp(${mob})`) > exp0, true);                             // Mental Sensing: EXP +60%
+  // one song at a time: the handler unticks; the model counts the ticked ones. Enchant Poison: the weapon's element
+  run(`C().pbuffs={epoison:{on:true}}`);
+  assert.equal(run(`wElNow()`), "Poison");
+  assert.equal(run(`pbEff(PBUFF.find(b=>b.k==="gypsy"),10)`), "Max SP +20%, SP consumption -15%");
+  run(`C().pbuffs={}`);
+});
+
 t("ASPD potion and buffs from others (RO樂園攻速計算機 values)", () => {
   setup("Knight", { baseLv: 90, atkTxt: "100+300", aspd: 160, weapon: "Two-handed sword", st: { str: "50", agi: "80", vit: "1", int: "1", dex: "40", luk: "1" }, intTxt: "1",
     potOn: true, potType: "conc", cons: [], pbuffs: {}, buffs: {}, skills: {}, a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
