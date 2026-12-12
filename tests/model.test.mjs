@@ -242,7 +242,7 @@ t("party Even Share and EXP bonus", () => {
   assert.equal(run(`killExp({exp:33361})`), 22017);                             // Boulder Dwarf Squad Leader, party of 2
   run(`cur().partyN=1`);
   assert.equal(run(`killExp({exp:32822})`), 39386);                             // solo: 32,822 × 1.20, rounded down
-  [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110].forEach((p, i) => { run(`cur().partyN=${i + 1}`); assert.equal(run(`partyBonus()`), p); });
+  [0, 10, 20, 30, 30, 30, 30, 30, 30, 30, 30, 30].forEach((p, i) => { run(`cur().partyN=${i + 1}`); assert.equal(run(`partyBonus()`), p); });
 });
 
 t("job EXP per kill: gear and the Base EXP % box count for job EXP too", () => {
