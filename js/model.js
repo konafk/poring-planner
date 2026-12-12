@@ -164,7 +164,9 @@ const targets=()=>Math.max(1,num(C().a.targets,1));
 // monster groups ("against Boulder Dwarves +30%", Crab Card's "Aster +30%"): each group counts once against monsters whose name has
 // it as whole words (Aster, not Mastering)
 const nameWords=s=>` ${String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ")} `;
-const groupMul=(B,m)=>Object.entries(B.group||{}).reduce((k,[g,v])=>nameWords(m.name).includes(nameWords(g))?k*(1+v/100):k,1);
+// A group named "… (not MVP)" (Orc Lady Card's Orcs) skips MVPs
+const groupMul=(B,m)=>Object.entries(B.group||{}).reduce((k,[g,v])=>{const n=g.replace(/ \(not MVP\)$/,"");
+  return (n===g||!m.mvp)&&nameWords(m.name).includes(nameWords(n))?k*(1+v/100):k},1);
 // melee or ranged, for "Melee / Ranged Physical Damage" bonuses: a skill goes by its description in the client ("dealing Ranged Physical Damage";
 // Spear Boomerang is melee at Lv1), a basic attack or a skill whose text doesn't say goes by the weapon. Every job's skills: Plagiarism copies too
 let SK_DIST=null;

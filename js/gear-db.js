@@ -13,6 +13,8 @@ const fxCap=s=>String(s||"").split("_").map(w=>w&&w[0].toUpperCase()+w.slice(1))
 // one bonus line [type, target kind, target, value, per N refines, skill, scaling skill] -> "Physical damage vs Demon +10%"
 function fxLine([t,kind,target,v,per,skill,scale]){
   if(t==="weapon_element")return `Weapon element ${fxCap(target)}`;
+  if(t==="no_size_penalty")return "No weapon size penalty";
+  if(kind==="monster_group"&&target==="orc_no_mvp")target="orcs (not MVPs)";
   const pct=/_percent$/.test(t),stat=pct&&BUILD.STAT6.includes(t.slice(0,-8))?t.slice(0,-8).toUpperCase():null,T=fxCap(target);
   let l=stat||FX_LABEL[t]||fxCap(t.replace(/_percent$/,""));
   if(kind==="element"&&t==="magic_damage_percent")l=`${T} magic damage`;

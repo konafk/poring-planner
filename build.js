@@ -74,14 +74,14 @@ const BUILD=(()=>{
   const blank=()=>({st:{str:0,agi:0,vit:0,int:0,dex:0,luk:0},stPct:{str:0,agi:0,vit:0,int:0,dex:0,luk:0},atk:0,matk:0,atkPct:0,matkPct:0,hit:0,flee:0,pd:0,crit:0,critDmg:0,aspd:0,aspdPct:0,aspdMod:0,
     hp:0,hpPct:0,sp:0,spPct:0,def:0,vitDef:0,mdef:0,ranged:0,melee:0,skill:0,skillOf:{},vct:0,fct:0,acd:0,vctOf:{},fctOf:{},ignDef:0,ignMdef:0,
     ign:{def:{race:{},size:{},ele:{},kind:{}},mdef:{race:{},size:{},ele:{},kind:{}}},
-    phys:{all:0,race:{},size:{},ele:{},kind:{},group:{}},magic:{all:0,race:{},size:{},ele:{},kind:{},group:{}},myEle:{},taken:{race:{},size:{},ele:{},kind:{}},exp:{all:0,race:{}},drop:0,critRace:{},daAny:0,spKill:0,healPow:0,healRecv:0,itemHp:0,itemSp:0,hpPer10:0,spCost:0,spRec:0,hpRec:0,wEle:null,unmodelled:[]});
+    phys:{all:0,race:{},size:{},ele:{},kind:{},group:{}},magic:{all:0,race:{},size:{},ele:{},kind:{},group:{}},myEle:{},taken:{race:{},size:{},ele:{},kind:{}},exp:{all:0,race:{}},drop:0,critRace:{},daAny:0,spKill:0,healPow:0,healRecv:0,itemHp:0,itemSp:0,hpPer10:0,noSize:0,spCost:0,spRec:0,hpRec:0,wEle:null,unmodelled:[]});
   // lines that only matter for PvP survival, healing or status resistance: not part of the farming maths, so not reported either
   const QUIET=["resistance_percent","sp_recovery_percent","hp_recovery_percent","perfect_hit","magic_damage_taken_percent","sp_per_hit","hp_per_hit"];
   // consumable and buff lines the page counts itself (consSum in js/model.js): not reported as not counted
   const PAGE=["heal_pct","rec_item_pct","hp_regen","hp_regen_pct","sp_regen","sp_regen_pct","exp_base","exp_job","crit_dmg","fct_percent","no_break","pb_phys","pb_vct","pb_acd","pb_sp_cost","pb_sp_regen2","pb_res4","pb_prov_def","pb_prov_dmg","pb_nosize","pb_sig_def","pb_mdef_cut","pb_int_cut","pb_def_cut","pb_vit_cut","pb_atk_cut"];
   const addTo=(o,k,v)=>{o[k]=(o[k]||0)+v};
   // monster groups ("against Boulder Dwarves") are kept by the text a member's name contains
-  const GROUP={boulder_dwarf:"Boulder Dwarf"};
+  const GROUP={boulder_dwarf:"Boulder Dwarf",orc_no_mvp:"Orc (not MVP)"};
   const tgt=(kind,t)=>kind==="race"?RACE[t]||cap(t):kind==="size"?SIZE[t]||t:kind==="element"?cap(t):kind==="monster_group"?GROUP[t]||String(t).split("_").map(cap).join(" "):t;
   const bucket=kind=>kind==="race"?"race":kind==="size"?"size":kind==="element"?"ele":kind==="monster_kind"?"kind":kind==="monster_group"?"group":null;
   // one bonus line: [type, target kind, target, value, per N refines, skill, scaling skill]
@@ -92,7 +92,7 @@ const BUILD=(()=>{
     // "Fire Magical Damage +x%" boosts your own spells of that element; physical lines with an element target the monster's element
     if(type==="magic_damage_percent"&&kind==="element"){addTo(A.myEle,tgt(kind,target),v);return true}
     if(type==="exp_percent"&&!kind){A.exp.all+=v;return true}
-    if(type==="drop_percent"&&!kind){A.drop+=v;return true}
+    if(type==="drop_percent"&&!kind){A.drop+=v;return true} // "Item drop rate +7%": on top of the Drop rate bonus box
     // Double Attack Stone: Double Attack Lv 3 with any weapon (the model takes the higher of it and your own with a dagger); Recovery Stone: SP per kill
     if(type==="double_attack"&&!kind){A.daAny=Math.max(A.daAny,v);return true}
     if(type==="sp_per_kill"&&!kind){A.spKill+=v;return true}
@@ -102,7 +102,8 @@ const BUILD=(()=>{
     if(type==="heal_received_percent"&&!kind){A.healRecv+=v;return true}
     if(type==="item_heal_percent"&&!kind){A.itemHp+=v;return true}
     if(type==="sp_heal_percent"&&!kind){A.itemSp+=v;return true}
-    if(type==="hp_per_10s"&&!kind){A.hpPer10+=v;return true} // Recovery Stone (Middle): 10 HP every 10 seconds // "Item drop rate +7%": on top of the Drop rate bonus box
+    if(type==="hp_per_10s"&&!kind){A.hpPer10+=v;return true} // Recovery Stone (Middle): 10 HP every 10 seconds
+    if(type==="no_size_penalty"&&!kind){A.noSize=1;return true} // Drake Card: your weapon hits every size at 100%
     if(type==="damage_percent"&&!kind){A.phys.all+=v;return true}
     if(type==="magic_damage_percent"&&!kind){A.magic.all+=v;return true}
     if(type==="sp_cost_percent"&&!kind){A.spCost+=v;return true}

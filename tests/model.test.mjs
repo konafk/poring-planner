@@ -1471,6 +1471,18 @@ t("damage against Boulder Dwarves counts only against Boulder Dwarves, from card
   setup("Knight", { mode: "status", eq: [] });
 });
 
+t("Goblin Leader and Orc Lady Cards: +30% physical damage to Goblins / Orcs, Orc Lady not against MVPs", () => {
+  const g = id => run(`JSON.stringify((CARDS.find(e=>e.id===${id})||{}).g||null)`);
+  assert.equal(g(4155), JSON.stringify([{ b: [["physical_damage_percent", "monster_group", "goblin", 30]] }]));
+  assert.equal(g(4255), JSON.stringify([{ b: [["physical_damage_percent", "monster_group", "orc_no_mvp", 30]] }]));
+  setup("Knight", { mode: "status", eq: [{ by: "group", t: "Goblin", ch: "phys", v: 30 }, { by: "group", t: "Orc (not MVP)", ch: "phys", v: 30 }] });
+  const mob = n => `({name:${JSON.stringify(n)},el:'Earth',size:'M',race:'Demi-Human'${/Hero|Lord/.test(n) ? ",mvp:true,boss:true" : ""}})`;
+  const other = run(`bonusMul(${mob("Poring")})`);
+  for (const n of ["Goblin Archer", "Goblin (1122)", "Panzer Goblin", "Orc Warrior", "High Orc", "Orc Lady"]) near(run(`bonusMul(${mob(n)})`) / other, 1.3);
+  for (const n of ["Orc Hero", "Orc Lord"]) near(run(`bonusMul(${mob(n)})`) / other, 1);   // MVPs: no
+  setup("Knight", { mode: "status", eq: [] });
+});
+
 t("Equipment stats: Fill from gear turns the gear saved in Build from gear into lines, and the lines count like the gear", () => {
   const own = [{ name: "Event Ring", opts: [{ k: "dmg_race_demon", v: 5 }, { k: "mdmg_race_demon", v: 5 }, { k: "res_ele_fire", v: 10 }, { k: "mele_fire", v: 4 }] }];
   setup("Knight", { mode: "status", eq: [], build: { base: { str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1 }, gear: {} } });
@@ -1983,6 +1995,10 @@ t("Provoke on the monster: DEF down, its damage up, not on bosses or Undead", ()
   run(`C().pbuffs={wperfect:{on:true}}`);
   assert.equal(run(`sizeMod(${big},"Dagger")`), 100);
   run(`C().pbuffs={}`);
+  run("C().bx={...(C().bx||{}),noSize:1}");                                     // the Drake Card does the same
+  assert.equal(run(`sizeMod(${big},"Dagger")`), 100);
+  run("C().bx={...C().bx,noSize:0}");
+  assert.equal(run(`JSON.stringify(CARDS.find(e=>e.id===4137).g)`), JSON.stringify([{ b: [["no_size_penalty", null, null, 1]] }]));
 });
 
 t("more self-buffs from Zero's skill text: Mystical Amplification, Aura Blade, Spear Dynamo, Basilica, Shadow Spell, Endure", () => {

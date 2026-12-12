@@ -74,6 +74,10 @@ t("weapon stats, per-refine bonus, refine threshold and cards", () => {
 
 t("consumable STR +10%: a share of base + job + flat bonuses, rounded down", () => {
   const r = BUILD.compute({ baseLv: 50, jobLv: 10, base, gear: {}, extra: [["str", null, null, 5], ["str_percent", null, null, 10]] }, "Knight", aspdBase);
+  // Drake Card, Goblin Leader and Orc Lady Cards' lines
+  const dk = BUILD.compute({ baseLv: 50, jobLv: 10, base, gear: {}, extra: [["no_size_penalty", null, null, 1], ["physical_damage_percent", "monster_group", "goblin", 30],
+    ["physical_damage_percent", "monster_group", "orc_no_mvp", 30]] }, "Knight", aspdBase);
+  assert.equal(dk.acc.noSize, 1); assert.deepEqual(dk.acc.phys.group, { Goblin: 30, "Orc (not MVP)": 30 }); assert.deepEqual(dk.unmodelled, []);
   assert.equal(r.total.str, 57 + Math.floor(57 * 0.10));                  // 50 + job 2 + 5 = 57, then +5
 });
 
