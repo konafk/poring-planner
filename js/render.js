@@ -149,7 +149,7 @@ function renderUseItems(){const c=C(),a=c.a,ui=useItems(),sup=supShown(),fb=Obje
     parts.push(!m?"pick a monster to see the cost per hour":!h?`can't hurt ${esc(m.name)}`:`vs ${esc(m.name)}: ~${fmtN(h.z)} z/hr${h.items.length?` (${h.items.map(x=>`${fmtN(x.n)} ${esc(consName(x.id))}`).join(", ")})`:""}, taken off zeny/hr`
       +(h.w>0?` · uses ~${h.w<10?h.w.toFixed(1):fmtN(h.w)} weight/hr${mw>0?`; restock every ${fmtDur(mw/h.w).split("\n").pop()} (Max Weight ${fmtN(mw)})`:""}`:""))}
   $("useInfo").innerHTML=parts.join(" · ")}
-// ---- render: Consumables: the HP / SP item picks and every item's cost per HP / SP, and uses per hour on a map ----
+// ---- render: HP & SP recovery items (Session tab): the HP / SP item picks and every item's cost per HP / SP, and uses per hour on a map ----
 const fmtSig=n=>n==null||!isFinite(n)?"n/a":n>=100?fmtN(n):String(+n.toPrecision(3));
 const fmtQty=n=>n==null||!isFinite(n)?"–":n<10?n.toFixed(1):fmtN(n);
 const REC_SRC={disc:"Discount",npc:"NPC",player:"players"};

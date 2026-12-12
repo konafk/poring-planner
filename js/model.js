@@ -390,7 +390,7 @@ const spNeedPerSec=()=>isSF()?sgUpkeep()+defSP()+hsFullSP()*hsSustain():skillSPP
 // SP back per second: natural regen and Increase SP Recovery (stop when you're overweight) plus SP from cards and consumables, which keep going
 const regenPerSec=(m=SG_MOB||calcMob())=>(spRegen8()/8+isrPer10()/10)*(1-poisonUp(m))+cardSPPerSec()+consSPPerSec();
 // items per second when auto SP items are on (covers the gap); otherwise you rest, which stretches fight time
-// the SP item is the one picked in Consumables (spItemAmt: SP it restores, spItemPrice: what it costs)
+// the SP item is the one picked in HP & SP recovery items (Session tab) (spItemAmt: SP it restores, spItemPrice: what it costs)
 // an SP item picked (not None) is drunk whenever the attack uses SP faster than regen brings it back; None means you rest
 const itemsPerSec=()=>isSF()?sgItemsPerSec():spItemAmt()>0?Math.max(0,spNeedPerSec()-regenPerSec())/spItemAmt():0;
 const restFactor=()=>{if(isSF())return 1;if(spItemAmt()>0)return 1;const need=spNeedPerSec(),r=regenPerSec();return need>r&&r>0?need/r:need>0&&r<=0?Infinity:1};

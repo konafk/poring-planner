@@ -115,7 +115,7 @@ $("recTable").addEventListener("change",e=>{if(e.target.dataset.rid)setTimeout(r
 $("recTable").addEventListener("focusout",()=>setTimeout(renderRecovery,0));
 $("recTable").addEventListener("click",e=>{const a=e.target.closest("[data-rreset]");if(!a)return;e.preventDefault();delete REC().overrides[a.dataset.rreset];save();renderAll()});
 $("partyN").addEventListener("input",e=>{sessNow().partyN=num(e.target.value,1)||1;save();renderAll()});
-// Server EXP and Server drop are the server's rates (basic 100% + events; account buffs and items are ticked in Consumables), never
+// Server EXP and Server drop are the server's rates (basic 100% + events; account buffs and items are ticked in Buffs), never
 // below 100%; state keeps what's over 100
 // (state.bonus, state.dropBonus). While you type, a number under 100 counts as 100; leaving the box puts 100 back in it
 [["bonus","bonus"],["dropBonus","dropBonus"]].forEach(([id,k])=>{const i=$(id);i.value=100+num(state[k]);

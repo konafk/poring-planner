@@ -646,7 +646,7 @@ table.formulas td.chg{background:var(--accent-soft)}
 .sumCard.floating .calc{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:700px){.sumCard.floating{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:70vh}.sumCard.floating .numHead{cursor:default}}
 .sumCard .tile.out+.tile.det{margin-top:6px}
-.charMain :is(#charCard,#buildPanel,#statPanel,#eqPanel,#advPanel,#atkPanel,#cardRow,#sagePanel,#weightPanel,#skillCard,#recCard,#gearCmpCard,#backupCard){scroll-margin-top:72px}
+.charMain :is(#charCard,#buildPanel,#statPanel,#eqPanel,#advPanel,#atkPanel,#cardRow,#sagePanel,#weightPanel,#skillCard,#consPanel,#gearCmpCard,#backupCard){scroll-margin-top:72px}
 /* every other tab's section links (js/start.js pageNav): a column beside the cards on wide screens */
 .pageNav[hidden]{display:none}
 .hasPageNav>[data-tab],.hasPageNav .card{scroll-margin-top:72px}
@@ -677,7 +677,7 @@ table.formulas td.chg{background:var(--accent-soft)}
   .sumCard:not(.floating) .numSec:not([data-numsec=farm]),.sumCard:not(.floating) .numSum{display:none}.sumCard:not(.floating) .numSec{border:0}
   .sumCard:not(.floating) .numSec.shut>.numBody{display:block}.sumCard:not(.floating) .numBody{padding:0}
   .sumCard:not(.floating){display:flex;align-items:center;gap:6px}.sumCard:not(.floating) .numSec{flex:1;min-width:0}.sumCard:not(.floating) .numMore{display:block;flex:none;padding:4px 7px;font-size:11px}
-  .charMain :is(#charCard,#buildPanel,#statPanel,#eqPanel,#advPanel,#atkPanel,#cardRow,#sagePanel,#weightPanel,#skillCard,#recCard,#gearCmpCard,#backupCard){scroll-margin-top:108px}
+  .charMain :is(#charCard,#buildPanel,#statPanel,#eqPanel,#advPanel,#atkPanel,#cardRow,#sagePanel,#weightPanel,#skillCard,#consPanel,#gearCmpCard,#backupCard){scroll-margin-top:108px}
   .pageNav{order:0}
   .hasPageNav>[data-tab],.hasPageNav .card{scroll-margin-top:108px}
 }
@@ -1522,7 +1522,7 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 .pbTog:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pbOnN{font-weight:500;color:var(--accent)}
 .consBlk.shut>:not(h3.consSec){display:none}
-.consAll{margin-left:auto;align-self:center}details.sub:not([open])>summary>.consAll{display:none}
+.consAll{margin-left:auto;align-self:center}
 .secTog{gap:4px}.secTog .muted{margin-left:2px}
 .consGrid .pbName{min-width:0;flex:1 1 auto;font-weight:500}
 .consGrid .eqrow>.note{flex-basis:100%;font-size:12px;line-height:1.35}

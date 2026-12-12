@@ -365,34 +365,8 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     <div class="note bad" id="skillNote"></div>
   </section>
 
-  <section class="card" id="recCard">
-    <div class="bar"><h2 class="grow">Consumables</h2><span class="note" id="recNote"></span></div>
-    <details class="card sub" id="recPanel" open>
-      <summary title="Potions, herbs and food bought to cover HP lost and SP short"><b>HP &amp; SP recovery items</b><span class="note sumOpts"><span id="mercNote"></span></span></summary>
-      <div class="bar note" id="recSet">
-        <label class="bar">HP item <select id="recHp"></select></label>
-        <span id="recCustomHp" class="bar" hidden>
-          <label class="bar">restores <input class="w-sm" id="itemHp" type="number"> HP</label>
-          <label class="bar priceIn">costs <input class="w-md" id="itemHpPrice" type="number"> z</label>
-        </span>
-        <label class="bar">SP item <select id="recSp"></select></label>
-        <span id="recCustom" class="bar" hidden>
-          <label class="bar">restores <input class="w-sm" id="itemSp" type="number"> SP</label>
-          <label class="bar priceIn">costs <input class="w-md" id="itemPrice" type="number"> z</label>
-        </span>
-      </div>
-      <div class="bar note" id="spItemRow" hidden><span>SP items:</span>
-        <span id="itemInfo"></span>
-      </div>
-      <div class="bar note" id="useItems"></div>
-      <details class="card sub" id="recListFold">
-        <summary title="Every HP and SP item: amount, price and weight, which you can change"><b>Items list</b><span class="note sumOpts"><label class="bar" title="Saved for the whole account: a Merchant on the account with Discount Lv 10 (−24%) buys for the others. Covers recovery items, the ASPD potion, skill items and Custom HP / SP items. Off: the NPC price"><input type="checkbox" class="switch" role="switch" id="recDisc"> Buy with Discount</label><label class="bar" title="Saved for the whole account. Off: potions, Cheese, Strawberry and White / Blue Herb, plus any item you changed or picked"><input type="checkbox" class="switch" role="switch" id="recAll"> Show all items <span class="muted" id="recAllN"></span></label></span></summary>
-        <div class="scroll"><table id="recTable"><thead><tr><th data-sk="name">Item</th><th data-sk="kind">Type</th><th data-sk="avg" title="min – max restored (edit them); the average is what's counted">Avg amount</th><th data-sk="price" title="With Buy with Discount: the Discount price, else the NPC price; player-only items use the player price">Price used</th><th data-sk="per">Cost per HP / SP</th><th data-sk="perW" title="restored per point of weight (edit the weight)">HP or SP per weight</th><th data-sk="uph">Uses / hr</th><th data-sk="zph">Cost / hr</th><th data-sk="wph">Weight / hr</th></tr></thead><tbody></tbody></table></div>
-        <div class="note hint">Measured on Zero Global; ? = classic RO's. Items without a price aren't counted until you type one.</div>
-      </details>
-    </details>
-    <details class="card sub" id="consPanel" open>
-      <summary><b>Buffs</b><button type="button" class="small consAll" id="consAll">Close all</button></summary>
+  <section class="card" id="consPanel">
+    <div class="bar"><h2 class="grow">Buffs</h2><button type="button" class="small consAll" id="consAll">Close all</button></div>
       <div class="warnc" id="consOff" hidden>Not added: the status window box above says your numbers already include buffs and items.</div>
       <!-- your own job's self-buffs, learned in the Skills card and switched on here -->
       <div id="selfBuffWrap" class="consBlk" data-blk="self" hidden><h3 class="consSec">Your skills <span class="muted">read your status window with them off</span></h3><div id="selfBuffs" class="eqlist consGrid"></div></div>
@@ -424,7 +398,6 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
       <div id="pbuffOwn" class="eqlist"></div>
       <div id="consList" class="eqlist"></div>
       <div class="bar"><button type="button" id="consAdd">Add an effect</button><span class="note hint">e.g. "STR +5, ATK +20, ASPD +10%, Ranged damage +5%"</span><span class="note" id="pbuffNote"></span><span class="note" id="consNote"></span></div></div>
-    </details>
   </section>
 
   <section class="card" id="gearCmpCard">
@@ -440,7 +413,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
   </section>
   </div>
   <aside class="charAside">
-    <nav class="secNav" aria-label="Character sections"><a href="#charCard" data-sec="charCard">Character</a><a href="#buildPanel" data-sec="buildPanel">Gear</a><a href="#statPanel" data-sec="statPanel">Stats</a><a href="#eqPanel" data-sec="eqPanel">Equipment stats</a><a href="#advPanel" data-sec="advPanel">Advanced</a><a href="#cardRow" data-sec="cardRow">Cards</a><a href="#sagePanel" data-sec="sagePanel">Sage</a><a href="#skillCard" data-sec="skillCard">Skills</a><a href="#recCard" data-sec="recCard">Consumables</a><a href="#gearCmpCard" data-sec="gearCmpCard">Gear sets</a><a href="#backupCard" data-sec="backupCard">Backup</a></nav>
+    <nav class="secNav" aria-label="Character sections"><a href="#charCard" data-sec="charCard">Character</a><a href="#buildPanel" data-sec="buildPanel">Gear</a><a href="#statPanel" data-sec="statPanel">Stats</a><a href="#eqPanel" data-sec="eqPanel">Equipment stats</a><a href="#advPanel" data-sec="advPanel">Advanced</a><a href="#cardRow" data-sec="cardRow">Cards</a><a href="#sagePanel" data-sec="sagePanel">Sage</a><a href="#skillCard" data-sec="skillCard">Skills</a><a href="#consPanel" data-sec="consPanel">Buffs</a><a href="#gearCmpCard" data-sec="gearCmpCard">Gear sets</a><a href="#backupCard" data-sec="backupCard">Backup</a></nav>
     <div class="sumCard" id="numWin" aria-label="Your numbers"><div class="secHead numHead"><span>Your numbers</span><button type="button" class="small" id="numFloat" aria-pressed="false" title="Float: the window stays over the page as you scroll; drag it by its title">Float</button></div><section class="numSec" data-numsec="abil"><button type="button" class="numSum" aria-expanded="true"><span>Total abilities</span><span class="note numN"></span></button><div class="numBody"><div class="numGrid" id="numAbil"></div></div></section><section class="numSec" data-numsec="cond"><button type="button" class="numSum" aria-expanded="true"><span>Only some skills or monsters</span><span class="note numN"></span></button><div class="numBody"><div class="numList" id="numCond"></div></div></section><section class="numSec" data-numsec="off"><button type="button" class="numSum" aria-expanded="true"><span>Not added up</span><span class="note numN"></span></button><div class="numBody"><div class="numList" id="numOff"></div></div></section><section class="numSec" data-numsec="farm"><button type="button" class="numSum" aria-expanded="true"><span>Farming</span><span class="note numN"></span></button><div class="numBody"><div class="calc" id="charTiles"></div></div></section><button type="button" class="small numMore" id="numMore" title="All your numbers in a window over the page" aria-label="All numbers">More</button></div>
   </aside>
   </div>
@@ -465,8 +438,8 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     <div class="bar srvRates" role="group" aria-label="Server rates">
       <span class="note pickLbl">Server</span>
       <div class="bar srvBoxes">
-      <label class="bar" title="The server's EXP rate: basic 100% plus events, for base and job EXP. Account buffs, the Essential Package and items such as the Growth Elixir are ticked in Consumables; add EXP gear here if you aren't building from gear">EXP<input id="bonus" type="number" min="100" step="1" class="w-xs" aria-label="Server EXP %">%</label>
-      <label class="bar" title="The server's drop rate: basic 100% plus events. Account buffs, the Essential Package and Bubble Gum are ticked in Consumables">Drop<input id="dropBonus" type="number" min="100" step="1" class="w-xs" aria-label="Server drop %">%</label>
+      <label class="bar" title="The server's EXP rate: basic 100% plus events, for base and job EXP. Account buffs, the Essential Package and items such as the Growth Elixir are ticked in Buffs; add EXP gear here if you aren't building from gear">EXP<input id="bonus" type="number" min="100" step="1" class="w-xs" aria-label="Server EXP %">%</label>
+      <label class="bar" title="The server's drop rate: basic 100% plus events. Account buffs, the Essential Package and Bubble Gum are ticked in Buffs">Drop<input id="dropBonus" type="number" min="100" step="1" class="w-xs" aria-label="Server drop %">%</label>
       <label class="bar" title="The server's death penalty: at 100% a death costs 10% base EXP, at 50% 5%. The Account Death Penalty Buff (Consumables) halves it">Death<select id="deathRate" aria-label="Server death penalty"><option value="100">100%</option><option value="50">50%</option><option value="0">0%</option></select></label>
       </div>
     </div>
@@ -516,6 +489,32 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     </div>
     </details>
     <div class="note" id="closedNote"></div>
+  </section>
+
+  <!-- the HP / SP item per character: what covers HP lost and SP short on every map (Where to farm, Map, Monsters) -->
+  <section class="card" id="recCard" data-tab="track">
+    <div class="bar"><h2 class="grow" title="Potions, herbs and food bought to cover HP lost and SP short">HP &amp; SP recovery items</h2><span class="note" id="recNote"></span><span class="note" id="mercNote"></span></div>
+    <div class="bar note" id="recSet">
+      <label class="bar">HP item <select id="recHp"></select></label>
+      <span id="recCustomHp" class="bar" hidden>
+        <label class="bar">restores <input class="w-sm" id="itemHp" type="number"> HP</label>
+        <label class="bar priceIn">costs <input class="w-md" id="itemHpPrice" type="number"> z</label>
+      </span>
+      <label class="bar">SP item <select id="recSp"></select></label>
+      <span id="recCustom" class="bar" hidden>
+        <label class="bar">restores <input class="w-sm" id="itemSp" type="number"> SP</label>
+        <label class="bar priceIn">costs <input class="w-md" id="itemPrice" type="number"> z</label>
+      </span>
+    </div>
+    <div class="bar note" id="spItemRow" hidden><span>SP items:</span>
+      <span id="itemInfo"></span>
+    </div>
+    <div class="bar note" id="useItems"></div>
+    <details class="card sub" id="recListFold">
+      <summary title="Every HP and SP item: amount, price and weight, which you can change"><b>Items list</b><span class="note sumOpts"><label class="bar" title="Saved for the whole account: a Merchant on the account with Discount Lv 10 (−24%) buys for the others. Covers recovery items, the ASPD potion, skill items and Custom HP / SP items. Off: the NPC price"><input type="checkbox" class="switch" role="switch" id="recDisc"> Buy with Discount</label><label class="bar" title="Saved for the whole account. Off: potions, Cheese, Strawberry and White / Blue Herb, plus any item you changed or picked"><input type="checkbox" class="switch" role="switch" id="recAll"> Show all items <span class="muted" id="recAllN"></span></label></span></summary>
+      <div class="scroll"><table id="recTable"><thead><tr><th data-sk="name">Item</th><th data-sk="kind">Type</th><th data-sk="avg" title="min – max restored (edit them); the average is what's counted">Avg amount</th><th data-sk="price" title="With Buy with Discount: the Discount price, else the NPC price; player-only items use the player price">Price used</th><th data-sk="per">Cost per HP / SP</th><th data-sk="perW" title="restored per point of weight (edit the weight)">HP or SP per weight</th><th data-sk="uph">Uses / hr</th><th data-sk="zph">Cost / hr</th><th data-sk="wph">Weight / hr</th></tr></thead><tbody></tbody></table></div>
+      <div class="note hint">Measured on Zero Global; ? = classic RO's. Items without a price aren't counted until you type one.</div>
+    </details>
   </section>
 
   <section class="tiles" aria-label="Summary" data-tab="track">
