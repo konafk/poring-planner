@@ -44,6 +44,8 @@ The tabs come in levels: Home, then four groups, Plan (Character, Session, Daily
 
 **Get started:** a new player sees the steps on the Home tab: set up your character (type all six stats, or use build mode), pick where to farm (Farm here on one of the best spots), and log your EXP twice. Each one ticks off as you do it, and the card goes away for good once all three are done, or when you close it.
 
+**Take the tour:** the button under Home's search bar (or "tour" in the search) walks through the planner in seven steps: the search, your job and level, Build from gear and the gear table, Where to farm, the Monsters list, Backup & share and the tabs. Each step lights up one part of the page with a sentence or two; a step on another tab opens that tab, and a folded card it points at opens for that step only. **Next** / **Back** (or → / Enter and ←) move through it and **×** or Esc closes it. When it ends you're back on the tab and the spot you started from, and nothing you saved changes. On a phone the steps sit in a sheet along the bottom. On a first visit (nothing saved in this browser yet) a small card offers the tour once; it never starts by itself.
+
 At the bottom of the sidebar, **Compact sidebar** shrinks it to its icons (hover an icon to see its tab's name), and **Settings** opens a menu that changes how the page looks. It stays open while you switch things, and Esc or a click elsewhere closes it:
 
 - **Hints:** shows short help lines under the cards, and the line under each tab's heading that says what the tab is for (off by default). With hints off or on, a card's heading shows what the card is for when you hover it, instead of a grey line beside it.
