@@ -632,8 +632,8 @@ $("bkRestore").addEventListener("click",()=>{let data;try{data=JSON.parse($("bkT
   $("bkMsg").textContent="Restored. Reloading…";try{location.reload()}catch(err){$("bkMsg").textContent="Restored. Reload the page to see it."}});
 // ---- column views: one click sets which columns the big tables show; the view that matches the columns shown is marked ----
 const COL_VIEWS={
-  mobTable:{Compact:["Monster","Lv","Element","Sec / kill","EXP / min","Zeny / hr","Best map"],
-    EXP:["Monster","Lv","Element","Size","Race","HP","Base EXP","EXP / HP","Your hit %","Hit chance","Sec / kill","EXP / min","HP lost / min","Best map"],
+  mobTable:{Compact:["Monster","Lv","Element","Sec / kill","EXP / min","Hits to die","Zeny / hr","Best map"],
+    EXP:["Monster","Lv","Element","Size","Race","HP","Base EXP","EXP / HP","Your hit %","Dmg / hit","Hit chance","Sec / kill","EXP / min","Hits to die","HP lost / min","Best map"],
     Zeny:["Monster","Lv","Element","HP","Sec / kill","HP lost / min","Zeny / kill","Zeny / hr","Best map"]},
   bestTable:{Compact:["#","Map","Main monsters","EXP / min","Net zeny / hr","No items"],
     EXP:["#","Map","Main monsters","EXP / min","Sec / kill (fight + walk)","EXP / kill","HP lost / min","No items","Monsters","Projected","Logged vs projected"],
@@ -657,7 +657,7 @@ function colViews(id,box,apply){const views={All:null,...COL_VIEWS[id]},seg=docu
   const IDS=["cmpTable","mobTable","bestTable","huntTable","recTable","mapTable","itemTable"];
   if(!state.hideCols)state.hideCols={};
   // columns that start hidden; each is hidden once per account (state.colsShown remembers it), so showing it again sticks
-  const START_HIDDEN={bestTable:["Weight / kill","Weight / hr","Town trip every"]};
+  const START_HIDDEN={bestTable:["Weight / kill","Weight / hr","Town trip every"],mobTable:["Dmg / hit"]};
   if(!state.colsShown||typeof state.colsShown!=="object")state.colsShown={};
   for(const id in START_HIDDEN){const done=state.colsShown[id]=Array.isArray(state.colsShown[id])?state.colsShown[id]:[];
     START_HIDDEN[id].forEach(n=>{if(done.includes(n))return;done.push(n);const h=state.hideCols[id]=state.hideCols[id]||[];if(!h.includes(n))h.push(n)})}

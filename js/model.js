@@ -614,13 +614,40 @@ function poisonUp(m){const p=m&&m.poison;if(!p||m.atkMin==null)return 0;const c=
   const ch=Math.max(0,0.2*p[0]*(1-vit/100)-(luk+num(c.baseLv)-num(m.lv))/1000),D=Math.max(0,POISON_S*(1-0.0075*vit)-luk/10),a=uses*hit*ch;
   return a*D/(1+a*D)}
 const poisonHpPerSec=()=>2+Math.floor(num(cf("maxHp"))*3/200);
-const mobHitDmg=m=>{if(m.atkMin==null)return null;const {soft,hard}=defParts(),k=crowdDef(crowdN(m)),pz=poisonUp(m),s=soft*k*(1-0.25*pz),h=hard*k,tk=takenMul(m);
-  const v=Math.max(1,((m.atkMin+m.atkMax)/2*(4000+h)/(4000+10*h)-s)*tk);
-  if(WK){const w=(...q)=>wk("hp",...q);w(m.atkMin===m.atkMax?`${m.name}'s ATK`:`${m.name}'s ATK (the middle of ${wkN(m.atkMin)}–${wkN(m.atkMax)})`,(m.atkMin+m.atkMax)/2);
+// one of its hits on you: its ATK (its average unless atk is given) through your hard and soft DEF (less the crowd's cut and poison), × takenMul
+const mobHitDmg=(m,atk)=>{if(m.atkMin==null)return null;const {soft,hard}=defParts(),k=crowdDef(crowdN(m)),pz=poisonUp(m),s=soft*k*(1-0.25*pz),h=hard*k,tk=takenMul(m);
+  const v=Math.max(1,((atk??(m.atkMin+m.atkMax)/2)*(4000+h)/(4000+10*h)-s)*tk);
+  if(WK&&atk==null){const w=(...q)=>wk("hp",...q);w(m.atkMin===m.atkMax?`${m.name}'s ATK`:`${m.name}'s ATK (the middle of ${wkN(m.atkMin)}–${wkN(m.atkMax)})`,(m.atkMin+m.atkMax)/2);
     w(`× your DEF ${wkN(h)}: (4000 + DEF) / (4000 + 10 × DEF)`,(4000+h)/(4000+10*h),"×",k<1?`your gear DEF ${wkN(hard)}, −${wkN((1-k)*100)}% for the crowd`:"your gear DEF");
     w("− your VIT DEF",s,"",[k<1?`−${wkN((1-k)*100)}% for the crowd`:"",pz?`−25% while poisoned (${wkN(pz*100)}% of the time)`:""].filter(Boolean).join(", ")||"the status window's");
     if(tk!==1)w("× damage taken (cards, resistances, buffs)",tk,"×");w("= a hit on you (at least 1)",v)}
   return v};
+// ---- damage per hit and hits to die (Monsters table, map list, Monster info): the same numbers the farming maths uses ----
+// yourHit: one of your hits on m that lands: low, average and high where a hit can add damage by chance (hitRange: Duple Light, Spell
+// Fist), else the one hit (with the left hand). crit: a crit's damage (× critMul, as useAvg counts it), null when the attack can't crit;
+// critCh its chance; uses: uses per kill (the caller's, when it has it)
+function yourHit(m,uses){const r=hitRange(m),one=dmgPerHit(m)+leftDmg(m),cr=critChance(m);
+  return {lo:r?r.lo:one,avg:r?r.avg:one,hi:r?r.hi:one,crit:cr>0?Math.floor(one*critMul()):null,critCh:cr,uses:uses??usesPerKill(m)}}
+// hits of d damage that take your Max HP to 0 (null with no Max HP or no damage)
+const hitsToDie=(d,hp=num(cf("maxHp")))=>d>0&&hp>0?Math.ceil(hp/d-1e-9):null;
+// a monster's skill that hits with ATK: "ATK x%" (and "× n hits") in the skill's text at the level it uses it (data/skills.js, the skill a
+// player learns), else null: magic (monster MATK isn't in the data), and the monster-only skills, have no numbers
+let SK_BY_NAME=null;
+const skByName=n=>{if(!SK_BY_NAME){SK_BY_NAME={};for(const j in SKILLS)for(const t of SKILLS[j])for(const s of t.skills)SK_BY_NAME[String(s.name).trim().toLowerCase()]=s}
+  return SK_BY_NAME[String(n||"").trim().toLowerCase()]||null};
+const mskAtk=(sid,lv)=>{const s=skByName(typeof MOBSKILLNAME!=="undefined"&&MOBSKILLNAME[sid]),d=String(((s&&s.lv[lv-1])||[])[7]||"");
+  const p=d.match(/(?:^|[^A-Za-z])ATK (\d+)%/),h=d.match(/×\s*(\d+)\s*hits/i);return p?{pct:+p[1],hits:h?+h[1]:1}:null};
+// mobSkillHit: one use of that skill on you, from its average ATK through the same cuts as its normal attack: per hit, hits, and uses to die
+function mobSkillHit(m,sid,lv){if(!m||m.atkMin==null)return null;const k=mskAtk(sid,lv);if(!k)return null;
+  const per=mobHitDmg(m,(m.atkMin+m.atkMax)/2*k.pct/100);return {...k,per,die:hitsToDie(per*k.hits)}}
+// mobHit: its normal attack on you at its lowest, average and highest ATK, and the hits that kill you from full HP (die: at its average,
+// few: every hit its highest, many: its lowest). skill: its known ATK skill that kills you in the fewest uses ({name, lv, die}), if any.
+// Null when its ATK isn't known
+function mobHit(m){if(!m||m.atkMin==null)return null;const lo=mobHitDmg(m,m.atkMin),hi=mobHitDmg(m,m.atkMax??m.atkMin),avg=mobHitDmg(m);let skill=null;
+  (m.skills||[]).forEach(([sid,,lv])=>{const x=mobSkillHit(m,sid,lv);if(x&&x.die!=null&&(!skill||x.die<skill.die))skill={name:MOBSKILLNAME[sid],lv,die:x.die,per:x.per,hits:x.hits}});
+  return {lo,avg,hi,die:hitsToDie(avg),few:hitsToDie(hi),many:hitsToDie(lo),skill}}
+// the warning colour for hits to die: 3 or fewer bad, 6 or fewer amber
+const dieCls=n=>n==null?"":n<=3?"bad":n<=6?"warnc":"good";
 // HP lost per minute: what the monster's hits take (after Energy Coat) less Hunter Fly and HP regen (hpRegenPerSec), already in defense().
 // Ranged and magic attackers count the same hits: aggressive monsters and ones that walk up to you while you cast still reach you
 // (× "swings reach you"). hpItemsPerMin is what HP items must cover: with Vitata your Heal casts cover it (paid in SP and time, see
@@ -772,11 +799,23 @@ function hsCompare(){
 // (the lower of HP and SP): green 100% and no kill takes half your Max HP, yellow 50% or more (you sit now and then), red below that or
 // when one kill can take all your HP before regen catches up and you have no Heal
 const skRowOf=(slug,lv)=>{for(const t of SKILLS[state.job]||[])for(const s of t.skills)if(s.slug===slug)return s.lv[Math.min(lv,s.lv.length)-1]||null;return null};
-// Heal (Acolyte, Priest, Monk, Crusader) at its learned level: (BaseLv + INT) / 5 × 3 × Lv + MATK, × Heal received % (rAthena's renewal
-// formula, not checked in game), SP from Zero's skill data. Without it, Vitata's Heal Lv1 (the HP / SP boxes on the Cards card). null: no Heal
+// Heal at level lv: (BaseLv + INT) / 5 × 3 × Lv + MATK, × Heal received % (consumables, buffs, gear c.bx.healRecv) × Heal power % (gear
+// c.bx.healPow) (rAthena's renewal formula, not checked in game), SP from Zero's skill data (any job's tree that has Heal) × your SP cost.
+// Your numbers, or o's (baseLv, int, matk: the Heal & potions tab's try boxes, which change nothing saved). base: before the bonuses
+const healRow=lv=>skRowOf("heal",lv)||(()=>{for(const j in SKILLS)for(const t of SKILLS[j])for(const s of t.skills)if(s.slug==="heal")return s.lv[Math.min(lv,s.lv.length)-1]||null;return null})();
+const healRecvPct=()=>consSum("heal_pct")+num((C().bx||{}).healRecv),healPowPct=()=>num((C().bx||{}).healPow);
+const healSpMul=()=>Math.max(0,spCostMul()+skSpPct("Heal")/100);
+function healAt(lv,o={}){const c=C(),bl=o.baseLv!=null?o.baseLv:num(c.baseLv),int=o.int!=null?o.int:(statVal(c,"int")||0),matk=o.matk!=null?o.matk:matkOf();
+  const base=Math.floor((bl+int)/5)*3*lv+matk,r=healRow(lv),spBase=num(r?r[0]:10+3*lv),spMul=healSpMul(),sp=spBase*spMul;
+  const hp=base*(1+healRecvPct()/100)*(1+healPowPct()/100);return {lv,base,hp,spBase,spMul,sp,per:sp>0?hp/sp:null}}
+// Vitata Card's Heal Lv1: the Heal HP box on the Cards card (healHpEff: × Heal received and Heal power), its SP (the Heal SP box) × your SP cost
+// with the card's +25% (spBonus), counted even while the card is off (on: it's in your gear, or ticked), so the Heal & potions tab can show it for any job
+function vitataHeal(){const on=cdOn("vitata"),add=on?0:num(CRD().spBonus)/100,spMul=(isSF()?sgSpMult():healSpMul())+add,hp=healHpEff(),sp=num(CRD().healSp)*spMul;
+  return {on,hp,sp,spMul,per:sp>0?hp/sp:null}}
+// Heal (Acolyte, Priest, Monk, Crusader) at its learned level (healAt). Without it, Vitata's Heal Lv1 while the card is on. null: no Heal
 function healOpt(){const lv=skLv(C(),"heal");
-  if(lv>0){const r=skRowOf("heal",lv);return {name:`Heal Lv${lv}`,hp:(Math.floor((num(C().baseLv)+(statVal(C(),"int")||0))/5)*3*lv+matkOf())*(1+(consSum("heal_pct")+num((C().bx||{}).healRecv))/100)*(1+num((C().bx||{}).healPow)/100),sp:num(r?r[0]:10+3*lv)*Math.max(0,spCostMul()+skSpPct("Heal")/100)}}
-  return cdOn("vitata")&&healHpEff()>0?{name:"Vitata's Heal Lv1",hp:healHpEff(),sp:num(CRD().healSp)*(isSF()?sgSpMult():Math.max(0,spCostMul()+skSpPct("Heal")/100))}:null}
+  if(lv>0){const h=healAt(lv);return {name:`Heal Lv${lv}`,hp:h.hp,sp:h.sp}}
+  const v=vitataHeal();return v.on&&v.hp>0?{name:"Vitata's Heal Lv1",hp:v.hp,sp:v.sp}:null}
 // Indulge (Sage) at its learned level: 10% of Max HP for (10 × Lv)% of that as SP, less the Lv SP it costs (the 10% is classic RO's,
 // not checked in game). null: not learned, or it can't give SP back
 function indulgeOpt(){const lv=skLv(C(),"indulge");if(!(lv>0))return null;const hp=num(cf("maxHp"))*0.1,r=skRowOf("indulge",lv),sp=hp*lv/10-num(r?r[0]:lv)*spCostMul();
@@ -852,8 +891,12 @@ const REC=()=>{const c=C();if(!c.recovery||typeof c.recovery!=="object")c.recove
 const recDisc=()=>!state.recovery||state.recovery.discount!==false;
 const REC_IDS=Object.keys(RECOVERY);
 // HP / SP items restore more with a consumable such as Ale's Blessing (+20%), and with gear (c.bx.itemHp / itemSp: Recovery Stone,
-// Subjugation Team and Expedition boots), HP items by its HP bonus and SP items by its SP one
-const recMul=k=>{const bx=C().bx||{};return 1+(consSum("rec_item_pct")+num(k==="sp"?bx.itemSp:bx.itemHp))/100};
+// Subjugation Team and Expedition boots), HP items by its HP bonus and SP items by its SP one. id: the item, for Potion Research (Alchemist):
+// "Potion effectiveness +5%" a level on HP recovery potions, as Zero's skill text says (the potions and slim potions, not herbs or food).
+// Increase HP / SP Recovery only add regen in Zero (their text says nothing about items). recBonus: the parts, as [what, %]
+const potResPct=id=>{const b=id&&RECOVERY[id];return b&&b.kind==="hp"&&/Potion$/.test(b.name)?5*skLv(C(),"potion-research"):0};
+const recBonus=(k,id)=>{const bx=C().bx||{};return [["consumables",consSum("rec_item_pct")],["gear",num(k==="sp"?bx.itemSp:bx.itemHp)],["Potion Research",k==="hp"?potResPct(id):0]]};
+const recMul=(k,id)=>1+recBonus(k,id).reduce((t,[,v])=>t+v,0)/100;
 // an item that can be the HP (kind "hp") or SP item; a "both" item is either
 const recFor=(id,kind)=>!!RECOVERY[id]&&(RECOVERY[id].kind===kind||RECOVERY[id].kind==="both");
 // one item with your changes, as an HP or SP item (kind, for a "both" item): avg restored (min and max averaged, × recMul; a pct item: that % of
@@ -863,12 +906,21 @@ const recFor=(id,kind)=>!!RECOVERY[id]&&(RECOVERY[id].kind===kind||RECOVERY[id].
 function recItem(id,kind){const b=RECOVERY[id];if(!b)return null;const o=REC().overrides[id]||{},v=k=>o[k]!=null?o[k]:b[k];
   const k=b.kind==="both"?(kind==="sp"?"sp":"hp"):b.kind,sp=b.kind==="both"&&k==="sp",pct=b.pct!=null?num(v("pct")):null;
   const min=pct!=null?Math.floor(num(cf(k==="hp"?"maxHp":"maxSp"))*pct/100):num(v(sp?"spMin":"min")),max=pct!=null?min:Math.max(min,num(v(sp?"spMax":"max")));
-  const avg=pct!=null?min:(min+max)/2*recMul(k),w=num(v("w")),npc=v("npc"),disc=v("disc"),player=state.prices[id]>0?state.prices[id]:v("player");
+  const avg=pct!=null?min:(min+max)/2*recMul(k,id),w=num(v("w")),npc=v("npc"),disc=v("disc"),player=state.prices[id]>0?state.prices[id]:v("player");
   // the account's Discount: its measured price; else your own or the card's: the NPC price × (1 − Discount %)
   const src=npc!=null?(recDisc()&&disc!=null?"disc":"npc"):player!=null?"player":null,price=src==="npc"&&!recDisc()&&ownDisc()>0?Math.floor(npc*(1-ownDisc()/100)):src?{disc,npc,player}[src]:null;
   return {id,name:b.name,kind:k,sp,pct,min,max,avg,w,wOk:b.wOk!==false,aOk:b.aOk!==false,npc,disc,player,src,price,per:price!=null&&avg>0?price/avg:null,perW:w>0?avg/w:null,edited:Object.keys(o).length>0}}
 // a "both" item is listed twice without a kind: as the HP item and as the SP item
 const recItems=kind=>REC_IDS.flatMap(id=>(RECOVERY[id].kind==="both"?["hp","sp"]:[RECOVERY[id].kind]).filter(k=>!kind||k===kind).map(k=>recItem(id,k)));
+// the Heal & potions tab's potion calculator: every HP (kind "hp") or SP item as recItem has it, so it matches the farming numbers, best first
+// (sort "per": zeny per HP / SP, no price last; "perW": HP / SP per weight; "avg": the most restored). o.stat: also classic RO's +2% a point
+// of VIT (HP items) / INT (SP items), added to the other bonuses (not checked in Zero, and the measured amounts may already hold the measuring
+// Merchant's); o.vit / o.int: the stat to try, else your own. pct items (Yggdrasil) take no bonus, as in recItem
+function potCalc(kind,o={}){const st=kind==="hp"?"vit":"int",sv=o[st]!=null?o[st]:(statVal(C(),st)||0),add=o.stat?2*sv:0;
+  const rows=recItems(kind).map(x=>{if(!add||x.pct!=null)return {...x,statPct:0};const avg=(x.min+x.max)/2*(recMul(x.kind,x.id)+add/100);
+    return {...x,statPct:add,avg,per:x.price!=null&&avg>0?x.price/avg:null,perW:x.w>0?avg/x.w:null}});
+  const by=o.sort==="perW"?(a,b)=>(b.perW??-1)-(a.perW??-1):o.sort==="avg"?(a,b)=>b.avg-a.avg:(a,b)=>(a.per??Infinity)-(b.per??Infinity)||(b.perW??-1)-(a.perW??-1);
+  return rows.sort((a,b)=>by(a,b)||a.name.localeCompare(b.name))}
 // listed in the table and the HP / SP pickers: the popular items, else every item with "show all items" (per account), one you changed or the one picked
 const recAll=()=>!!(state.recovery&&state.recovery.all);
 const recShown=(x,picked)=>recAll()||!RECOVERY[x.id].more||x.edited||x.id===picked;
@@ -1157,7 +1209,7 @@ function mobRow00(m,w){
   const raw=rawFight(m),sec=fightSec(m,raw),def=defense(m),tot=sec+w,epk=killExp(m),jpk=killJobExp(m),ok=isFinite(tot)&&tot>0;
   // zk: zeny per kill after what the skills use up; hc: SP items, ASPD potion and ground buffs per hour; zph: net zeny per hour
   // sph: SP items per hour (what huntCostHr counts)
-  const zc=skillZeny(m),zk=zenyKill(m)-zc,sph=wkM(itemsPerSec)*3600,hc=sph*spItemPrice()+hourCostHr(),zph=ok?zk/tot*3600-hc:0,epm=ok?epk/tot*60:0;
+  const zc=skillZeny(m),zk=zenyKill(m)-zc,sph=wkM(itemsPerSec)*3600,hc=sph*spItemPrice()+hourCostHr(),zph=ok?zk/tot*3600-hc:0,epm=ok?epk/tot*60:0,uses=wkM(usesPerKill,m);
   if(WK){wk("time","+ walking to the next one",w,"s",walkSrcTxt());wk("time","= time a kill",tot,"s");
     const tk=k=>wk(k,"Time a kill",tot,"s","fighting + walking: its own working is under Time a kill");
     tk("exp");wk("exp",ok?"= EXP a minute: EXP a kill ÷ time a kill × 60":"= no EXP: you can't kill it",epm);
@@ -1165,7 +1217,8 @@ function mobRow00(m,w){
     if(ok){wk("zeny","Zeny an hour from loot",zk/tot*3600,"","zeny a kill ÷ time a kill × 3,600");if(sph)wk("zeny","− SP items an hour",sph*spItemPrice(),"",`${wkN(sph)} an hour × ${wkN(spItemPrice())} z`);
       if(hourCostHr())wk("zeny","− ASPD potion, ground buffs and weapon endows an hour",hourCostHr())}
     wk("zeny","= zeny an hour",zph)}
-  return {sec,tot,epm,epk,jpm:ok?jpk/tot*60:0,jpk,hitc:wkM(hitChance,m),mult:hitPctOf(m),uses:wkM(usesPerKill,m),dodge:dodge(m),hpm:hpLossPerMin(m,def),hpi:hpItemsPerMin(m,def),hpt:hpTakenPerMin(m,def),...poisonOf(m,def),zk,zc,hc,sph,zph,raw,def};
+  // hit: your hit on it (yourHit), mob: its hits on you and the hits to die (mobHit)
+  return {sec,tot,epm,epk,jpm:ok?jpk/tot*60:0,jpk,hitc:wkM(hitChance,m),mult:hitPctOf(m),uses,hit:wkM(yourHit,m,uses),mob:wkM(mobHit,m),dodge:dodge(m),hpm:hpLossPerMin(m,def),hpi:hpItemsPerMin(m,def),hpt:hpTakenPerMin(m,def),...poisonOf(m,def),zk,zc,hc,sph,zph,raw,def};
 }
 // map averages, weighted by spawn counts; monsters you can't hurt are skipped (you walk past them). With a possible rampage on the map
 const mapStats0=(mp,w)=>withMobbed(mp,()=>mapStats00(mp,w));
