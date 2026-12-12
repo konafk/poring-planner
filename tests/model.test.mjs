@@ -2337,6 +2337,48 @@ t("Thief Double Attack: daggers hit twice 7% × Lv of the time with HIT +1% × L
   assert.deepEqual(JSON.parse(app("JSON.stringify([C().a.hits,C().a.da,cur().snap.c.a.hits,cur().snap.c.a.da])")), [1, true, 1, true]);
 });
 
+t("damage-taken cards: the ranged cut on ranged monsters only, melee reflect counted on every use, monster ranges from the data", () => {
+  setup("Knight", { st: {}, skills: {}, cons: [], mode: "status", bx: null });
+  assert.equal(run("MOBS.find(m=>m.id===1016).range"), 9);                        // Archer Skeleton: ranged
+  assert.equal(run("MOBS.find(m=>m.id===1023).range"), 1);                        // Orc Warrior: melee
+  assert.equal(run("MOBS.find(m=>m.id===25321).range"), null);                    // Zero's own Boulder Dwarf: not known
+  const arch = `({...${MOB},range:9})`, melee = `({...${MOB},range:1})`, unk = MOB;
+  const plain = run(`mobHitDmg(${melee})`);
+  assert.equal(run(`reflectDmg(${melee})`), 0);                                    // status window mode: no build lines
+  run("C().mode='build';C().bx={taken:{race:{},size:{},ele:{},kind:{}},rangedTaken:-35,reflect:30}");
+  near(run(`mobHitDmg(${arch})`), plain * 0.65); near(run(`mobHitDmg(${melee})`), plain); near(run(`mobHitDmg(${unk})`), plain);
+  const h = run(`hitsOnYou(${melee})/crowdN(${melee})`);
+  near(run(`reflectDmg(${melee})`), plain * h * 0.30 * run("useSec()"));
+  assert.equal(run(`reflectDmg(${arch})`), 0); assert.equal(run(`reflectDmg(${unk})`), 0);
+  const with30 = run(`usesPerKill(${melee})`);
+  run("C().bx.reflect=0");
+  assert.ok(run(`usesPerKill(${melee})`) >= with30);
+  // the cards' rows carry the lines
+  const g = id => run(`JSON.stringify(CARDS.find(c=>c.id===${id}).g)`);
+  assert.ok(g(4045).includes('["ranged_taken_percent",null,null,-35]')); assert.ok(g(27272).includes('["ranged_taken_percent",null,null,-1,1]'));
+  assert.ok(g(4135).includes('["melee_reflect_percent",null,null,30]')); assert.ok(g(27153).includes('["def_rate_percent",null,null,-90]'));
+});
+
+t("cards that cast when you're hit: Guard blocks (with a shield), Kyrie Eleison absorbs, Dark Lord's Meteor Storm adds damage", () => {
+  setup("Crusader", { st: {}, skills: {}, cons: [], mode: "build", maxHp: 5000, matkTxt: "200+100", intTxt: "50+0",
+    build: { base: { int: 1 }, gear: { armor: { cards: [4299] }, shoes: { cards: [4236] } } }, bx: { taken: { race: {}, size: {}, ele: {}, kind: {} }, shield: false } });
+  const m = `({...${MOB},range:1})`, h = run(`hitsOnYou(${m})`), d = run(`mobHitDmg(${m})`);
+  assert.equal(run(`guardBlock(${m})`), 0);                                       // Guard needs a shield
+  run("C().bx.shield=true");
+  const a = h * 0.03 * 300, g = a / (1 + a) * 0.14;                               // Lv 3: 14%
+  near(run(`guardBlock(${m})`), g);
+  const hp = run(`num(cf("maxHp"))`), k = Math.min(10, hp * 0.30 / d, h * (1 - g) * 120);   // Lv 10: MHP 30%, 10 blocks
+  near(run(`kyrieShare(${m})`), k / (k + 1 / 0.03));
+  near(run(`hurtShare(${m})`), (1 - g) * (1 - k / (k + 1 / 0.03)));
+  run("C().build.base.int=99"); near(run(`kyrieShare(${m})`), k / (k + 1 / 0.10)); // base INT 99: 10%
+  run("C().skills={guard:10}"); near(run(`guardBlock(${m})`), a / (1 + a) * 0.30);  // a Crusader with Guard Lv 10: Lv 10, 30%
+  assert.equal(run(`hitAcDmg(${m})`), 0);
+  run("C().build.gear.shoes.cards=[4168];C().skills={}");                          // Dark Lord: Meteor Storm Lv 5, 10%
+  near(run(`hitAcDmg(${m})`), h * (1 - g) * 0.10 * run(`spellDmg(${m},spellAt("Meteor Storm",5))`) * run("useSec()"));
+  assert.ok(run(`hitAcDmg(${m})`) > 0);
+  run("C().mode='status'"); assert.equal(run(`hurtShare(${m})`), 1); assert.equal(run(`hitAcDmg(${m})`), 0);
+});
+
 t("damage taken from race / size / element cuts HP lost, heal cost and raises net zeny", () => {
   // a Thief like Chainsmoker: Poo Poo Hat's own −10% from Demi-Human, Muffler and Boots each rolled "Resistance to Demi-Human 7%"
   run(`state.job="Thief";state.chars={};state.recovery={discount:false};Object.assign(C(),{baseLv:45,jobLv:40,mode:"build",st:{},eq:[],skills:{},recovery:{hpItem:"501",spItem:"548",overrides:{}}})`);

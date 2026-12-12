@@ -14,6 +14,9 @@ const fxCap=s=>String(s||"").split("_").map(w=>w&&w[0].toUpperCase()+w.slice(1))
 function fxLine([t,kind,target,v,per,skill,scale]){
   if(t==="weapon_element")return `Weapon element ${fxCap(target)}`;
   if(t==="no_size_penalty")return "No weapon size penalty";
+  if(t==="ranged_taken_percent")return `Ranged physical damage taken ${+v>0?"+":""}${v}%${per?` per ${per>1?per+" refines":"refine"}`:""}`;
+  if(t==="melee_reflect_percent")return `Reflects ${v}% of melee physical damage`;
+  if(t==="def_rate_percent"||t==="mdef_rate_percent")return `${t[0]==="m"?"MDEF":"DEF"} ${v}% (equipment ${t[0]==="m"?"MDEF":"DEF"})`;
   if(t==="skill_sp"||t==="skill_sp_percent")return `${skill} SP cost ${+v>0?"+":""}${v}${t==="skill_sp_percent"?"%":""}`;
   if(kind==="monster_group"&&target==="orc_no_mvp")target="orcs (not MVPs)";
   const pct=/_percent$/.test(t),stat=pct&&BUILD.STAT6.includes(t.slice(0,-8))?t.slice(0,-8).toUpperCase():null,T=fxCap(target);
