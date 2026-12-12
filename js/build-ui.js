@@ -190,7 +190,7 @@ const PBUFF=[
   {k:"magnificat",job:"Priest",name:"Magnificat",fx:()=>[["pb_sp_regen2",1]]},
   {k:"suffragium",job:"Priest",name:"Suffragium",lv:[1,3,3],fx:l=>[["pb_vct",[0,10,15,20][l]]]},
   // a weapon element, as an Endow (one at a time with them), with no spell bonus
-  {k:"aspersio",job:"Priest",name:"Aspersio",el:"Holy",fx:()=>[],eff:"weapon element Holy"},
+  {k:"aspersio",job:"Priest",name:"Aspersio",el:"Holy",fx:()=>[],eff:"Weapon element Holy"},
   {k:"uproar",job:"Merchant",name:"Crazy Uproar",fx:()=>[["str",4],["atk",30]]},
   {k:"pthrust",job:"Blacksmith",name:"Power Thrust",lv:[1,5,5],fx:l=>[["pb_phys",[0,5,5,10,10,15][l]]],how:"the party's share; the Blacksmith gets more"},
   // a Bard's songs don't stack with each other, nor a Dancer's dances, nor ensembles (one: the group, one of each at a time)
@@ -204,12 +204,12 @@ const PBUFF=[
   {k:"gypsy",job:"Dancer",one:"dance",name:"Gypsy's Kiss",lv:[1,10,10],fx:l=>[["sp_percent",l<10?9+l:20],["pb_sp_cost",-(5+l)]]},
   {k:"battleTheme",job:"Bard",one:"ens",name:"Battle Theme (ensemble)",lv:[1,5,5],fx:l=>[["atk",15+5*l],["def",15*l]]},
   {k:"mental",job:"Bard",one:"ens",name:"Mental Sensing (ensemble)",lv:[1,5,5],fx:l=>[["exp_base",10+10*l],["exp_job",10+10*l]]},
-  {k:"epoison",job:"Assassin",name:"Enchant Poison",el:"Poison",fx:()=>[],eff:"weapon element Poison"},
+  {k:"epoison",job:"Assassin",name:"Enchant Poison",el:"Poison",fx:()=>[],eff:"Weapon element Poison"},
   {k:"adren",job:"Blacksmith",name:"Adrenaline Rush",w:AXE_MACE,lv:[1,5,5],fx:l=>[["aspd_mod",6],["aspd_percent",10],["hit",5+3*l]],how:"axes and maces; HIT +5 + 3 per level from Zero's skill text"},
   // a party Sage's Endow: your weapon's element (both hands) at no cost to you, and +1% a level to your spells of that element. One at
   // a time (a new Endow replaces the old one); a converter or skill picked under Weapon element goes over it (see pEndow in model.js)
   ...[["endowFire","Endow Blaze","Fire"],["endowWater","Endow Tsunami","Water"],["endowWind","Endow Tornado","Wind"],["endowEarth","Endow Quake","Earth"]]
-    .map(([k,name,el])=>({k,job:"Sage",name,el,lv:[1,5,5],fx:()=>[],eff:l=>`weapon element ${el}, ${el} spells +${l}%`})),
+    .map(([k,name,el])=>({k,job:"Sage",name,el,lv:[1,5,5],fx:()=>[],eff:l=>`Weapon element ${el}, ${el} spells +${l}%`})),
   // a party Sage's ground skill you stand in (Zero's skill text, Lv 1 to 5): its element's damage +10/14/17/19/20%, on your physical
   // attacks and spells of that element (gel, read in bonusParts, model.js), and a stat line. Ground skills don't overlap: one at a time
   ...[["volcano","Volcano","Fire",l=>[["atk",5+5*l],["matk",5+5*l]]],["deluge","Deluge","Water",l=>[["hp_percent",[0,5,9,12,14,15][l]]]],

@@ -77,7 +77,9 @@ $("acOn").addEventListener("change",e=>{AC().on=e.target.checked;save();renderAl
 $("acSpell").addEventListener("change",e=>{AC().spell=e.target.value;save();renderAll()});
 ["acLv","acPct"].forEach(id=>$(id).addEventListener("input",e=>{AC()[id==="acLv"?"lv":"pct"]=num(e.target.value);save();renderAll()}));
 // "Fire:item": the Fire converter for a Sage who has Endow Blaze; plain "Fire" is the Endow (or the converter without it)
-$("convSel").addEventListener("change",e=>{const v=e.target.value,c=C(),[el,src]=v.split(":");c.converters=!!v;c.convEl=v==="auto"?"":el;
+// the Element tiles in Buffs: one at a time, unticking it leaves none; "Fire:item" is the converter for a Sage who has Endow Blaze
+$("convTiles").addEventListener("change",e=>{const t=e.target.closest("[data-conv]");if(!t||e.target.dataset.f!=="on")return;
+  const v=e.target.checked?t.dataset.conv:"",c=C(),[el,src]=v.split(":");c.converters=!!v;c.convEl=v==="auto"?"":el;
   if(v&&v!=="auto"&&convSkLv(el)>0)setConvItem(el,src==="item");save();renderAll()});
 // a converter's price: what players pay for it, the same price as the Market tab and its details popup
 // an element skill's Lv box (Enchant Poison, the Sage's Endows): the skill tree's level once you set one, so the Skills card follows

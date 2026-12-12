@@ -18,7 +18,7 @@ const CONV_ITEMS={Fire:{ids:[12114],min:20},Water:{ids:[12115],min:20},Earth:{id
 // skills: Enchant Poison (Assassin), 20 SP for 15 + 15 × Lv s; the Sage's Endows (Endow Blaze Fire, Tsunami Water, Tornado Wind, Quake
 // Earth), 40 SP and a Point (Scarlet, Indigo, Yellow Wish, Lime Green, bought from the Point Merchant NPC) for 5 + 5 × Lv minutes. SP and how long it lasts come from the
 // skill's own level (its "Duration: 30 min" text). A job that has the skill casts it instead of buying that element's converter;
-// the level is the skill tree's once you set one (the Weapon element card's Lv box raises or lowers it there, so both stay in step);
+// the level is the skill tree's once you set one (the Element section's Lv box raises or lowers it there, so both stay in step);
 // until then the card's own Lv box (c.convLv {el: Lv}), the top level by default. Lv 0 (not learned in the tree): that element's converter
 const CONV_SKILL={Poison:{sl:"enchant-poison"},Fire:{sl:"endow-blaze",ids:[6360]},Water:{sl:"endow-tsunami",ids:[6361]},
   Wind:{sl:"endow-tornado",ids:[6362]},Earth:{sl:"endow-quake",ids:[6363]}};
@@ -31,7 +31,7 @@ function setConvLv(el,lv){const s=convSk(el),c=C();if(!s)return null;lv=Math.max
   if(!hasTree(c)){c.convLv={...(c.convLv||{}),[el]:lv};return null}
   if(lv>skLv(c,s.slug)){raiseSkill(c,s.slug,lv);return null}return lowerSkill(c,s.slug,lv)}
 // having the skill doesn't take the converter away: c.convItem {el: true} uses that element's converter instead (its box's "converter",
-// or the converter in the Weapon element list), leaving the skill's level as it is
+// or the converter's Element tile), leaving the skill's level as it is
 const convItemOn=el=>!!CONV_ITEMS[el]&&!!(C().convItem||{})[el];
 function setConvItem(el,on){const c=C(),o={...(c.convItem||{})};if(on&&CONV_ITEMS[el]&&convSk(el))o[el]=true;else delete o[el];c.convItem=o}
 // the skill's SP and seconds per cast at a level
@@ -57,6 +57,12 @@ const convUsesHr=el=>convIds(el).length&&convMin(el)>0?60/convMin(el):0;
 const convNpc=el=>convIsSk(el);
 const convItemPrice=(el,id)=>convNpc(el)?(shopPrice(id)||0)*discMul():state.prices[id]>0?state.prices[id]:0;
 const convPrice=el=>convIds(el).reduce((t,id)=>t+convItemPrice(el,id),0);
+// the Element tiles (Buffs): best per monster / map, then each element's skill (learned) and converter, one ticked at a time
+function renderConvTiles(c=C()){const now=!c.converters?"":convFixed()?convFixed()+(convSkLv(convFixed())>0&&convItemOn(convFixed())?":item":""):"auto";
+  const item=el=>{const id=(CONV_ITEMS[el]||{ids:[]}).ids[0];return [el+(convSkLv(el)>0?":item":""),el,/converter/.test(convName(el))||convSkLv(el)>0?`${el} converter`:convName(el),id?itemIcon(id):""]};
+  const rows=[["auto","","Best per monster / map",""],...convEls().flatMap(el=>convSkLv(el)>0?[[el,el,convSk(el).name.trim(),iconHtml("skill",convSk(el).slug)],...(CONV_ITEMS[el]?[item(el)]:[])]:[item(el)])];
+  $("convTiles").innerHTML=rows.map(([v,el,name,ico])=>`<div class="eqrow" data-conv="${v}"><label class="bar pbName"><input type="checkbox" data-f="on" ${v===now?"checked":""}>${ico}${esc(name)}</label>
+    <span class="note">${el?`<span class="el ${el}">${el}</span>`:"the best element for each monster or map"}</span></div>`).join("")}
 const convElNow=()=>convOn()?EL_OVR||convFixed():"";
 const convCostHr=()=>{const el=convElNow();return el&&el!==wElNow()?convUsesHr(el)*convPrice(el):0};
 // a skill's SP: recast as it runs out (none when your weapon has that element already)
