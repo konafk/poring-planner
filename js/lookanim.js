@@ -1,5 +1,5 @@
 // ---- animated looks (the Stylist's preview): a look turns through the client's 8 directions and plays stand, walk, sit or attack, from
-// every frame of its sprites (data/looks/, tools/export_look_frames.py). Each piece (body, hair style, headgear, garment) is a file
+// every frame of its sprites (data/looks/, tools/export_look_frames.py). Each piece (body, hair style, headgear, garment, weapon, shield) is a file
 // loaded the first time a look shows it; bodies and hair are palette indices, coloured with the clothes or hair colour like the still
 // looks, headgear and garments are in their own colours ----
 const LOOKS={},LOOK_CB={},LOOK_HAS={};
@@ -10,6 +10,8 @@ function LOOKS_ADD(key,p){const im=new Image();im.onload=()=>{p.im=im;LOOKS[key]
 function lookPiece(key,cb){if(LOOKS[key])return LOOKS[key];if(!LOOK_HAS[key])return null;
   if(!LOOK_CB[key]){LOOK_CB[key]=[];const s=document.createElement("script");s.src=`data/looks/${key}.js`;document.head.append(s)}
   if(cb&&!LOOK_CB[key].includes(cb))LOOK_CB[key].push(cb);return null}
+// the body key a weapon or shield piece is named by: a transcendent look holds its job's (the client's same sprites)
+const lookHandKey=key=>key.replace("+","");
 // a palette piece's sheet coloured with pal (index -> "rrggbb", ewPal), kept for the next frames (the last few colourings)
 const LOOK_TINT=new Map();
 function lookTinted(key,p,palKey,pal){const k=key+"|"+palKey;if(LOOK_TINT.has(k))return LOOK_TINT.get(k);
@@ -34,7 +36,9 @@ function lookLayers(g,src,p,fr,ox,oy){for(const [i,x,y,m,sx,sy] of fr[0]){const 
 // the feet at (fx, fy). The body's frame follows the time; on standing and sitting the head and what's on it look straight ahead (frame 0,
 // the client turns them with the head), else they follow the body's frame. Each attaches by its anchor to the body's; a garment goes
 // behind the body, as the client draws it facing you, and over it when you see the back (NW, N, NE): over the body and under the head,
-// or over the headgear too for the garments the client puts on its top layer (robe.top, IsTopLayer). Returns false while a piece the
+// or over the headgear too for the garments the client puts on its top layer (robe.top, IsTopLayer). The weapon goes over all of it and
+// the shield too, but behind the body when it faces W to NE, as the client does; neither has an anchor (drawn from the feet, the body's
+// place built into their frames). Returns false while a piece the
 // look needs is still loading (onload is called when it's in)
 function lookAnimDraw(g,o,act,dir,t,fx,fy,onload){const S=JOB_SPRITES,lb=lookBody(o.job,o.trans,o.ride),bj=lb.set;
   const sex=bj[o.sex]?o.sex:Object.keys(bj)[0],bodyKey=`body/${lb.key}-${sex}`;
@@ -50,12 +54,16 @@ function lookAnimDraw(g,o,act,dir,t,fx,fy,onload){const S=JOB_SPRITES,lb=lookBod
   const CL=typeof COSTUME_LOOKS!=="undefined"&&COSTUME_LOOKS,rv=o.worn.robe,rkey=rv&&`robe/${rv}-${lb.key}-${sex}`;
   const robe=rkey&&lookPiece(rkey,onload),rf=robe&&at(robe),back=dir>=3&&dir<=5,over=back&&CL.robe.top.includes(rv);
   const heads=o.worn.head.map(v=>lookPiece(`head/${v}-${sex}`,onload));
+  const hand=k=>{const v=o.worn[k],key=v&&`${k}/${v}-${lookHandKey(lb.key)}-${sex}`,p=key&&LOOK_HAS[key]&&lookPiece(key,onload),f=p&&at(p);
+    return ()=>{if(f)lookLayers(g,p.im,p,f,fx,fy)}},weapon=hand("weapon"),shield=hand("shield"),shieldBack=dir>=2&&dir<=5;
   const drawRobe=()=>{if(rf)lookLayers(g,robe.im,robe,rf,...attach(robe,rf))};
   g.imageSmoothingEnabled=false;
   if(!back)drawRobe();
+  if(shieldBack)shield();
   lookLayers(g,lookTinted(bodyKey,body,`${pk},${pj},${sex},${dye}`,ewPal(bp,dye)),body,bf,fx,fy);
   if(back&&!over)drawRobe();
   const hf=at(hair);if(hf)lookLayers(g,lookTinted(`hair/${hairN}-${sex}`,hair,`${color}`,ewPal(hpal,color)),hair,hf,...attach(hair,hf));
   heads.forEach(h=>{const f=h&&at(h);if(f)lookLayers(g,h.im,h,f,...attach(h,f))});
   if(over)drawRobe();
+  weapon();if(!shieldBack)shield();
   return true}

@@ -735,24 +735,28 @@ const EW_TRANS={Knight:"Lord Knight",Crusader:"Paladin",Wizard:"High Wizard",Sag
   Priest:"High Priest",Monk:"Champion",Blacksmith:"Whitesmith",Alchemist:"Creator",Assassin:"Assassin Cross",Rogue:"Stalker"};
 const ewTrans=S=>EW_TRANS[state.job]&&S.trans&&S.trans[state.job];
 // what a look shows of what it wears (data/costumelooks.js): its headgear views in the order the client stacks them (lower, upper,
-// middle) and its garment's view. Each headgear slot shows, as in game, the costume in it, else the normal headgear (L.gear); a piece in
+// middle), its garment's view, and its weapon's and shield's (in the moving preview only). Each headgear slot shows, as in game, the costume in it, else the normal headgear (L.gear); a piece in
 // two or three slots shows from its highest (upper, middle, lower) and leaves the others empty, so a costume in that slot hides all of
 // it. The garment is the costume one, else the normal one
 function wornOf(L){const CL=typeof COSTUME_LOOKS!=="undefined"&&COSTUME_LOOKS,cos=L.cos||{},gear=L.gear||{},look=id=>CL&&id&&CL.items[id];
   const slotsOf=id=>(typeof COSTUMES!=="undefined"&&COSTUMES[id])||(CL&&(CL.cos[id]||CL.gear[id]))||[];
   const shown=k=>{for(const w of [cos,gear])if(w[k])return ["upper","middle","lower"].find(s=>slotsOf(w[k]).includes(s))===k?w[k]:null;return null};
   const r=look(cos.garment||gear.garment);
-  return {head:["lower","upper","middle"].map(shown).map(look).filter(x=>x&&x[0]==="h").map(x=>x[1]),robe:r&&r[0]==="r"?r[1]:null}}
-// what a gear set (gearSet's) wears, as a look's {gear, cos}: its headgear and garment (one that's a costume, "[Costume] ...", with the
+  // a two-handed weapon is in the shield's slot too: no shield then
+  const wp=look(gear.weapon),sh=gear.shield!==gear.weapon&&look(gear.shield);
+  return {head:["lower","upper","middle"].map(shown).map(look).filter(x=>x&&x[0]==="h").map(x=>x[1]),robe:r&&r[0]==="r"?r[1]:null,
+    weapon:wp&&wp[0]==="w"?wp[1]:null,shield:sh&&sh[0]==="s"?sh[1]:null}}
+// what a gear set (gearSet's) wears, as a look's {gear, cos}: its headgear, garment, weapon and shield (one that's a costume, "[Costume] ...", with the
 // costumes) and the costumes in Special equipment, each in every slot it takes, a later one taking off what was in them. Pieces the
 // client has no look for are left out
 function wornFromSet(b){const CL=typeof COSTUME_LOOKS!=="undefined"&&COSTUME_LOOKS,w={gear:{},cos:{}};if(!CL||!b)return w;
   const cosSlots=id=>(typeof COSTUMES!=="undefined"&&COSTUMES[id])||CL.cos[id];
   const put=(kind,id)=>{const c=w[kind],sl=(kind==="cos"?cosSlots(id):CL.gear[id])||[];
     sl.forEach(k=>{const o=c[k];if(o)Object.keys(c).forEach(s=>{if(c[s]===o)delete c[s]})});
-    sl.forEach(k=>{if(["upper","middle","lower","garment"].includes(k))c[k]=id})};
+    sl.forEach(k=>{if(["upper","middle","lower","garment","weapon","shield"].includes(k))c[k]=id})};
   const ids=a=>[...new Set(a.map(x=>+x).filter(x=>x&&CL.items[x]))];
   ids(["headTop","headMid","headLow","garment"].map(k=>((b.gear||{})[k]||{}).id)).forEach(id=>put(cosSlots(id)?"cos":"gear",id));
+  ids(["weapon","shield"].map(k=>((b.gear||{})[k]||{}).id)).forEach(id=>put("gear",id));
   ids(Object.values((b.special||{}).costume||{})).forEach(id=>put("cos",id));
   return w}
 // the body a look is drawn with (data/sprites.js): the job's own (a Novice's for a job with no look), its transcendent look (trans, a 2nd
