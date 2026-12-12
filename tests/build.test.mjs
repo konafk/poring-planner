@@ -9,6 +9,7 @@ Object.assign(globalThis, {
     { id: 1, slug: "blade", name: "Blade", slot: ["weapon"], type: "sword_1h", wlv: 2, refine: "weapon", atk: 100, slots: 2,
       g: [{ b: [["str", null, null, 2]] }, { b: [["atk", null, null, 5, 1]] }, { r: 7, b: [["damage_percent", "race", "demi_human", 10]] }] },
     { id: 2, slug: "coat", name: "Coat", slot: ["armor"], refine: "armor", def: 10, g: [] },
+    { id: 15220, slug: "subjugation-team-s-armor", name: "Subjugation Team's Armor", slot: ["armor"], refine: "armor", def: 20, g: [] },
     { id: 3, slug: "boots", name: "Boots", slot: ["footgear"], refine: "armor", def: 2, g: [] },
     { id: 1270293, slug: "guild-shield-embrace", name: "Guild Shield (Embrace)", g: [{ b: [["def", null, null, 10], ["exp_percent", null, null, 5], ["mdef", null, null, 2]] }] },
     { id: 5, slug: "guard", name: "Guard", slot: ["shield"], refine: "armor", def: 3, g: [] },
@@ -304,14 +305,14 @@ t("affixes in the game's wording; Unbreakable on armor, with no value", () => {
   assert.ok(!r.unmodelled.some(x => /Unbreakable/.test(x)));
 });
 
-t("Job Essences: armor only, by the armor's refine and your skills", () => {
+t("Job Essences: on the Subjugation Team's / Expedition's armors only, by the armor's refine and your skills", () => {
   const keys = (slot, it) => BUILD.optChoices(slot, it).map(o => o.k);
-  // offered on armor only, under their own groups, with no min–max
-  assert.ok(keys("armor", BUILD.item(2)).includes("ess_29399") && !keys("weapon", BUILD.item(1)).includes("ess_29399"));
+  // offered on those armors only, under their own groups, with no min–max
+  assert.ok(keys("armor", BUILD.item(15220)).includes("ess_29399") && !keys("armor", BUILD.item(2)).includes("ess_29399") && !keys("weapon", BUILD.item(1)).includes("ess_29399"));
   assert.ok(!keys("garment", { slot: ["garment"] }).includes("ess_29399") && !keys("acc1", { slot: ["accessory_1"] }).includes("ess_29399") && !keys("special", null).includes("ess_29399"));
-  const pick = BUILD.optChoices("armor", BUILD.item(2)).find(o => o.k === "ess_29399");
+  const pick = BUILD.optChoices("armor", BUILD.item(15220)).find(o => o.k === "ess_29399");
   assert.equal(pick.g, "Job essence: 2nd jobs"); assert.equal(pick.label, "Knight's Essence Lv.1"); assert.equal(pick.range, null);
-  assert.equal(BUILD.optChoices("armor", BUILD.item(2)).find(o => o.k === "ess_29387").g, "Job essence: 1st jobs");
+  assert.equal(BUILD.optChoices("armor", BUILD.item(15220)).find(o => o.k === "ess_29387").g, "Job essence: 1st jobs");
   const run = (ess, refine, skills, job = "Knight", weapon) => BUILD.compute({ baseLv: 3, jobLv: 1, base, skills, gear: { armor: { id: 2, refine, opts: [{ k: "ess_" + ess, v: "" }] }, ...weapon ? { weapon: { id: weapon } } : {} } }, job, aspdBase);
   // Knight's Essence Lv.1: CRIT +3 per Cavalier Mastery, Bowling Bash +20%, After Attack Delay -1% per armor refine
   const k = run(29399, 9, { "cavalier-mastery": 5 });
