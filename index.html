@@ -116,7 +116,12 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
   <div class="charLayout" data-tab="char">
   <div class="charMain">
   <section class="card" id="charCard">
-    <div class="bar"><h2 class="grow">Your character</h2></div>
+    <div class="bar"><h2 class="grow">Your character</h2>
+      <div class="seg" role="radiogroup" aria-label="Where your stats come from">
+        <button type="button" role="radio" data-cmode="build">Build from gear</button>
+        <button type="button" role="radio" data-cmode="status">Status window</button>
+      </div>
+    </div>
     <details class="card sub" id="basicsPanel" open>
       <summary title="Your job, the attack you farm with, your levels and clan"><b>Job &amp; level</b></summary>
       <div class="form c5">
@@ -127,14 +132,8 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <label id="clanWrap">Clan<select id="clanSel"></select></label>
       </div>
     </details>
-    <div class="bar">
-      <div class="seg" role="radiogroup" aria-label="Where your stats come from">
-        <button type="button" role="radio" data-cmode="build">Build from gear</button>
-        <button type="button" role="radio" data-cmode="status">Status window</button>
-      </div>
-    </div>
-    <details class="card sub build" id="buildPanel" open hidden>
-      <summary title="Your stats worked out from base stats, job level and gear"><b>Build from gear</b></summary>
+    <!-- Build from gear: Status, Equipment and Storage, each a card of its own -->
+    <div class="build" id="buildPanel" hidden>
       <details class="card sub" id="buildStatFold" open>
         <summary title="Your base stats; the job and gear bonuses add on top"><b>Status</b></summary>
         <div class="statWin" id="statWin" role="group" aria-label="Status"></div>
@@ -183,7 +182,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <div class="note" id="storeEmpty"></div>
       </details>
       <div class="note" id="buildNote"></div>
-    </details>
+    </div>
     <details class="card sub" id="statPanel" open>
       <summary><b>Status</b> <span class="note"></span></summary>
       <div class="form c6">
