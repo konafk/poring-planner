@@ -4,7 +4,8 @@
 // reward box, [item id or null, name, how many]. A party of 7 or more gets more from Orc's Memory, Prontera Culvert and Ant Hell.
 const MEMORIALS=[
 {name:"Poring Village",lv:30,npc:"Emily",at:"prt_fild05 145 235",
- normal:[[null,"Jello Fragment of the day (Jellostones card)","1"],[null,"Jellopy crystals, Poring Village Carrot or Leek, herbs and an Apple",""]]},
+ normal:[[null,"Jello Fragment of the day (Jellostones card)","1"],[19239,"Poring Village Carrot","or"],[19238,"Poring Village Leek",""],
+   [null,"Jellopy crystals, herbs and an Apple",""]]},
 {name:"Orc's Memory",lv:59,npc:"Calm Scientist",at:"gef_fild10 231 203",
  normal:[[25424,"Faintly Glowing Crystal","1–3"],[15220,"Subjugation Team's Armor","0–2"],[20867,"Subjugation Team's Shoulder Belt","0–2"]],
  hard:[[25424,"Faintly Glowing Crystal","6–10"],[757,"Rough Elunium","2–8"],[756,"Rough Oridecon","2–8"],[985,"Elunium","1–3"],[984,"Oridecon","1–3"],
