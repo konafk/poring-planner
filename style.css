@@ -472,7 +472,7 @@ td .map{cursor:default}
 #specialTable td>.opts{padding-left:30px}
 /* what the stone, shadow shield or egg picked gives, under its box and lined up with it (past the 24px icon and 6px gap) */
 :is(#gearTable,#specialTable) .fxLine{margin:4px 0 0 30px;font-size:12px;white-space:normal}
-#gearTable .cards>.fxLine{margin-top:-4px}
+#gearTable .cardFx:empty{display:none}#gearTable .cardFx>span{display:block}#gearTable .cardFx b{font-weight:500}
 #buildPanel.fxOff .fxLine{display:none}
 /* a refine bonus under a gear row: reached, the next to reach, or further off */
 :is(#storeTable,#slotStore) .storeRefOf{color:var(--muted)}
