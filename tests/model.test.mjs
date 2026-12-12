@@ -3610,6 +3610,36 @@ t("Stylist share link: the look and what's worn, read back as it's drawn", () =>
   assert.equal(app(`hashStyle("#stylist/crusader/f/peco").ride`), "peco");
 });
 
+t("Stylist weapons and shields: worn in the Gear row, drawn in the moving preview from each job's sprites", () => {
+  const app = load({ stylist: { job: "Knight", gear: { weapon: "1101", shield: 460058, garment: 2 }, cos: { weapon: 1101 } } });
+  // kept in the gear only (no costume weapons)
+  assert.equal(app("JSON.stringify([state.stylist.gear,state.stylist.cos])"), JSON.stringify([{ weapon: 1101, shield: 460058, garment: 2 }, {}]));
+  // a weapon's view (its weapontable.lub name) and a shield's; a two-handed weapon takes the shield's slot too
+  assert.equal(app(`JSON.stringify([COSTUME_LOOKS.items[1101],COSTUME_LOOKS.gear[1101],COSTUME_LOOKS.items[460058],COSTUME_LOOKS.gear[1116]])`),
+    JSON.stringify([["w", 2], ["weapon"], ["s", 1], ["weapon", "shield"]]));
+  assert.ok(app("STY_COS.gear.weapon.length") > 300 && app("STY_COS.cos.weapon.length") === 0);
+  assert.equal(app(`STY_COS.gear.shield.every(id=>COSTUME_LOOKS.items[id][0]==="s")&&STY_COS.gear.shield.length`), 15);   // two-handed weapons only under Weapon
+  assert.equal(app(`JSON.stringify(styKindSlots("gear").map(([k])=>k))`), JSON.stringify(["upper", "middle", "lower", "weapon", "shield"]));
+  app(`state.stylist.gear={};styWear("gear",1101);styWear("gear",460058)`);
+  assert.equal(app(`JSON.stringify(wornOf({gear:state.stylist.gear}))`), JSON.stringify({ head: [], robe: null, weapon: 2, shield: 1 }));
+  app(`styWear("gear",1116)`);
+  assert.equal(app("JSON.stringify(state.stylist.gear)"), JSON.stringify({ weapon: 1116, shield: 1116 }));
+  assert.equal(app(`JSON.stringify(wornOf({gear:state.stylist.gear}))`), JSON.stringify({ head: [], robe: null, weapon: 48, shield: null }));
+  // drawn where the client has the sprite: on foot, the transcendent look (its job's), a Peco Peco's weapons but no shield, nothing on
+  // the Halter Lead's mounts, a Mage's Guard but no Buckler
+  const ok = (id, key, sex = "m") => app(`styCosOk(${id},{key:${JSON.stringify(key)},sex:"${sex}"})`);
+  assert.deepEqual(["Knight", "Knight+", "Knight@", "Knight+@", "Knight~"].map(k => ok(1101, k)), [true, true, true, true, false]);
+  assert.deepEqual(["Knight", "Knight+", "Knight@", "Knight~"].map(k => ok(460058, k, "f")), [true, true, false, false]);
+  assert.deepEqual([460058, 460059].map(id => ok(id, "Mage")), [true, false]);
+  assert.equal(app(`LOOK_FILES.weapon.some(k=>k.includes("+"))||LOOK_FILES.shield.some(k=>/[+@~]/.test(k))`), false);
+  // the list says what it holds; a link keeps them (w weapon, s shield)
+  app(`STY_AT=["gear","weapon"];state.stylist={job:"Knight",sex:"m",hair:1,color:0,dye:0,trans:false,ride:false,cos:{},gear:{weapon:1101,shield:460058}}`);
+  assert.match(app("styUrl()"), /\/hw1101\/hs460058$/);
+  assert.equal(app(`JSON.stringify(hashStyle("#stylist/knight/hw1101/hs460058/hs1101").gear)`), JSON.stringify({ weapon: 1101, shield: 460058 }));
+  // Start from my look brings the gear set's weapon and shield
+  assert.equal(app(`JSON.stringify(wornFromSet({gear:{weapon:{id:1101},shield:{id:460058}}}).gear)`), JSON.stringify({ weapon: 1101, shield: 460058 }));
+});
+
 t("Stylist costumes: worn by slot, drawn on the look from the client's sheets", () => {
   const app = load({ stylist: { job: "Knight", cos: { upper: "19930", middle: -1, garment: 480574, weapon: 1101 } } });
   assert.equal(app("JSON.stringify(state.stylist.cos)"), JSON.stringify({ upper: 19930, garment: 480574 }));   // item ids by slot only

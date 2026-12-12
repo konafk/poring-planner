@@ -1,9 +1,9 @@
 """Export every frame of the Stylist's looks, so its preview can turn and move: each job's body (and transcendent look), each hair style,
-each headgear and each garment, from your installed Ragnarok Zero client (official Global client, read-only).
+each headgear, garment, weapon and shield, from your installed Ragnarok Zero client (official Global client, read-only).
 
     python tools/export_look_frames.py                                  # client in C:\\Gravity\\RagnarokZero
     python tools/export_look_frames.py --client "D:\\Games\\RagnarokZero"
-    python tools/export_look_frames.py --only body                      # one kind: body, hair, head or robe
+    python tools/export_look_frames.py --only body                      # one kind: body, hair, head, robe, weapon or shield
 
 The sprites are the ones tools/export_sprites.py (bodies, hair) and tools/export_costume_sprites.py (headgear, garments, with the views
 in data/costumelooks.js) draw standing; here each one's SPR images go on a sheet and its ACT's frames are kept for the actions in
@@ -17,16 +17,22 @@ headgear and garments are drawn in their own colours, from RGBA PNGs beside. One
 data/looks/<kind>/<key>.js, which calls LOOKS_ADD("<kind>/<key>", {...}), and for headgear and garments its sheet,
 img/looks/<kind>/<hash of its contents>.png: many pieces share one (a garment's pictures are the same on most jobs, a headgear's on both
 genders), so each is stored once.
-Keys: body <job>-<m|f> (<job>+-<m|f> for the transcendent look, <job>~ / <job>+~ riding the Halter Lead's mount, <job>@ / <job>+@ a Peco Peco), hair <style>-<m|f>, head <view>-<m|f>, robe <view>-<job>-<m|f>.
+Weapons and shields (their views in data/costumelooks.js too) are only drawn here: data\\sprite\\인간족\\<job>\\<job>_<남|여><name> for a
+weapon (WeaponNameTable's name for its view, else its weapon type's; a transcendent look holds its job's, so has no piece of its own,
+a Peco Peco has its own folder,
+and the Halter Lead's mounts none), data\\sprite\\방패\\<job>\\<job>_<남|여><name> for a shield (the transcendent look holds its job's
+too; none mounted). Neither has an anchor: the client draws them from the feet, the body's place in each frame built in.
+Keys: body <job>-<m|f> (<job>+-<m|f> for the transcendent look, <job>~ / <job>+~ riding the Halter Lead's mount, <job>@ / <job>+@ a Peco Peco), hair <style>-<m|f>, head <view>-<m|f>, robe <view>-<job>-<m|f>, weapon
+<view>-<job>-<m|f>, shield <view>-<job>-<m|f>.
 Writes data/looks/index.js too (LOOK_FILES: which keys exist). Standard library only.
 """
 import base64, hashlib, json, os, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import export_sprites  # noqa: E402
-from export_sprites import ROOT, BODIES, SEX, ONE_SEX, spr_read, png_gray, pack  # noqa: E402
+from export_sprites import ROOT, BODIES, SEX, ONE_SEX, JOBS, PECO, spr_read, png_gray, pack  # noqa: E402
 from export_minimaps import DesGrf  # noqa: E402
-from export_costume_sprites import png_rgba, robe_spr, LUA, ACC, ROBE  # noqa: E402
+from export_costume_sprites import png_rgba, robe_spr, LUA, ACC, ROBE, WEAPON, SHIELD, SHIELD_NAMES  # noqa: E402
 from lua51 import run, call  # noqa: E402
 
 # the client's action types, by the keys js/lookanim.js's LOOK_ACTS names them with ("attack" is the first of the three attack
@@ -144,9 +150,9 @@ def main():
     export_sprites.SHEET_W = 512
     js = lambda kind, key: os.path.join(ROOT, "data", "looks", kind, key + ".js")
     png = lambda kind: os.path.join(ROOT, "img", "looks", kind)
-    pngs = {"head": set(), "robe": set()}  # the sheets each kind's pieces use
+    pngs = {"head": set(), "robe": set(), "weapon": set(), "shield": set()}  # the sheets each kind's pieces use
     index_path = os.path.join(ROOT, "data", "looks", "index.js")
-    files = {"body": [], "hair": [], "head": [], "robe": []}
+    files = {"body": [], "hair": [], "head": [], "robe": [], "weapon": [], "shield": []}
     if only and os.path.exists(index_path):          # keep the other kinds' lists
         s = open(index_path, encoding="utf-8").read()
         files.update(json.JSONDecoder().raw_decode(s, s.index("{", s.index("const LOOK_FILES=")))[0])
@@ -169,9 +175,9 @@ def main():
             n = 1
             while grf.has(f"{BODY}머리통\\{ko}\\{n}_{ko}.spr"):
                 put("hair", f"{n}-{sx}", f"{BODY}머리통\\{ko}\\{n}_{ko}", True); n += 1
-    if only in (None, "head", "robe"):
+    if only in (None, "head", "robe", "weapon", "shield"):
         g = {}
-        for f in ("accessoryid.lub", "accname.lub", "spriterobeid.lub", "spriterobename.lub", "spriterobename_f.lub"):
+        for f in ("accessoryid.lub", "accname.lub", "spriterobeid.lub", "spriterobename.lub", "spriterobename_f.lub", "weapontable.lub", "weapontable_f.lub"):
             run(grf.read(LUA + f), g)
         s = open(os.path.join(ROOT, "data", "costumelooks.js"), encoding="utf-8").read()
         looks = json.JSONDecoder().raw_decode(s, s.index("{", s.index("const COSTUME_LOOKS=")))[0]
@@ -189,6 +195,27 @@ def main():
                         if ONE_SEX.get(job, sx) == sx:
                             path = f"{ROBE}{name}\\{ko}\\{body}_{ko}"
                             put("robe", f"{view}-{key}-{sx}", path, False, robe_spr(grf, name, path))
+        if only in (None, "weapon"):
+            files["weapon"] = []
+            for view in sorted({v for k, v in looks["items"].values() if k == "w"}):
+                # the view's own sprite where the job has one, else its weapon type's (GetRealWeaponId)
+                names = [n for n in (g["WeaponNameTable"].get(view), g["WeaponNameTable"].get(call(g["GetRealWeaponId"], [view])[0])) if n]
+                # the transcendent look holds its job's weapons: no piece of its own (the page uses the job's)
+                for key, job, _, kind in BODIES:
+                    folder = {"body": JOBS, "peco": PECO}.get(kind, {}).get(job)
+                    for sx, ko in SEX.items():
+                        if folder and ONE_SEX.get(job, sx) == sx:
+                            path = next((p for n in names for p in [f"{WEAPON}{folder}\\{folder}_{ko}{n}"] if grf.has(p + ".spr")), None)
+                            if path:
+                                put("weapon", f"{view}-{key}-{sx}", path, False)
+        if only in (None, "shield"):
+            files["shield"] = []
+            for view in sorted({v for k, v in looks["items"].values() if k == "s"}):
+                # the transcendent look holds its job's shields too (its own folder has only shields Zero doesn't have)
+                for key, job, body, kind in BODIES:
+                    for sx, ko in SEX.items():
+                        if kind == "body" and ONE_SEX.get(job, sx) == sx:
+                            put("shield", f"{view}-{key}-{sx}", f"{SHIELD}{body}\\{body}_{ko}{SHIELD_NAMES[view]}", False)
     # the sheets no piece uses any more (and the ones from before they were named by their contents)
     for kind, used in pngs.items():
         if only in (None, kind) and os.path.isdir(png(kind)):
@@ -197,7 +224,8 @@ def main():
                     os.remove(os.path.join(png(kind), f))
     with open(index_path, "w", encoding="utf-8", newline="\n") as f:
         f.write("// The Stylist's animated looks (tools/export_look_frames.py, from the game client): the pieces exported, by kind (body: <job>-<m|f>,\n"
-                "// \"<job>+\" the transcendent look, \"<job>~\" / \"<job>+~\" riding the Halter Lead's mount, \"<job>@\" / \"<job>+@\" a Peco Peco; hair: <style>-<m|f>; head: <headgear view>-<m|f>; robe: <garment view>-<job>-<m|f>). Each is\n"
+                "// \"<job>+\" the transcendent look, \"<job>~\" / \"<job>+~\" riding the Halter Lead's mount, \"<job>@\" / \"<job>+@\" a Peco Peco; hair: <style>-<m|f>; head: <headgear view>-<m|f>; robe: <garment view>-<job>-<m|f>; weapon /\n"
+                "// shield: <view>-<job>-<m|f>). Each is\n"
                 "// data/looks/<kind>/<key>.js, loaded when the preview first shows it.\n")
         f.write("const LOOK_FILES=" + json.dumps(files, separators=(",", ":")) + ";\n")
     for k, n in sizes.items():

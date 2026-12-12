@@ -31,7 +31,7 @@ It's a single page that runs entirely in your browser. There's no server, no log
 - **Brewing** and **Cooking** (Simulators): each potion's or dish's chance for your stats and kit, what one costs you counting the failures, and a run of tries rolled the server's way.
 - **Refine** (Simulators): what a refine takes on average with the official rates: the tries, the ore, the zeny and the pieces a failure destroys, from a piece of your gear, with normal, Enriched or HD ore, or the cheapest mix at your prices.
 - **Skill tree** (Simulators): any job's skill tree without a character, picked from every class with its icon and look from the game client, with the points and job level it takes.
-- **Stylist** (Simulators): every job's clothes colours, hair styles and hair colours, and its headgear and costumes, drawn from the game client and animated (stand, walk, sit, attack, 8 directions), to try a look and put it on your character.
+- **Stylist** (Simulators): every job's clothes colours, hair styles and hair colours, and its headgear, costumes, weapons and shields, drawn from the game client and animated (stand, walk, sit, attack, 8 directions), to try a look and put it on your character.
 - **Recipes:** every forging, brewing, arrow crafting, cooking, Mixture & Counteragent and Dye Making recipe, the Jellostone exchange and the Expedition upgrades, searchable by the item made or its materials, with what the materials are worth.
 - **EXP tables:** base and job EXP per level, every base table the game has used, to compare and see how each grows, and party share.
 - **Formulas:** every formula with your numbers.

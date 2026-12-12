@@ -11,11 +11,15 @@ tools/lua51.py) name its sprite, data\\sprite\\악세사리\\<남|여>\\<남|여
 spriterobeid.lub and spriterobename.lub name its folder, data\\sprite\\로브\\<name>\\<남|여>\\<body>_<남|여>.spr/.act, one per job (and
 transcendent look) and gender (the newer ones have only the .act there, and one <name>\\<name>.spr they all share); spriterobename_f.lub's IsTopLayer says which robes the client draws over the headgear too when it draws
 them in front (from the back; facing you, its spreditinfo layer tables put every garment behind the body).
+Weapons and shields (data/equipment.js's and data/client.js's) are listed too, by their view (a weapon's in weapontable.lub's
+WeaponNameTable, a shield's 1 Guard to 4 Mirror Shield): only the Stylist's moving preview draws them (tools/export_look_frames.py), so
+no sheet here. A two-handed weapon takes the shield's slot too.
 Each is drawn as the game draws it standing and facing you (action 0, frame 0), in its own colours, like tools/export_sprites.py's
 bodies: a headgear placed from the body's head anchor (as hair is), a garment from the feet, moved by the body's anchor less its own.
 Many entries are DES-encoded; export_minimaps' DesGrf reads them.
 
-Writes data/costumelooks.js (COSTUME_LOOKS: items {item id: ["h" | "r", view]}, gear {item id: [slots]} for the normal gear among them,
+Writes data/costumelooks.js (COSTUME_LOOKS: items {item id: ["h" | "r" | "w" | "s", view]} (headgear, garment, weapon, shield), gear {item
+id: [slots]} for the normal gear among them,
 the headgear sheet with each view's [x, y, w, h on the
 sheet, left, top from the head anchor] per gender (all 0 for one that draws nothing facing you: a ponytail behind the head), and per body (job, "<job>+" for the transcendent look, "<job>~" riding the Halter
 Lead's mount, "<job>+~" both, "<job>@" / "<job>+@" riding a Peco Peco: export_sprites.BODIES) a garment sheet with each
@@ -34,6 +38,11 @@ from lua51 import run, call  # noqa: E402
 LUA = "data\\luafiles514\\lua files\\datainfo\\"
 ACC = "data\\sprite\\악세사리\\"
 ROBE = "data\\sprite\\로브\\"
+WEAPON, SHIELD = "data\\sprite\\인간족\\", "data\\sprite\\방패\\"
+# a shield's view -> its sprite, data\\sprite\\방패\\<job>\\<job>_<남|여><name>.spr/.act (the client's own names; no table has them)
+SHIELD_NAMES = {1: "_가드", 2: "_버클러", 3: "_쉴드", 4: "_미러쉴드"}
+# data/equipment.js's two-handed weapon types (build.js's TWO_H): they take the shield's slot too
+TWO_HANDED = {"sword_2h", "spear_2h", "axe_2h", "mace_2h", "staff_2h", "bow", "katar"}
 
 
 def robe_spr(grf, name, path):
@@ -68,20 +77,20 @@ def main():
     src = open(os.path.join(ROOT, "data", "costumes.js"), encoding="utf-8").read()
     costumes = {int(k): json.loads(v) for k, v in re.findall(r"(\d+):(\[[^\]]*\])", src[src.index("const COSTUMES="):])}
     # normal headgear and garments: the database's gear and the client's own additions, their slots named as the costumes' are
-    SLOT = {"head_upper": "upper", "head_middle": "middle", "head_lower": "lower", "garment": "garment"}
+    SLOT = {"head_upper": "upper", "head_middle": "middle", "head_lower": "lower", "garment": "garment", "weapon": "weapon", "shield": "shield"}
     e = open(os.path.join(ROOT, "data", "equipment.js"), encoding="utf-8").read()
     rows = json.JSONDecoder().raw_decode(e, e.index("[", e.index("const EQUIP=")))[0]
     c = open(os.path.join(ROOT, "data", "client.js"), encoding="utf-8").read()
     rows += json.JSONDecoder().raw_decode(c, c.index("{", c.index("const CLIENT=")))[0].get("gear", [])
     rows = [r for r in rows if isinstance(r, dict) and r.get("id") and r["id"] not in costumes]
-    gear = {r["id"]: [SLOT[s] for s in r.get("slot", []) if s in SLOT] for r in rows}
+    gear = {r["id"]: [SLOT[s] for s in r.get("slot", []) if s in SLOT] + (["shield"] if r.get("type") in TWO_HANDED else []) for r in rows}
     # a few costumes are only in the gear data ("[Costume] Mr. Smile"): costumes, with their slots from there
     extra = {i: s for i, s in gear.items() if s and any(r["id"] == i and r.get("name", "").startswith("[Costume]") for r in rows)}
     gear = {i: s for i, s in gear.items() if s and i not in extra}
     costumes.update(extra)
     info = lua_data(open(os.path.join(client, "System", "itemInfo_data.lub"), "rb").read(), "utf-8", lenient=True)["tbl_data"]
     g = {}
-    for f in ("accessoryid.lub", "accname.lub", "spriterobeid.lub", "spriterobename.lub", "spriterobename_f.lub"):
+    for f in ("accessoryid.lub", "accname.lub", "spriterobeid.lub", "spriterobename.lub", "spriterobename_f.lub", "weapontable.lub", "weapontable_f.lub"):
         run(grf.read(LUA + f), g)
     acc_names, robe_names = g["AccNameTable"], g["RobeNameTable"]
     # the body's head anchor per job and gender, from data/sprites.js (export_sprites.py's): a garment moves by it less its own
@@ -107,7 +116,12 @@ def main():
             if i in costumes:      # most normal gear shows nothing on the character (a Manteau, a Ribbon …): only costumes are missed
                 missing.append(f"{i} (no view)")
             continue
-        kind = "r" if "garment" in slots else "h"
+        kind = "w" if "weapon" in slots else "s" if "shield" in slots else "r" if "garment" in slots else "h"
+        if kind in "ws":
+            # drawn only moving (tools/export_look_frames.py); a view with no sprite name shows nothing (a shield past the four)
+            if (g["WeaponNameTable"].get(view) if kind == "w" else SHIELD_NAMES.get(view)):
+                items[i] = [kind, view]
+            continue
         if (acc_names if kind == "h" else robe_names).get(view) is None:
             missing.append(f"{i} (view {view} unnamed)"); continue
         items[i] = [kind, view]
@@ -172,7 +186,7 @@ def main():
                 "// riding the Halter Lead's mount, \"<job>+~\" both, \"<job>@\" / \"<job>+@\" riding a Peco Peco) a garment sheet and per robe and gender\n"
                 "// [x,y,w,h, left,top from the feet]; robe.top: the robes that, when drawn in front (seen from the back), go over the headgear too. Sheets are RGBA.\n")
         f.write("const COSTUME_LOOKS=" + json.dumps(out, separators=(",", ":"), ensure_ascii=False) + ";\n")
-    print(f"{sum(i in costumes for i in items)} of {len(costumes)} costumes and {sum(i in gear for i in items)} of {len(gear)} normal headgear and garments have a look")
+    print(f"{sum(i in costumes for i in items)} of {len(costumes)} costumes and {sum(i in gear for i in items)} of {len(gear)} normal headgear, garments, weapons and shields have a look")
     if missing:
         print(f"not drawn ({len(missing)}): " + ", ".join(missing[:40]) + (" …" if len(missing) > 40 else ""))
 

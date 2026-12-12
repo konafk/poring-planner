@@ -243,7 +243,7 @@ const STORE_MAX={items:300,sets:50},STORE_NOTE_MAX=60;
 {const t=objOr(state.stylist),n=(v,lo)=>Math.max(lo,Math.round(+v)||lo);
   state.stylist={job:typeof t.job==="string"?t.job:"",sex:t.sex==="f"?"f":"m",hair:n(t.hair,1),color:n(t.color,0),dye:n(t.dye,0),trans:!!t.trans,ride:t.ride==="peco"?"peco":!!t.ride,
     // the costumes and normal headgear worn, by slot: item ids
-    ...Object.fromEntries(["cos","gear"].map(w=>[w,Object.fromEntries(Object.entries(objOr(t[w])).filter(([k,v])=>["upper","middle","lower","garment"].includes(k)&&Number.isInteger(+v)&&+v>0).map(([k,v])=>[k,+v]))]))}}
+    ...Object.fromEntries(["cos","gear"].map(w=>[w,Object.fromEntries(Object.entries(objOr(t[w])).filter(([k,v])=>["upper","middle","lower","garment",...w==="gear"?["weapon","shield"]:[]].includes(k)&&Number.isInteger(+v)&&+v>0).map(([k,v])=>[k,+v]))]))}}
 ["teleSec"].forEach(k=>{if(state[k]!=null&&!(Number.isFinite(+state[k])&&+state[k]>=0))delete state[k]});
 ["tripEarly","tripMin","tripSound","tripNotify"].forEach(k=>delete state[k]);// the old sell timer's settings
 if(!state.current||!state.sessions.some(s=>s.id===state.current))state.current=state.sessions.length?(state.sessions.find(s=>!s.archived)||state.sessions[0]).id:null;
