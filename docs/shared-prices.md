@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md)
 
-Players log in with Discord to share the market prices they typed, and to keep a backup of every account online. Both run on a free [Supabase](https://supabase.com) project that the site owner sets up once. Until `js/shared.js` has the project's address and key, the page hides both and works as before.
+Players log in with Discord to share the market prices they typed, to keep a backup of every account online, and to send a problem report. All three run on a free [Supabase](https://supabase.com) project that the site owner sets up once. Until `js/shared.js` has the project's address and key, the page hides them and works as before.
 
 ## How it keeps junk out
 
@@ -21,6 +21,8 @@ All of these are rules in the database (`supabase/schema.sql`), so changing the 
 **Buyers can DM sellers (optional, per item):** a player who ticks **DM** on a price (or on a refined / optioned copy) and posts it shows up under that item on the Market as a seller: the copy, price and when, with a **DM** link to their Discord profile. No names show, and the database hands out only the Discord id the link needs. Unticking it takes that listing back at once. The id comes from the Discord login itself, never from the page. These reports still count in the shared price like any other.
 
 **Cloud backup:** one per Discord account, only that player's to read, write or delete. It's the Copy backup text (every account), compressed, up to 2 MB. Load from cloud puts it in the backup box, and Restore from text (twice) uses it, as with a pasted backup. While a player is logged in it syncs on its own: a browser with no character takes the cloud copy, changes go up every 30 seconds, and when both the browser and the cloud changed the player chooses which to keep.
+
+**Problem reports:** **Report a problem** at the bottom of the sidebar sends a player's text, and the page's technical details if they leave them ticked (the tab, section, build, browser, window size, job and Character tab mode; never anything they saved), to the `problems` table. Only logged-in players can send, each report is stamped by the database with their Discord account and the time, a banned account can't send, and a player can send 5 a day (`problems_per_day` in `settings`). Players can't read reports back, not even their own. Admins read them on the site in **Settings → Problem reports**, which shows only for an account in `admins` (the database answers `is_admin()` for the logged-in account and hands the list, `problem_reports()`, only to admins). Admins can mark a report done or delete it, but nobody can change its text, details, sender or time. The page code is in the public repo, and that's fine: the rules are in the database, so reading the code or calling the API directly gives nobody else the reports. Until `schema.sql` has been run with the `problems` table, the form says reports aren't switched on yet.
 
 **The keys:** the page uses the project's **public** key (anon / publishable). Anyone can read it in the page, and that's how Supabase is meant to work: the rules above decide what it can do. The **service_role** (secret) key skips every rule: never put it in the page, the repo or a chat.
 
@@ -46,6 +48,7 @@ The login is kept in its own browser storage, apart from the accounts, so backup
 - **Who looks like a troll:** in the SQL Editor, `select * from public.flagged_accounts;` lists accounts with reports left out as outliers, with their Discord name.
 - **Ban:** insert their user id into **Table Editor → banned** (with a reason if you like), or in the SQL Editor: `insert into public.banned (user_id, reason) values ('<user id>', 'fake prices');`. Delete the row to unban.
 - **Change a limit:** edit the value in **Table Editor → settings** (each row says what it does).
+- **Problem reports:** read them on the site in **Settings → Problem reports** (logged in as an admin), or in **Table Editor → problems**. Clear old done ones with `delete from public.problems where done and created_at < now() - interval '90 days';`
 - **Clear old reports** (they stop counting after 30 days, but stay in the table): `delete from public.reports where created_at < now() - interval '90 days';`
 
 ## Testing the rules

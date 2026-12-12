@@ -1506,6 +1506,22 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 #rcTable td,#rcTable th{vertical-align:middle}#rcTable select{font-family:inherit}
 #rcTable tr.muted td{opacity:.55}
 
+/* Report a problem (sidebar) and the admins' Problem reports (Settings): js/report.js */
+.reportDlg{width:min(560px,calc(100vw - 32px))}
+.probsDlg{width:min(680px,calc(100vw - 32px))}
+.reportDlg textarea{font-family:var(--body);font-size:14px;line-height:1.5;min-height:7.5em}
+.reportDlg label.bar{color:var(--fg);font-size:13px}
+.reportSent{display:flex;flex-direction:column;gap:5px}
+.reportSent pre,.probDet{margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:calc(8px*var(--sq));background:var(--raised);font-family:var(--mono);font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
+.reportDlg #reportMsg:empty{display:none}
+.probsDlg [data-probsf][aria-pressed="true"]{background:var(--grid);border-color:var(--muted)}
+.probsList{display:flex;flex-direction:column;gap:10px}
+.probItem{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:calc(10px*var(--sq))}
+.probItem.done{opacity:.7}
+.probHead{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.probHead .discordLink{margin-left:auto}
+.probText{margin:0;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+
 /* ---- popups on a phone: Details, Equip and Add item rise as a sheet from the bottom edge (Search stays at the top, over the keyboard).
    Last in the file so it wins over each popup's own width and margin ---- */
 @media (max-width:640px){

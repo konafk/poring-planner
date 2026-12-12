@@ -42,7 +42,7 @@ It's a single page that runs entirely in your browser. There's no server, no log
 
 - [Character tab](docs/character.md): build mode, damage model, cards, buffs, consumables, skill items and weight
 - [Other tabs](docs/features.md): accounts and Backup, Session, Daily quests, Monsters & maps, Roadmap, Monster info, Monster skills, Maps, Item info, Equipment and Cards, Brewing, Cooking and Refine simulators, Recipes, Market, EXP tables, Formulas, and how tables work
-- [Shared prices and cloud backup](docs/shared-prices.md): the Discord login, how shared prices keep junk out, and setting up the database
+- [Shared prices and cloud backup](docs/shared-prices.md): the Discord login, how shared prices keep junk out, problem reports, and setting up the database
 - [Development](docs/development.md): project layout, data export tools and tests
 - [Data sources](docs/data-sources.md): where the data and formulas come from
 
