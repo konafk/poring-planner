@@ -86,7 +86,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     <h1 id="homeTitle">Everything for Ragnarok&nbsp;Zero, in one place</h1>
     <p class="hint">Plan your build and farming spots, and look up anything in the game. Your data stays in this browser.</p>
     <label class="homeSearchBar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="homeSearch" type="search" placeholder="Search monsters, items, maps, gear and tabs" autocomplete="off" spellcheck="false" aria-label="Search everything"><kbd>/</kbd></label>
-    <div class="bar homeActs"><button type="button" data-gotab="char" id="homeCharBtn">Set up your character</button><button type="button" id="tourBtn">Take the tour</button></div>
+    <div class="bar homeActs"><button type="button" data-gotab="char" id="homeCharBtn">Set up your character</button><button type="button" id="tourBtn">Take the tour</button><button type="button" id="updBtn" aria-haspopup="dialog" aria-controls="updDlg">Update log</button></div>
   </section>
   <section class="card homeNewsCard" id="homeNews" data-tab="home" aria-labelledby="homeNewsTitle" hidden></section>
   <section class="startCard" id="startCard" hidden aria-labelledby="startTitle">
@@ -1004,6 +1004,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
 <script src="data/navi.js"></script>
 <script src="data/roadmap.js"></script>
 <script src="data/news.js"></script>
+<script src="data/updates.js"></script>
 <script src="data/dailies.js"></script>
 <script src="data/loot.js"></script>
 <script src="data/items.js"></script>
@@ -1082,6 +1083,10 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     <div class="bar"><button type="button" id="priceAdd">Add</button><button type="button" class="ghost" data-addclose>Cancel</button></div>
   </div>
 </dialog>
+<dialog class="jump eqDlg updDlg" id="updDlg" aria-labelledby="updDlgTitle">
+  <div class="eqDlgHead"><div class="grow"><b id="updDlgTitle">Update log</b><div class="note">What changed in Poring Planner, newest first. For the game's own updates, see What's new.</div></div><button type="button" class="dlgBtn" data-updclose aria-label="Close" title="Close (Esc)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="eqDlgBody" id="updDlgBody" tabindex="-1"></div>
+</dialog>
 <dialog class="jump eqDlg reportDlg" id="reportDlg" aria-labelledby="reportDlgTitle">
   <div class="eqDlgHead"><div class="grow"><b id="reportDlgTitle">Report a problem</b><div class="note">Something wrong, missing or confusing? Say what happened and the site's owner will see it.</div></div><button type="button" class="dlgBtn" data-reportclose aria-label="Close" title="Close (Esc)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <form class="eqDlgBody" id="reportForm" novalidate>
@@ -1128,6 +1133,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
 <script src="js/navi.js"></script>
 <script src="js/mapinfo.js"></script>
 <script src="js/news.js"></script>
+<script src="js/updates.js"></script>
 <script src="js/lookanim.js"></script>
 <script src="js/stylist.js"></script>
 <script src="js/shared.js"></script>
