@@ -30,7 +30,7 @@ Plain scripts that `index.html` loads in this order. They share one global scope
 | --- | --- |
 | `game.js` | Merges the monster tables; holds the element and size tables, the jobs and the attack presets. |
 | `state.js` | Storage and accounts, saved state and its migrations, small helpers. |
-| `model.js` | Damage, SP, defence and Sage models, maps (and which are open, from the roadmap) and the tracker maths. |
+| `model.js` | Damage, SP, defence and Sage models, maps (and which are open, from the roadmap) and the tracker maths. Damage per hit and hits to die (`yourHit`, `mobHit`, `mobSkillHit`) reuse `dmgPerHit` / `hitRange` / `critMul` and `mobHitDmg`, and ride on each monster's row (`mobRow0`: `hit`, `mob`). |
 | `render.js` | Draws the Character, Session and Monsters & maps tabs. |
 | `events.js` | Input handlers, stats, the log form, accounts, sessions, backups, the share link and the column picker. |
 | `skills.js` | Skill trees, passives and buffs. |
