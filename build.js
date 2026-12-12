@@ -78,7 +78,7 @@ const BUILD=(()=>{
   // lines that only matter for PvP survival, healing or status resistance: not part of the farming maths, so not reported either
   const QUIET=["resistance_percent","heal_amount_percent","item_heal_percent","sp_heal_percent","sp_recovery_percent","hp_recovery_percent","perfect_hit","magic_damage_taken_percent","sp_per_hit","hp_per_hit"];
   // consumable and buff lines the page counts itself (consSum in js/model.js): not reported as not counted
-  const PAGE=["heal_pct","rec_item_pct","hp_regen","hp_regen_pct","sp_regen","sp_regen_pct","exp_base","exp_job","crit_dmg","fct_percent","no_break","pb_phys","pb_vct","pb_acd","pb_sp_cost","pb_sp_regen2","pb_res4"];
+  const PAGE=["heal_pct","rec_item_pct","hp_regen","hp_regen_pct","sp_regen","sp_regen_pct","exp_base","exp_job","crit_dmg","fct_percent","no_break","pb_phys","pb_vct","pb_acd","pb_sp_cost","pb_sp_regen2","pb_res4","pb_prov_def","pb_prov_dmg","pb_nosize"];
   const addTo=(o,k,v)=>{o[k]=(o[k]||0)+v};
   // monster groups ("against Boulder Dwarves") are kept by the text a member's name contains
   const GROUP={boulder_dwarf:"Boulder Dwarf"};

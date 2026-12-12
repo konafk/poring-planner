@@ -27,7 +27,8 @@ const elemMult=(m,atkEl)=>{const r=ET[m.el||"Neutral"];if(!r)return 100;const ro
 // weapon size modifiers from the official guide: roz.mygnjoy.com/en/intro/guide/12 (applies to basic attacks and physical skills, not magic)
 const WEAPONS={"Bare hands":[100,100,100],"Dagger":[100,75,50],"One-handed sword":[75,100,75],"Two-handed sword":[75,75,100],"One-handed spear":[75,75,100],"Two-handed spear":[75,75,100],"One-handed axe":[50,75,100],"Two-handed axe":[50,75,100],"One-handed mace":[75,100,100],"Two-handed mace":[75,100,100],"One-handed staff":[100,100,100],"Two-handed staff":[100,100,100],"Bow":[100,100,75],"Katar":[75,100,75],"Knuckle":[100,100,75],"Musical instrument":[75,100,75],"Whip":[75,100,75],"Book":[100,100,50]};
 const WREN={"Bare hand":"Bare hands","Spear":"Two-handed spear","Axe":"Two-handed axe","Mace":"One-handed mace","Staff / Rod":"One-handed staff","Instrument":"Musical instrument"};
-const sizeMod=(m,w)=>{const t=WEAPONS[w]||WEAPONS[WREN[w]]||WEAPONS["Bare hands"];return t[{S:0,M:1,L:2}[m.size]??1]};
+// Weapon Perfection (Buffs) takes the size penalty away
+const sizeMod=(m,w)=>{if(typeof pbSum==="function"&&pbSum("pb_nosize")>0)return 100;const t=WEAPONS[w]||WEAPONS[WREN[w]]||WEAPONS["Bare hands"];return t[{S:0,M:1,L:2}[m.size]??1]};
 
 // ---- jobs and attack presets: max-level values from Ragnarok Zero's skill tree ----
 // type: phys / magic / auto · pct per hit · hits per use · el ("W" = weapon/arrow element) · cast = base cast (lower it for your DEX/gear) · delay = cooldown · sp · targets

@@ -1962,6 +1962,24 @@ t("more buffs from others: Priest, Merchant / Blacksmith, Bard / Dancer songs, E
   run(`C().pbuffs={}`);
 });
 
+t("Provoke on the monster: DEF down, its damage up, not on bosses or Undead", () => {
+  setup("Knight", { atkTxt: "150+200", hitTxt: "300", weapon: "Two-handed sword", st: {}, potOn: false, cons: [], pbuffs: {}, buffs: {}, skills: {},
+    a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
+  const mob = `MOBS.find(m=>!m.boss&&m.def>10&&m.race!=="Undead"&&m.el!=="Undead")`, boss = `MOBS.find(m=>m.boss&&m.def>10)`;
+  const d0 = run(`effDef(${mob})`), s0 = run(`mobSoftDef(${mob})`), t0 = run(`takenMul(${mob})`), b0 = run(`effDef(${boss})`);
+  run(`C().pbuffs={provoke:{on:true,lv:10}}`);
+  near(run(`effDef(${mob})`), d0 * 0.45);                                       // Lv 10: DEF −55%
+  assert.equal(run(`mobSoftDef(${mob})`) < s0 || s0 === 0, true);
+  near(run(`takenMul(${mob})`), t0 * 1.32);                                     // its damage +32%
+  near(run(`effDef(${boss})`), b0);                                             // bosses aren't provoked
+  // Weapon Perfection: a dagger on a large monster loses its size penalty
+  const big = `MOBS.find(m=>m.size==="L")`;
+  assert.equal(run(`sizeMod(${big},"Dagger")`) < 100, true);
+  run(`C().pbuffs={wperfect:{on:true}}`);
+  assert.equal(run(`sizeMod(${big},"Dagger")`), 100);
+  run(`C().pbuffs={}`);
+});
+
 t("ASPD potion and buffs from others (RO樂園攻速計算機 values)", () => {
   setup("Knight", { baseLv: 90, atkTxt: "100+300", aspd: 160, weapon: "Two-handed sword", st: { str: "50", agi: "80", vit: "1", int: "1", dex: "40", luk: "1" }, intTxt: "1",
     potOn: true, potType: "conc", cons: [], pbuffs: {}, buffs: {}, skills: {}, a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
