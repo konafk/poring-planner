@@ -195,6 +195,16 @@ const PBUFF=[
   // (pb_prov_*, provMob in model.js). A Swordsman, Knight or Crusader casting it themselves ticks it here too
   {k:"provoke",job:"Swordsman",name:"Provoke (on the monster)",lv:[1,10,10],fx:l=>[["pb_prov_def",5+5*l],["pb_prov_dmg",2+3*l]],
     eff:l=>`Monster DEF −${5+5*l}%, its damage +${2+3*l}%; not on bosses or Undead`},
+  // more on the monster (Zero's skill text). Signum Crucis: Demon and Undead monsters' physical defense −(10 + 4 × Lv)%; Mind Breaker:
+  // MDEF −12% a level (its MATK +20% a level isn't counted: monsters' spells aren't in the maths); the Rogue's Divests (their levels only
+  // change the strip chance): Helm INT −40% (soft MDEF), Shield DEF −15%, Armor VIT −40% (soft DEF), Weapon ATK −25% (damage taken).
+  // The success chances aren't counted: a ticked one is taken to have landed
+  {k:"signum",job:"Acolyte",name:"Signum Crucis (on the monster)",lv:[1,10,10],fx:l=>[["pb_sig_def",10+4*l]],eff:l=>`Demon and Undead monsters' DEF −${10+4*l}%`},
+  {k:"mindBreaker",job:"Sage",name:"Mind Breaker (on the monster)",lv:[1,5,5],fx:l=>[["pb_mdef_cut",12*l]],eff:l=>`Monster MDEF −${12*l}% (its MATK +${20*l}%, not counted)`},
+  {k:"divHelm",job:"Rogue",name:"Divest Helm (on the monster)",fx:()=>[["pb_int_cut",40]],eff:"Monster INT −40% (its soft MDEF)"},
+  {k:"divShield",job:"Rogue",name:"Divest Shield (on the monster)",fx:()=>[["pb_def_cut",15]],eff:"Monster DEF −15%"},
+  {k:"divArmor",job:"Rogue",name:"Divest Armor (on the monster)",fx:()=>[["pb_vit_cut",40]],eff:"Monster VIT −40% (its soft DEF)"},
+  {k:"divWeapon",job:"Rogue",name:"Divest Weapon (on the monster)",fx:()=>[["pb_atk_cut",25]],eff:"Monster ATK −25%: less damage taken"},
   {k:"uproar",job:"Merchant",name:"Crazy Uproar",fx:()=>[["str",4],["atk",30]]},
   // Weapon Perfection: no weapon size penalty (its levels only change how long); a Blacksmith casting it themselves ticks it here too
   {k:"wperfect",job:"Blacksmith",name:"Weapon Perfection",fx:()=>[["pb_nosize",1]],eff:"No weapon size penalty"},
@@ -233,11 +243,12 @@ const PB_GROUND_PCT=[0,10,14,17,19,20];
 const PB_GROUPS={Acolyte:"Acolyte / Priest",Priest:"Acolyte / Priest",Merchant:"Merchant / Blacksmith",Blacksmith:"Merchant / Blacksmith",Bard:"Bard / Dancer",Dancer:"Bard / Dancer"};
 const pbGroup=j=>PB_GROUPS[j]||j;
 // the headings' order
-const PB_ORDER=["Swordsman","Acolyte / Priest","Merchant / Blacksmith","Bard / Dancer","Hunter","Assassin","Sage"];
+const PB_ORDER=["Swordsman","Acolyte / Priest","Merchant / Blacksmith","Bard / Dancer","Hunter","Assassin","Rogue","Sage"];
 // each buff's skill, for its icon
 const PB_ICON={blessing:"blessing",clementia:"clementia",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",assumptio:"assumptio",canto:"cantocandidus",riff:"impressive-riff",adren:"adrenaline-rush",endowFire:"endow-blaze",endowWater:"endow-tsunami",endowWind:"endow-tornado",endowEarth:"endow-quake",volcano:"volcano",deluge:"deluge",whirlwind:"whirlwind",
   gloria:"gloria",magnificat:"magnificat",suffragium:"suffragium",aspersio:"aspersio",uproar:"crazy-uproar",pthrust:"power-thrust",tablature:"perfect-tablature",
-  strings:"magic-strings",lutie:"song-of-lutie",ballet:"focus-ballet",ladyLuck:"lady-luck",gypsy:"gypsys-kiss",battleTheme:"battle-theme",mental:"mental-sensing",epoison:"enchant-poison",windWalker:"wind-walker",acoustic:"acoustic-rhythm",provoke:"provoke",wperfect:"weapon-perfection"};
+  strings:"magic-strings",lutie:"song-of-lutie",ballet:"focus-ballet",ladyLuck:"lady-luck",gypsy:"gypsys-kiss",battleTheme:"battle-theme",mental:"mental-sensing",epoison:"enchant-poison",windWalker:"wind-walker",acoustic:"acoustic-rhythm",provoke:"provoke",wperfect:"weapon-perfection",
+  signum:"signum-crucis",mindBreaker:"mind-breaker",divHelm:"divest-helm",divShield:"divest-shield",divArmor:"divest-armor",divWeapon:"divest-weapon"};
 const pbuffOf=c=>{if(!c.pbuffs||typeof c.pbuffs!=="object")c.pbuffs={};return c.pbuffs};
 const pbLv=(b,o)=>b.lv?Math.min(b.lv[1],Math.max(b.lv[0],num(o.lv,b.lv[2]))):0;
 // what it does at level lv (the level you typed, else the default)

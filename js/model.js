@@ -189,6 +189,8 @@ const bonusParts=(m,magic=false)=>{const c=C();let post=1,full=1+num(c.dmgBonus)
   // learned passives and buffs: physical damage % (Advanced Katar Mastery, Power Thrust), element % for spells (Endow, Volcano...)
   // and, for an element's plain "Damage" bonus (Volcano, Deluge, Whirlwind), for physical attacks of that element too
   if(SKFX){if(!magic){full*=1+SKFX.pct/100;post*=1+(SKFX.physEle[atkEl()]||0)/100}else post*=1+(SKFX.myEle[atkEl()]||0)/100}
+  // Basilica: physical damage vs Undead (by race or element)
+  if(SKFX&&!magic)for(const k in SKFX.physVs||{})if(m.race===k||m.el===k)post*=1+SKFX.physVs[k]/100;
   // a party Sage's Endow: +Lv% to your spells of its element (not on top of your own Endow buff of that element)
   if(magic){const pe=pEndow(c),own=pe&&CONV_SKILL[pe.el]&&CONV_SKILL[pe.el].sl;if(pe&&pe.el===atkEl()&&!((c.buffs||{})[own]&&skLv(c,own)))post*=1+pe.lv/100}
   // a party Sage's ground skill: its element's damage, physical and spells
@@ -208,7 +210,7 @@ const killJobExp=(m,s=cur())=>Math.floor(partyCut(m.job,s)*(1+(expGear(m)+num(st
 // each kind of cut counts only down to −70% (official guide, Option Maximum Limit System); more of it does nothing
 const TAKEN_CAP=-70,takenPct=v=>Math.max(TAKEN_CAP,v||0);
 // a party's Acoustic Rhythm adds Earth, Water, Fire and Wind resistance to gear's
-const takenMul=m=>{const c=C(),pv=1+provPct(m,"pb_prov_dmg")/100;if(!c.bx)return pv;const t=c.bx.taken,el=m.el||"Neutral",res=["Earth","Water","Fire","Wind"].includes(el)&&typeof pbSum==="function"?pbSum("pb_res4"):0;
+const takenMul=m=>{const c=C(),pv=(1+provPct(m,"pb_prov_dmg")/100)*(1-(typeof pbSum==="function"?pbSum("pb_atk_cut"):0)/100);if(!c.bx)return pv;const t=c.bx.taken,el=m.el||"Neutral",res=["Earth","Water","Fire","Wind"].includes(el)&&typeof pbSum==="function"?pbSum("pb_res4"):0;
   return (1+takenPct(t.race[m.race])/100)*(1+takenPct((t.size||{})[m.size])/100)*(1+takenPct((t.ele[el]||0)-res)/100)*(1+takenPct(t.kind[m.boss?"boss":"normal"])/100)*pv};
 // ignore DEF / MDEF %: lowers the monster's hard defence before the (4000+DEF)/(4000+10·DEF) or (1000+MDEF)/(1000+10·MDEF) factor
 // ignOf: the plain ignore % plus gear that ignores it only against the monster's race, size, element or boss / normal (bx.ign)
@@ -217,8 +219,12 @@ const ignOf=(k,m)=>{const c=C(),I=c.bx&&c.bx.ign&&c.bx.ign[k];let v=num(c[k==="d
 // Provoke (Buffs): a monster it works on (not a boss, not Undead) and how much it takes off its DEF / adds to its damage, in %
 const provMob=m=>!!m&&!m.boss&&m.race!=="Undead"&&m.el!=="Undead";
 const provPct=(m,t)=>provMob(m)&&typeof pbSum==="function"?pbSum(t):0;
-const effDef=m=>(m.def||0)*(1-ignOf("def",m)/100)*(1-provPct(m,"pb_prov_def")/100);
-const effMdef=m=>(m.mdef||0)*(1-ignOf("mdef",m)/100);
+// the other effects on the monster from Buffs: Signum Crucis (Demon and Undead), Mind Breaker, the Divests
+const pbMob=t=>typeof pbSum==="function"?pbSum(t):0;
+const sigPct=m=>!!m&&(m.race==="Demon"||m.race==="Undead"||m.el==="Undead")?pbMob("pb_sig_def"):0;
+const mobDefMul=m=>(1-provPct(m,"pb_prov_def")/100)*(1-sigPct(m)/100);
+const effDef=m=>(m.def||0)*(1-ignOf("def",m)/100)*mobDefMul(m)*(1-pbMob("pb_def_cut")/100);
+const effMdef=m=>(m.mdef||0)*(1-ignOf("mdef",m)/100)*(1-pbMob("pb_mdef_cut")/100);
 // MATK for damage: the status window's (status + gear, flat) × (1 + MATK %), which the window leaves out
 const matkOf=()=>Math.floor(sumStat(cf("matkTxt"))*(1+num(cf("matkPct"))/100));
 // Formulas from roz.prontera.info/mechanics (Ragnarok Zero, renewal core)
@@ -243,8 +249,8 @@ const dualOn=(c=C())=>BUILD.dualOk(state.job,c.weapon,c.lw);
 const handPct=()=>{const c=C(),t=hasTree(c),lv=k=>t?skLv(c,k):5;return {right:50+10*lv("righthand-mastery"),left:30+10*lv("lefthand-mastery")}};
 const dualHit=()=>dualOn()&&C().a.type==="auto";
 const leftEl=()=>EL_OVR||(pEndow()||{}).el||C().lwElem||"Neutral";
-const mobSoftDef=m=>Math.max(0,Math.floor(((m.lv||0)+(m.vit||0))/2*(1-provPct(m,"pb_prov_def")/100)));
-const mobSoftMdef=m=>Math.max(0,Math.floor(((m.lv||0)+(m.int||0))/4));
+const mobSoftDef=m=>Math.max(0,Math.floor(((m.lv||0)+(m.vit||0)*(1-pbMob("pb_vit_cut")/100))/2*mobDefMul(m)));
+const mobSoftMdef=m=>Math.max(0,Math.floor(((m.lv||0)+(m.int||0)*(1-pbMob("pb_int_cut")/100))/4));
 // "Your hit %": skill % after element, size and your bonuses, as a share of your full ATK (before monster DEF/MDEF)
 const hitPctOf=m=>{const a=C().a;if(a.falcon)return elemMult(m,"Neutral");if(a.type==="spellfist")return sgPct()*elemMult(m,atkEl())/100*bonusMul(m,true);if(a.type==="magic")return pctEff(m)*elemMult(m,atkEl())/100*bonusMul(m,true);
   const P=atkParts(),tot=P.weapon+P.eq+frontAtk();if(tot<=0)return 0;

@@ -1980,6 +1980,37 @@ t("Provoke on the monster: DEF down, its damage up, not on bosses or Undead", ()
   run(`C().pbuffs={}`);
 });
 
+t("more self-buffs from Zero's skill text: Mystical Amplification, Aura Blade, Spear Dynamo, Basilica, Shadow Spell, Endure", () => {
+  const fx = (job, slug, lv, extra = {}) => {
+    setup(job, { baseLv: 80, potOn: false, cons: [], pbuffs: {}, skills: { [slug]: lv }, buffs: { [slug]: true }, ...extra });
+    return JSON.parse(run(`JSON.stringify(skillEffects(C()))`));
+  };
+  const has = (o, t, v) => o.buffStat.some(b => b[0] === t && b[3] === v);
+  assert.ok(has(fx("Wizard", "mystical-amplification", 10), "matk_percent", 50));
+  assert.equal(fx("Knight", "aura-blade", 5).mastery[0].v, 80 * 8);                  // Base Lv × 8
+  const sd = fx("Knight", "spear-dynamo", 5, { weapon: "Two-handed spear" });
+  assert.ok(has(sd, "hit", 50) && has(sd, "atk_percent", 15));
+  const ba = fx("Priest", "basilica", 5);
+  assert.equal(ba.myEle.Holy, 15); assert.equal(ba.physVs.Undead, 25);
+  const sh = fx("Rogue", "shadow-spell", 10);
+  assert.ok(has(sh, "matk", 50) && !sh.mastery.length);                              // MATK +50, not a mastery
+  assert.ok(has(fx("Swordsman", "endure", 10), "mdef", 10));
+  assert.ok(has(fx("Rogue", "close-confine", 1, { skills: { "close-confine": 1, "divest-helm": 1 } }), "flee", 50)); // given at the job change: another learned skill makes the tree
+  assert.equal(fx("Monk", "summon-spirit-sphere", 5).mastery[0].v, 15);               // +3 a sphere
+  assert.equal(fx("Blacksmith", "maximum-power-thrust", 5).pct, 300);
+});
+
+t("on the monster: Signum Crucis, Mind Breaker and the Divests", () => {
+  setup("Knight", { atkTxt: "150+200", weapon: "Two-handed sword", st: {}, potOn: false, cons: [], pbuffs: {}, buffs: {}, skills: {} });
+  const demon = `MOBS.find(m=>m.race==="Demon"&&m.def>10)`, brute = `MOBS.find(m=>m.race==="Brute"&&m.def>10&&m.el!=="Undead")`;
+  const d0 = run(`effDef(${demon})`), b0 = run(`effDef(${brute})`), md0 = run(`effMdef(${brute})`), t0 = run(`takenMul(${brute})`);
+  run(`C().pbuffs={signum:{on:true,lv:10}}`);
+  near(run(`effDef(${demon})`), d0 * 0.5); near(run(`effDef(${brute})`), b0);       // Demon and Undead only
+  run(`C().pbuffs={mindBreaker:{on:true,lv:5},divShield:{on:true},divWeapon:{on:true}}`);
+  near(run(`effMdef(${brute})`), md0 * 0.4); near(run(`effDef(${brute})`), b0 * 0.85); near(run(`takenMul(${brute})`), t0 * 0.75);
+  run(`C().pbuffs={}`);
+});
+
 t("ASPD potion and buffs from others (RO樂園攻速計算機 values)", () => {
   setup("Knight", { baseLv: 90, atkTxt: "100+300", aspd: 160, weapon: "Two-handed sword", st: { str: "50", agi: "80", vit: "1", int: "1", dex: "40", luk: "1" }, intTxt: "1",
     potOn: true, potType: "conc", cons: [], pbuffs: {}, buffs: {}, skills: {}, a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
