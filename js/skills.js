@@ -151,6 +151,11 @@ function renderSkills(){const c=C(),L=learned(c),S=skOf(state.job);
   $("skillTrees").innerHTML=treesHtml(state.job,L,c.jobLv);if(SK_TIP.pin&&!S[SK_TIP.pin]){SK_TIP.pin=null;$("skTip").hidden=true}
   const buffs=Object.keys(SK_BUFF).filter(k=>S[k]&&skLv(c,k)>0);
   $("buffList").innerHTML=buffs.length?`<span class="note">Self-buffs while farming (read your status window with them off):</span> `+buffs.map(k=>`<label class="bar"><input type="checkbox" data-buff="${k}" ${(c.buffs||{})[k]?"checked":""}> ${iconHtml("skill",k,1,"il")}${esc(S[k].name)} <span class="muted">${esc(k==="peco-peco-ride"?rideTxt(c):skRow(S[k],skLv(c,k))[7].replace(/(?:,\s*)?Duration:?\s*[^,]*,?\s*/i,""))}</span>${SK_BUFF[k].w&&!SK_BUFF[k].w.includes(c.weapon)?` <span class="warnc">(needs ${esc(SK_BUFF[k].w.join(" / "))})</span>`:""}</label>`).join(""):"";
+  // the same switches as tiles in Buffs (Your skills): every self-buff of the job, each with its icon and what its learned level gives;
+  // one not learned yet can't be ticked until you raise it in the Skills card
+  const mine=Object.keys(SK_BUFF).filter(k=>S[k]);$("selfBuffWrap").hidden=!mine.length;
+  $("selfBuffs").innerHTML=mine.map(k=>{const lv=skLv(c,k);return `<div class="eqrow"><label class="bar pbName"><input type="checkbox" data-f="on" data-buff="${k}" ${lv&&(c.buffs||{})[k]?"checked":""}${lv?"":" disabled"}>${iconHtml("skill",k)}${esc(S[k].name.trim())}${lv?` <span class="muted">Lv ${lv}</span>`:""}</label>
+    <span class="note">${lv?esc(k==="peco-peco-ride"?rideTxt(c):skRow(S[k],lv)[7].replace(/(?:,\s*)?Duration:?\s*[^,]*,?\s*/i,"")):'<span class="muted">Not learned: raise it in the Skills card</span>'}${lv&&SK_BUFF[k].w&&!SK_BUFF[k].w.includes(c.weapon)?` · <span class="warnc">needs ${esc(SK_BUFF[k].w.join(" / "))}</span>`:""}</span></div>`}).join("");
   ROOTQ("#preset option").forEach(o=>{const p=JOBS[state.job].p[+o.value];if(!p)return;const r=levelPreset(p,c);o.textContent=r.s&&(hasTree(c)||r.named)?(r.lv?r.a.name:`${p.name} (not learned)`):p.name})}
 // hover or focus a skill: what it does, what it needs, and what its learned and next levels give
 // (one tooltip per tree: tip and card are its elements, job and L the tree it shows)
@@ -212,7 +217,7 @@ const SK_TIP={id:"skTip",slug:null,pin:null};
 wireTree("skillTrees",SK_TIP,"skillCard",()=>state.job,()=>learned(C()),(slug,act)=>{const c=C(),why=stepSkill(c,slug,act,state.job);
   $("skillNote").textContent=why?why.join(" · "):"";refreshPreset(c);save();renderSkills();syncChar();renderAll()});
 $("skReset").addEventListener("click",()=>{const c=C();c.skills={};c.buffs={};refreshPreset(c);$("skillNote").textContent="";save();renderSkills();syncChar();renderAll()});
-$("buffList").addEventListener("change",e=>{const k=e.target.dataset.buff;if(!k)return;const c=C();c.buffs=c.buffs||{};c.buffs[k]=e.target.checked;save();renderAll()});
+["buffList","selfBuffs"].forEach(id=>$(id).addEventListener("change",e=>{const k=e.target.dataset.buff;if(!k)return;const c=C();c.buffs=c.buffs||{};c.buffs[k]=e.target.checked;save();renderSkills();renderAll()}));
 
 // ---- Skill tree tab (Simulators): try any job's tree without a character. state.skPlan = {job, jobLv: {job: Lv, blank = 70}, skills: {job: {slug: level}}};
 // it never touches your characters unless you press "Use on my character" ----

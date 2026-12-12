@@ -395,6 +395,8 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     <details class="card sub" id="consPanel" open>
       <summary><b>Buffs</b></summary>
       <div class="warnc" id="consOff" hidden>Not added: the status window box above says your numbers already include buffs and items.</div>
+      <!-- your own job's self-buffs, learned in the Skills card: the same switches as there -->
+      <div id="selfBuffWrap" hidden><h3 class="consSec">Your skills</h3><div id="selfBuffs" class="eqlist consGrid"></div></div>
       <h3 class="consSec">Skill buffs</h3>
       <div id="pbuffList" class="eqlist consGrid"></div>
       <div id="pbuffOwn" class="eqlist"></div>

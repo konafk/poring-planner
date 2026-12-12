@@ -128,7 +128,7 @@ const CONS_PRESETS=[
   // the client: "ASPD increases slightly more for 30 minutes", on top of the ASPD potions and by AGI like them; how much isn't known
   // yet, so it counts as the ASPD in its box (state.agiUpAspd, one value for every character, +1 until someone measures it). It's
   // ticked per character like the others but shown in the ASPD potion section (sec)
-  {name:"Agi Up Potion",id:102891,sec:"aspd",get eff(){return `ASPD +${agiUpAspd()}`},get show(){return `Amount unknown, assumed ASPD +${agiUpAspd()}`}},
+  {name:"Agi Up Potion",id:102891,sec:"aspd",get eff(){return `ASPD +${agiUpAspd()}`},get show(){return `ASPD +${agiUpAspd()}`}},
   {name:"Nordfeld Beer",id:107452,eff:"Damage to Boulder Dwarves +10%"}];
 // they're listed with a tick each, like the buffs from others: the ticked ones by name (c.consItems). Older saves added one as a row of
 // its own in Consumables effects: a row that is exactly a listed item (same name and effect) becomes its tick, ticked if the row was
@@ -355,7 +355,7 @@ $("agiUpRow").addEventListener("change",e=>{if(e.target.dataset.f!=="on")return;
   if(e.target.checked)it[n]=true;else delete it[n];save();renderAll()});
 // the box: saved as you type, the note follows; empty counts as +1 until it's filled in
 $("agiUpRow").addEventListener("input",e=>{if(e.target.id!=="agiUpAspd")return;const v=e.target.value.trim();if(v==="")delete state.agiUpAspd;else state.agiUpAspd=+v;
-  $("agiUpNote").textContent=`Amount unknown, assumed ASPD +${agiUpAspd()}`;save();renderAll()});
+  $("agiUpNote").textContent=`ASPD +${agiUpAspd()}`;save();renderAll()});
 $("agiUpRow").addEventListener("focusout",e=>{if(e.target.id==="agiUpAspd")e.target.value=agiUpAspd()});
 $("acctBuffs").addEventListener("change",e=>{const row=e.target.closest("[data-ab]");if(!row||e.target.dataset.f!=="on")return;const ac=acctBuffsOf();
   if(e.target.checked)ac[row.dataset.ab]=true;else delete ac[row.dataset.ab];save();renderAll()});
