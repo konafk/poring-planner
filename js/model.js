@@ -762,8 +762,19 @@ const looted=id=>looted0(ITEMTYPE[id]||"e");
 const lootVal=m=>m.loot==null?0:(m.drops||[]).every(([id])=>looted(id))?m.loot:(m.drops||[]).reduce((a,[id,ch])=>looted(id)?a+num(NPCSELL[id])*ch/100:a,0);
 // the guide doesn't give an order: chance × drop bonus × level penalty, then the 100% cap
 const marketVal=m=>(m.drops||[]).reduce((a,[id,ch])=>{const g=looted(id)?marketGain(id):0;return g>0?a+g*Math.min(100,ch*dropMul()*penMul(m))/100:a},0);
-const hasLoot=m=>m.loot!=null||marketVal(m)>0;
-const zenyKill=m=>lootVal(m)*ocMul()*dropMul()*penMul(m)+marketVal(m);
+// cards that give items on kills (build mode: the cards in your gear), at the reported chances, each copy adding its chance; the
+// race ones only on that race. The drop bonus and level penalty aren't known to apply, so they don't. An item worth nothing known (no
+// NPC price, no market price typed) adds nothing
+const CARD_DROPS=[{id:4149,name:"Gargoyle",race:"Insect",items:[[12028,1]]},{id:4377,name:"Grove",race:"Formless",items:[[12063,0.5]]},
+  {id:4196,name:"Marin",items:[[909,20],[7126,0.1]]},{id:4205,name:"Mimic",items:[[603,0.1]]},{id:4206,name:"Myst Case",items:[[644,0.3]]},
+  {id:4256,name:"Orc Archer",race:"Demi-Human",items:[[12034,1]]},{id:4187,name:"Raydric Archer",race:"Demon",items:[[12030,1]]},
+  {id:4219,name:"Sage Worm",items:[[717,0.3],[716,0.3],[715,0.3]]},{id:4190,name:"Wraith",race:"Undead",items:[[12027,1]]}];
+const cardDropCards=(c=C())=>c.mode!=="build"?[]:CARD_DROPS.map(x=>({...x,n:cardsInGear(c,[x.id])})).filter(x=>x.n>0);
+// [item id, chance %] a kill of m gives from them
+const cardDrops=m=>cardDropCards().filter(x=>!x.race||m.race===x.race).flatMap(x=>x.items.map(([id,ch])=>[id,Math.min(100,ch*x.n)]));
+const cardDropZ=m=>cardDrops(m).reduce((t,[id,ch])=>looted(id)?t+(num(NPCSELL[id])*ocMul()+marketGain(id))*ch/100:t,0);
+const hasLoot=m=>m.loot!=null||marketVal(m)>0||cardDropZ(m)>0;
+const zenyKill=m=>lootVal(m)*ocMul()*dropMul()*penMul(m)+marketVal(m)+cardDropZ(m);
 // one drop's share of zeny per kill (0 if you don't loot it); over all drops they add up to zenyKill, give or take the database's rounding
 const dropZ=(m,id,ch)=>looted(id)?num(NPCSELL[id])*ocMul()*ch/100*dropMul()*penMul(m)+marketGain(id)*Math.min(100,ch*dropMul()*penMul(m))/100:0;
 
@@ -960,7 +971,7 @@ function entryJobLvs(s){
 const W_NOREGEN=0.7;
 // weight picked up per kill: each drop you loot (auto loot) × its weight (data/weights.js) × its chance, with your drop bonus and the level-gap penalty
 const dropW=(m,id,ch)=>looted(id)?(ITEMW[id]||0)*Math.min(100,ch*dropMul()*penMul(m))/100:0;
-const weightKill=m=>(m.drops||[]).reduce((a,[id,ch])=>a+dropW(m,id,ch),0);
+const weightKill=m=>(m.drops||[]).reduce((a,[id,ch])=>a+dropW(m,id,ch),0)+cardDrops(m).reduce((a,[id,ch])=>looted(id)?a+(ITEMW[id]||0)*ch/100:a,0);
 // Max Weight (roz.prontera.info stat planner): 2000 + job bonus + 30 per STR point you put in (job, gear and buff STR don't count)
 // + 200 per level of Enlarge Weight Limit (Merchant) and of Increase Capacity (taught by the KP shop's Gym Membership, kept forever)
 const JOB_WEIGHT={Novice:0,Swordsman:800,Mage:200,Archer:600,Acolyte:400,Merchant:800,Thief:400,Knight:800,Crusader:800,Wizard:400,Sage:400,

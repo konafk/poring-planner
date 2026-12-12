@@ -80,6 +80,10 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
       `Impositio Manus Lv ${x.lv} on you: ATK +${5*x.lv}${typeof pbuffOf==="function"&&(pbuffOf(c).impositio||{}).on?", nothing added (a Priest's is on)":
         a.type==="auto"||a.type==="spellfist"?`, up ${Math.round(withAtk(BASIC,impoAtk)/(5*x.lv)*100)}% of the time`:""}`;
     return `${esc(x.name)}${x.n>1?` ×${x.n}`:""}: ${what} · ${+(x.ch*100).toFixed(2)}%`}).join("; "):""}
+  // cards that give items on kills (build mode), with each item's value: NPC price, else your market price, else "no price"
+  {const L=cardDropCards();$("cardDropInfo").hidden=!L.length;$("cardDropInfo").innerHTML=L.length?`<b>Cards that give items on kills</b> (reported chances, added to zeny per kill; the drop bonus doesn't raise them): `+L.map(x=>
+    `${esc(x.name)}${x.n>1?` ×${x.n}`:""}${x.race?` (${esc(x.race)})`:""}: `+x.items.map(([id,ch])=>{const v=num(NPCSELL[id])*ocMul()+marketGain(id),p=+Math.min(100,ch*x.n).toFixed(2);
+      return `${esc(itemName(id))} ${p}%${!looted(id)?' <span class="muted">(not looted)</span>':v>0?` · ${fmtN(Math.round(v))}z`:' <span class="muted">(no price: set one in Market)</span>'}`}).join(", ")).join("; "):""}
   if(a.type==="spellfist")$("atkSummary").textContent+=` · each attack also lands its physical hit (ATK, weapon element)`;
   // base-level skills: what the BaseLv/100 factor does at your level (Soul Destroyer, Axe Tornado and Triangle Shot miss the Lv100 check)
   if(a.blv){const lv=num(c.baseLv,99);$("atkSummary").textContent+=a.blvBug?` · Zero bug: this skill takes × base level / 100 below Lv100 too (× ${lv}/100 at Lv ${lv}): ${Math.round(pctEff())}% per hit`

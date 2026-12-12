@@ -993,7 +993,7 @@ function renderBuild(){const c=C(),on=c.mode==="build";
   // the other gear set's own notes while the table shows it
   const un=editAlt(c)?(x=>x?withSnap(x,()=>BUILD_LAST.unmodelled):[])(altChar(c,altIdx(c))):r.unmodelled;
   // auto-cast cards: their auto-cast line (the Auto-cast row), not their other lines
-  const inRow=x=>CARD_ROW.some(n=>x.startsWith(n+":"))&&(state.job==="Sage"||!x.startsWith("Dark Priest Card:"))||CARD_AC.some(y=>x.startsWith(y.name+" Card:"))&&/autocast|auto spell/i.test(x),
+  const inRow=x=>CARD_ROW.some(n=>x.startsWith(n+":"))&&(state.job==="Sage"||!x.startsWith("Dark Priest Card:"))||CARD_AC.some(y=>x.startsWith(y.name+" Card:"))&&/autocast|auto spell/i.test(x)||CARD_DROPS.some(y=>x.startsWith(y.name+" Card:")),
     inRows=[...new Set(un.filter(inRow).map(x=>x.split(":")[0]))],rest=un.filter(x=>!inRow(x));
   $("buildNote").innerHTML=(rest.length?`<b>Not counted</b> (procs, conditional or unsupported lines):<br>${rest.map(esc).join("<br>")}`:"")+
     (inRows.length?`${rest.length?"<br>":""}<b>Counted in the Cards rows</b> (Character tab, under the attack): ${inRows.map(esc).join(", ")}`:"")}

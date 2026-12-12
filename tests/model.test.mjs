@@ -1495,6 +1495,21 @@ t("auto-cast cards in your gear: spells, physical skills, Lex Aeterna, Impositio
   run("C().mode='status'"); assert.equal(run("cardAcs().length"), 0);
 });
 
+t("cards that give items on kills add to zeny per kill: reported chances, each copy adding, race ones on that race", () => {
+  setup("Knight", { st: {}, skills: {} });
+  const M = 'MOBS.find(x=>x.name==="Orc Warrior")', z0 = run(`zenyKill(${M})`), w0 = run(`weightKill(${M})`);
+  run("C().mode='build';C().build={gear:{acc1:{cards:[4196]},acc2:{cards:[4196]}}}");     // two Marin: Jellopy 40%, Large Jellopy 0.2%
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(cardDrops(${M}))`)), [[909, 40], [7126, 0.2]]);
+  near(run(`zenyKill(${M})`), z0 + (3 * 0.4 + 10 * 0.002) * run("ocMul()"));
+  near(run(`weightKill(${M})`), w0 + 0.4 + 0.002);
+  run("C().build={gear:{acc1:{cards:[4190]}}}");                               // Wraith: Undead only
+  assert.equal(run(`cardDrops(${M}).length`), 0);
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(cardDrops({...${M},race:"Undead"}))`)), [[12027, 1]]);
+  near(run(`cardDropZ({...${M},race:"Undead"})`), 0);                          // Giggling Box: no NPC price known, none typed
+  run("state.prices[12027]=5000"); near(run(`cardDropZ({...${M},race:"Undead"})`), 50); run("delete state.prices[12027]");
+  run("C().mode='status'"); assert.equal(run(`cardDrops(${M}).length`), 0);
+});
+
 t("Job Essence SP cost lines: flat and % for the skill they name", () => {
   const MB = { name: "Magnum Break Lv10", type: "phys", pct: 300, hits: 1, el: "Fire", cast: 0, delay: 0, sp: 30, targets: 1 };
   setup("Knight", { atkTxt: "100+300", wAtk: 0, wElem: "Neutral", hitTxt: "300", crit: 0, aspd: 170, defTxt: "10+10", hitScale: 1, mobInterval: 1.5, st: {}, skills: {}, a: MB });
