@@ -115,7 +115,12 @@ const CONS_PRESETS=[
   {name:"Unlimited Drink",id:23607,eff:"Max HP/Max SP +5%, Crit damage +5%, Ranged damage +5%, Magic damage +5%, Casting cannot be interrupted"},
   {name:"Premium Course Meal",id:23604,eff:"All stats +5, ATK/MATK +20"},
   {name:"Enriched Abrasive",id:102892,eff:"CRIT +30"},
-  {name:"Growth Elixir",id:105743,eff:"Base/Job EXP +50%",note:"doesn't stack with another growth elixir"},
+  // excl: one of each group counts, the first ticked in this list. Client (Growth Elixir): "If a growth-type elixir is used while Inn
+  // Buff is active, the Inn Buff effect will be removed. Inn Buff cannot be received while using a growth-type elixir"
+  {name:"Growth Elixir",id:105743,eff:"Base/Job EXP +50%",excl:"growth",note:"doesn't stack with another growth elixir or the Inn Buff"},
+  // not an item: resting at an inn during its service hours (each inn has its own; the hours aren't in the client), 30 minutes, 5,000z
+  // (the innkeepers' dialogue). Its +10% is as players report it
+  {name:"Inn Buff",eff:"Base/Job EXP +10%",excl:"growth",note:"rest at an inn in its service hours, 30 minutes; not with a Growth Elixir"},
   // client: "Increases item drop rate from monsters by 100% for 30 minutes"
   {name:"Bubble Gum",id:12210,eff:"Drop rate +100%"},
   {name:"Ale's Blessing",id:23608,eff:"Recovery items +20%, Heal received +20%"},
@@ -154,7 +159,8 @@ const ACCT_BUFFS=[{name:"Account EXP Buff",id:23463,eff:"Base/Job EXP +10%"},{na
   {name:"Account Death Penalty Buff",id:23465,eff:"",info:"Death penalty -50%"}];
 const acctBuffsOf=()=>{if(!state.acctBuffs||typeof state.acctBuffs!=="object")state.acctBuffs={};return state.acctBuffs};
 const ownRows=c=>[...ACCT_BUFFS.filter(p=>p.eff&&acctBuffsOf()[p.name]).map(p=>({on:true,name:p.name,eff:p.eff,what:"Account"})),
-  ...CONS_PRESETS.filter(p=>consItemsOf(c)[p.name]).map(p=>({on:true,name:p.name,eff:p.eff,what:"Item"})),
+  ...CONS_PRESETS.filter((p,i,L)=>consItemsOf(c)[p.name]&&!(p.excl&&L.slice(0,i).some(q=>q.excl===p.excl&&consItemsOf(c)[q.name])))
+    .map(p=>({on:true,name:p.name,eff:p.eff,what:"Item"})),
   ...OWN_LISTS.flatMap(L=>rowsOf(c,L.key).filter(r=>r.on).map(r=>({...r,what:L.what})))];
 // stacking: a cooked dish and Blessing of Yggdrasil don't add up, the higher one counts per stat; the listed items and your rows stack on top
 // clans (Ragnarok Zero Global; as iRO Wiki's Clan System has it): a buff that stays on while you're
@@ -326,7 +332,7 @@ function renderCons(){const c=C(),it=consItemsOf(c),ac=acctBuffsOf();
   {const p=CONS_PRESETS.find(x=>x.sec==="aspd");$("agiUpRow").innerHTML=`<div class="eqrow" data-ci="${esc(p.name)}"><label class="bar pbName"><input type="checkbox" data-f="on" ${it[p.name]?"checked":""}><a href="#" data-info="item:${p.id}" title="${esc(p.name)}">${itemIcon(p.id)}</a>${esc(p.name)}</label>
     <label class="bar agiUpAmt" title="The ASPD it adds, measured in game: your ASPD with the potion minus without it (at your AGI: the client says it scales like the ASPD potions). One value for every character">ASPD +<input class="w-2xs" type="number" min="0" max="20" step="1" id="agiUpAspd" value="${agiUpAspd()}"></label>
     <span class="note" id="agiUpNote">${esc(p.show)}</span></div>`}
-  const ciTile=p=>`<div class="eqrow" data-ci="${esc(p.name)}"><label class="bar pbName"><input type="checkbox" data-f="on" ${it[p.name]?"checked":""}><a href="#" data-info="item:${p.id}" title="${esc(p.name)}">${itemIcon(p.id)}</a>${esc(p.name)}</label>
+  const ciTile=p=>`<div class="eqrow" data-ci="${esc(p.name)}"><label class="bar pbName"><input type="checkbox" data-f="on" ${it[p.name]?"checked":""}>${p.id?`<a href="#" data-info="item:${p.id}" title="${esc(p.name)}">${itemIcon(p.id)}</a>`:""}${esc(p.name)}</label>
     <span class="note">${esc(p.show||p.eff||p.info||"")}${p.note?` · ${esc(p.note)}`:""}</span></div>`;
   $("consItems").innerHTML=CONS_PRESETS.filter(p=>!p.sec).map(ciTile).join("");
   // cooking: a dish per stat, its icon opening its details
@@ -415,7 +421,9 @@ $("agiUpRow").addEventListener("focusout",e=>{if(e.target.id==="agiUpAspd")e.tar
 $("acctBuffs").addEventListener("change",e=>{const row=e.target.closest("[data-ab]");if(!row||e.target.dataset.f!=="on")return;const ac=acctBuffsOf();
   if(e.target.checked)ac[row.dataset.ab]=true;else delete ac[row.dataset.ab];save();renderAll()});
 ["consItems","consFood"].forEach(id=>$(id).addEventListener("change",e=>{const row=e.target.closest("[data-ci]");if(!row||e.target.dataset.f!=="on")return;const it=consItemsOf(C());
-  if(e.target.checked)it[row.dataset.ci]=true;else delete it[row.dataset.ci];save();renderAll()}));
+  // ticking one of a group (excl: Growth Elixir and the Inn Buff) unticks the others
+  if(e.target.checked){const x=(CONS_PRESETS.find(p=>p.name===row.dataset.ci)||{}).excl;if(x)CONS_PRESETS.forEach(p=>{if(p.excl===x)delete it[p.name]});it[row.dataset.ci]=true}
+  else delete it[row.dataset.ci];save();renderCons();renderAll()}));
 OWN_LISTS.forEach(L=>{
   if(L.add)$(L.add).addEventListener("click",()=>{rowsOf(C(),L.key).push({on:true,name:"",eff:""});save();renderCons();renderAll()});
   $(L.list).addEventListener("click",e=>{if(!e.target.closest("[data-del]"))return;rowsOf(C(),L.key).splice(+e.target.closest(".eqrow").dataset.i,1);save();renderCons();renderAll()});

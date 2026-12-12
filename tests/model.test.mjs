@@ -295,6 +295,15 @@ t("EXP and drop rate buffs add up: account buffs, Essential Package, Growth Elix
   run(`state.acctBuffs={};C().consItems={};state.dropBonus=0`);
 });
 
+t("Inn Buff: Base/Job EXP +10%, never on top of a Growth Elixir (client: using one removes the Inn Buff)", () => {
+  run(`state.acctBuffs={};C().consItems={"Inn Buff":true}`);
+  assert.equal(run(`consSum("exp_base")`), 10); assert.equal(run(`consSum("exp_job")`), 10);
+  // both ticked (an old save, or set by hand): the Growth Elixir counts, the Inn Buff doesn't
+  run(`C().consItems={"Inn Buff":true,"Growth Elixir":true}`);
+  assert.equal(run(`consSum("exp_base")`), 50); assert.equal(run(`consSum("exp_job")`), 50);
+  run(`C().consItems={}`);
+});
+
 t("Agi Up Potion: flat ASPD from its box, +1 when it's empty", () => {
   run(`C().consItems={"Agi Up Potion":true};delete state.agiUpAspd`); assert.equal(run(`consSum("aspd")`), 1);
   run(`state.agiUpAspd=3`); assert.equal(run(`consSum("aspd")`), 3);
