@@ -62,7 +62,7 @@ function renderConvTiles(c=C()){const now=!c.converters?"":convFixed()?convFixed
   const item=el=>{const id=(CONV_ITEMS[el]||{ids:[]}).ids[0];return [el+(convSkLv(el)>0?":item":""),el,/converter/.test(convName(el))||convSkLv(el)>0?`${el} converter`:convName(el),id?itemIcon(id):""]};
   const rows=[["auto","","Best per monster / map",""],...convEls().flatMap(el=>convSkLv(el)>0?[[el,el,convSk(el).name.trim(),iconHtml("skill",convSk(el).slug)],...(CONV_ITEMS[el]?[item(el)]:[])]:[item(el)])];
   $("convTiles").innerHTML=rows.map(([v,el,name,ico])=>`<div class="eqrow" data-conv="${v}"><label class="bar pbName"><input type="checkbox" data-f="on" ${v===now?"checked":""}>${ico}${esc(name)}</label>
-    <span class="note">${el?`<span class="el ${el}">${el}</span>`:"the best element for each monster or map"}</span></div>`).join("")}
+    <span class="note">${el?`Weapon element <span class="el ${el}">${el}</span>`:"the best element for each monster or map"}</span></div>`).join("")}
 const convElNow=()=>convOn()?EL_OVR||convFixed():"";
 const convCostHr=()=>{const el=convElNow();return el&&el!==wElNow()?convUsesHr(el)*convPrice(el):0};
 // a skill's SP: recast as it runs out (none when your weapon has that element already)

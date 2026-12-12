@@ -235,6 +235,8 @@ const PB_LABEL={aspd_percent:v=>`ASPD +${v}%`,aspd_mod:v=>`potion/skill value ${
   sp_percent:v=>`Max SP +${v}%`,perfect_dodge:v=>`Perfect Dodge +${v}`,crit_dmg:v=>`Critical damage +${v}%`,exp_base:v=>`EXP +${v}%`,exp_job:()=>"",
   pb_phys:v=>`Physical damage +${v}%`,pb_vct:v=>`Variable cast time −${v}%`,pb_acd:v=>`Global delay −${v}%`,pb_sp_cost:v=>`SP consumption ${v}%`,pb_sp_regen2:()=>"Natural SP regen ×2"};
 const pbEff=(b,lv=b.lv?b.lv[2]:0)=>(typeof b.eff==="function"?b.eff(lv):b.eff)||b.fx(lv).map(([t,v])=>PB_LABEL[t]?PB_LABEL[t](v):`${t.toUpperCase()} +${v}`).filter(Boolean).join(", ")+(b.how?` (${b.how})`:"");
+// the tile's text, an element named in it ("Weapon element Fire", "Fire damage +20%") in its colour as elsewhere
+const pbEffHtml=(b,lv)=>esc(pbEff(b,lv)).replace(new RegExp(`\\b(${AE.join("|")})\\b(?= damage| spells|$|,)`,"g"),'<span class="el $1">$1</span>');
 // a buff counts when ticked and it fits your weapon. It doesn't stack with the same buff switched on in your Skills card, and
 // Clementia (the advanced Blessing) replaces Blessing, Canto Candidus (the advanced Increase AGI) replaces Increase AGI: a character
 // has one of each pair, so ticking one unticks the other, and it replaces your own Blessing / Increase AGI from the Skills card too
@@ -325,7 +327,7 @@ function renderAspdBuffs(){const c=C(),k=potKey(c),act=document.activeElement;$(
     ${b.lv?b.lv[3]?`<label class="bar">${b.lv[3]} <input data-f="lv" type="number" min="${b.lv[0]}" max="${b.lv[1]}" value="${pbLv(b,o)}" class="w-xs"></label>`
       // a skill level: picked from its levels (a Job Lv, as Clementia's, stays a box)
       :`<label class="bar">Lv <select data-f="lv" aria-label="${esc(b.name)} level">${Array.from({length:b.lv[1]-b.lv[0]+1},(_,i)=>b.lv[0]+i).map(n=>`<option value="${n}"${n===pbLv(b,o)?" selected":""}>${n}</option>`).join("")}</select></label>`:""}
-    <span class="note"><span data-pbeff>${esc(pbEff(b,pbLv(b,o)))}</span>${off?' · <span class="warnc">not with this weapon</span>':own&&!(PB_OVER[b.k]&&pbTicked(PB_OVER[b.k],c))?" · on in your Skills card, counted there":repl?` · replaces your ${esc(PBUFF.find(x=>x.k===base).name)} from the Skills card`:""}</span></div>`}).join("")).join("")}
+    <span class="note"><span data-pbeff>${pbEffHtml(b,pbLv(b,o))}</span>${off?' · <span class="warnc">not with this weapon</span>':own&&!(PB_OVER[b.k]&&pbTicked(PB_OVER[b.k],c))?" · on in your Skills card, counted there":repl?` · replaces your ${esc(PBUFF.find(x=>x.k===base).name)} from the Skills card`:""}</span></div>`}).join("")).join("")}
 $("pbuffList").addEventListener("input",e=>{const f=e.target.dataset.f,row=e.target.closest("[data-pb]");if(!f||!row)return;const o=pbuffOf(C())[row.dataset.pb]||(pbuffOf(C())[row.dataset.pb]={});
   o[f]=f==="on"?e.target.checked:num(e.target.value);
   // one weapon element (Endow, Aspersio, Enchant Poison), one Sage ground skill, one Bard song, one dance and one ensemble at a time,
@@ -334,7 +336,7 @@ $("pbuffList").addEventListener("input",e=>{const f=e.target.dataset.f,row=e.tar
     PBUFF.filter(x=>x.k!==k&&(g&&grp(x)===g||pair&&pair.includes(x.k))).forEach(x=>{const q=pbuffOf(C())[x.k];if(q)q.on=false;
       const box=$("pbuffList").querySelector(`[data-pb="${x.k}"] [data-f="on"]`);if(box)box.checked=false})}
   // the list isn't redrawn while you type in it, so the effect text follows the level here
-  {const b=PBUFF.find(x=>x.k===row.dataset.pb),el=row.querySelector("[data-pbeff]");if(b&&el)el.textContent=pbEff(b,pbLv(b,o))}save();renderAll()});
+  {const b=PBUFF.find(x=>x.k===row.dataset.pb),el=row.querySelector("[data-pbeff]");if(b&&el)el.innerHTML=pbEffHtml(b,pbLv(b,o))}save();renderAll()});
 // short names ("Sword"), to fit the Clan box in Job & level; its tooltip says what the clan picked gives
 $("clanSel").innerHTML=`<option value="">none</option>`+Object.entries(CLANS).map(([k,x])=>`<option value="${k}">${esc(x.name.replace(/ Clan$/,""))}</option>`).join("");
 $("clanSel").addEventListener("change",e=>{const c=C();if(e.target.value)c.clan=e.target.value;else delete c.clan;save();renderAll()});
