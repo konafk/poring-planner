@@ -275,10 +275,20 @@ function leftDmg(m){if(!dualHit())return 0;const P=atkParts(),d=physDmg(m,handAt
 // damage of one use before hit and crit: every hit of the attack, plus the left hand once
 // Double Attack (Thief, so Assassin and Rogue too): with a dagger in the right hand, basic attacks hit twice and get HIT, both from the
 // level's description ("Activation Chance: 7%, HIT Bonus: 1%" a level). With a skill tree it's the learned level; without one, attacks that
-// name it (a.da) take Lv10. No effect with any other weapon
-const daLv=(c=C())=>c.a.type!=="auto"||c.weapon!=="Dagger"?0:hasTree(c)?skLv(c,"double-attack"):c.a.da?10:0;
-const daSkill=()=>{const lv=daLv();if(!lv)return {lv:0,ch:0,hit:0};const d=String((skRowOf("double-attack",lv)||[])[7]||""),m=d.match(/Chance:\s*(\d+)%/i),h=d.match(/HIT Bonus:\s*(\d+)%/i);
-  return {lv,ch:(m?+m[1]:7*lv)/100,hit:h?+h[1]:lv}};
+// name it (a.da) take Lv10. No effect with any other weapon, unless an item gives Double Attack (daItem): then it works with every weapon,
+// at the item's level or the learned one if higher
+// the item's level: the Double Attack Stone's Lv 3 (c.bx.daAny, build mode); the Side Winder Card gives it too (its own chance, daPct)
+const daItemLv=(c=C())=>num(c.bx&&c.bx.daAny);
+const daItem=(c=C())=>daItemLv(c)>0||cdOn("daSF");
+const daLearned=(c=C())=>hasTree(c)?skLv(c,"double-attack"):c.a.da?10:0;
+const daLv=(c=C())=>{if(c.a.type!=="auto")return 0;const item=daItem(c);return c.weapon==="Dagger"||item?Math.max(daLearned(c),daItemLv(c)):0};
+const daSkill=()=>{const lv=daLv();if(!lv)return {lv:0,ch:0,hit:0};const d=String((skRowOf("double-attack",lv)||[])[7]||""),h=d.match(/HIT Bonus:\s*(\d+)%/i);
+  return {lv,ch:daChAt(lv),hit:h?+h[1]:lv}};
+// a Double Attack level's chance, from its description
+const daChAt=lv=>{const m=String((skRowOf("double-attack",lv)||[])[7]||"").match(/Chance:\s*(\d+)%/i);return (m?+m[1]:7*lv)/100};
+// with a Double Attack item, the chance at its level or the learned one if higher (any weapon): Spell Fist's swings use it as they do
+// Side Winder's own chance
+const daStoneCh=()=>{const c=C();if(!daItem(c))return 0;const lv=Math.max(daLearned(c),daItemLv(c));return lv?daChAt(lv):0};
 // basic attacks hit twice (right hand only) at the higher of Double Attack's chance and Side Winder's (any weapon)
 const swMul=()=>C().a.type!=="auto"?1:1+Math.max(daSkill().ch,cdOn("daSF")?num(CRD().daPct)/100:0);
 const perUse=m=>{const a=C().a,h=a.sizeHits?a.sizeHits[{S:0,M:1,L:2}[m.size]??1]:num(a.hits,1);return dmgPerHit(m)*Math.max(0.01,h)*swMul()+leftDmg(m)};
@@ -380,7 +390,9 @@ const isrPer10=()=>{const l=skLv(C(),"increase-sp-recovery");return l>0?Math.flo
 const ihrPer10=()=>{const l=skLv(C(),"increase-hp-recovery");return l>0?Math.floor(l*(5+num(cf("maxHp"))*0.002)):0};
 // HP back per second: natural regen and Increase HP Recovery (stop when you're overweight) plus HP-over-time consumables, which keep going
 // m: the monster in play, whose poison stops natural regen and Increase HP Recovery part of the time (poisonUp)
-const hpRegenPerSec=(m=SG_MOB||calcMob())=>(hpRegen6()/6+ihrPer10()/10)*(1-poisonUp(m))+consHPPerSec();
+// gearPer10: gear's HP every 10 s (c.bx.hpPer10, build mode: the Recovery Stone (Middle)), alongside Increase HP Recovery's
+const gearPer10=()=>num((C().bx||{}).hpPer10);
+const hpRegenPerSec=(m=SG_MOB||calcMob())=>(hpRegen6()/6+(ihrPer10()+gearPer10())/10)*(1-poisonUp(m))+consHPPerSec();
 // SP the attack itself costs per second (Spell Fist: its upkeep); defSP adds Energy Coat and Vitata's heals against the monster in play
 // Guillotine Fist spends all your SP (Max SP each use), whatever SP cost cuts you have
 const skillSPPerSec=()=>(C().a.asura?num(cf("maxSp")):(num(C().a.sp)+(fsUsed()?num(fsRow()[0])/FS_USES:0))*spCostMul())/useSec()+dlUpkeep()+convSpPerSec();
@@ -480,8 +492,9 @@ const dbLvN=()=>Math.min(5,Math.max(1,num(G().dbLv,5)));
 const dbChance=()=>hsOnNow()&&G().dbOn?(30+10*dbLvN())/100:0;
 // Spell Fist upkeep: 76 SP plus a bolt every 300 s
 const sgUpkeep=()=>(sfOn()?(76+30)*sgSpMult()/300:0)+(hsOnNow()&&G().dbOn?(35+5*dbLvN())*sgSpMult()/90:0);
-// Side Winder Card: chance for a basic attack to hit twice; under Spell Fist the 2nd hit procs it too
-const daFactor=()=>cdOn("daSF")?1+num(CRD().daPct)/100:1;
+// Side Winder Card or the Double Attack Stone (the higher chance): a Spell Fist swing can hit twice, the bolt with it; Hindsight and
+// card auto-casts still roll once (a double attack counts as one attack, as for Duple Light's orbs)
+const daFactor=()=>1+Math.max(cdOn("daSF")?num(CRD().daPct)/100:0,daStoneCh());
 // Hunter Fly Card: each physical attack has a 5% chance to restore 100 HP/s for 5 s (refreshes, doesn't stack). Basic attacks
 // and Spell Fist swing at your ASPD, physical skills once per use; spells don't trigger it
 const physAtkPerSec=()=>{const t=C().a.type;return t==="auto"||t==="spellfist"?atkPerSec():t==="phys"&&!C().a.falcon?1/useSec():0};
@@ -501,8 +514,10 @@ const dpSPPerSec=()=>{if(!cdOn("dpOn")||state.job!=="Sage")return 0;const r=phys
   return r*withAtk(isSF()?BASIC:C().a,()=>{const cr=critChance(m),hc=hitChance(m)/100;return cr+(1-cr)*hc})};
 // +5 SP per kill (Nereid, Tri-Joint… Cards) when a melee physical attack kills that race: counted over the time spent fighting it.
 // Not with Spell Fist, where the killing blow is as likely to be the bolt
-const killSPPerSec=()=>{const cd=CRD(),m=SG_MOB||calcMob(),t=C().a.type;if(!m||!killSpOn().includes(m.race)||isSF()||(t!=="auto"&&t!=="phys")||isRangedHit())return 0;
-  const f=rawFight(m);return isFinite(f)&&f>0?5/f:0};
+// The Recovery Stone (Lower): SP per kill of anything, any attack (c.bx.spKill, build mode). part: "card" or "stone" for one of them
+const killSPPerSec=part=>{const c=C(),m=SG_MOB||calcMob(),t=c.a.type;if(!m)return 0;
+  const card=part!=="stone"&&killSpOn().includes(m.race)&&!isSF()&&(t==="auto"||t==="phys")&&!isRangedHit()?5:0,sp=card+(part==="card"?0:num(c.bx&&c.bx.spKill));if(!sp)return 0;
+  const f=rawFight(m);return isFinite(f)&&f>0?sp/f:0};
 const cardSPPerSec=()=>dracSPPerSec()+dpSPPerSec()+killSPPerSec();
 // Energy Coat: damage cut and SP per hit taken (% of Max SP) depend on how full your SP is
 const EC_BANDS=[[30,3,"100–81%"],[24,2.5,"80–61%"],[18,2,"60–41%"],[12,1.5,"40–21%"],[6,1,"20–1%"]];
@@ -534,7 +549,8 @@ function defense(m){
 const HEAL_DELAY=0.3;
 const healSec=()=>Math.max(HEAL_DELAY,1/atkPerSec());
 // HP one Vitata Heal gives you: the box, + "Heal received +x%" from consumables (Ale's Blessing)
-const healHpEff=()=>num(CRD().healHp)*(1+consSum("heal_pct")/100);
+// × heal received (consumables, Assumptio…) and × your Heal power from gear (c.bx.healPow: Recovery Skill Stone, the Heal Amount affix)
+const healHpEff=()=>{const c=C(),bx=c.bx||{};return num(CRD().healHp)*(1+(consSum("heal_pct")+num(bx.healRecv))/100)*(1+num(bx.healPow)/100)};
 const healsPerSec=m=>{if(!cdOn("vitata")||!(healHpEff()>0))return 0;const hp=(defense(m)||{}).hp;return hp>0?hp/healHpEff():0};
 const healShare=m=>healsPerSec(m)*healSec();
 let SG_MOB=null; // monster the SP balance is worked out against
@@ -544,9 +560,10 @@ const sgItemsPerSec=()=>sgItemsOn()?Math.max(0,sgUpkeep()+defSP()+hsFullSP()-reg
 const hsSustain=()=>{const f=hsFullSP();if(f<=0||sgItemsOn())return 1;return Math.max(0,Math.min(1,(regenPerSec()-sgUpkeep()-defSP())/f))};
 // the basic attack under Spell Fist still deals its own physical hit: weapon element, size, DEF, HIT and crits, plus card auto-casts
 const withAtk=(a,fn)=>{const c=C(),k=c.a;c.a=a;try{return fn()}finally{c.a=k}};
-const sfPhys=m=>withAtk(BASIC,()=>withEl(null,()=>useAvg(m,dmgPerHit(m),procPerUse(m))));
+// da: the Double Attack factor, on the hit only: a double attack still counts as one attack, so procs (card auto-casts) roll once
+const sfPhys=(m,da=1)=>withAtk(BASIC,()=>withEl(null,()=>useAvg(m,dmgPerHit(m)*da,procPerUse(m))));
 const sfMagic=m=>{const el=atkEl();return sfChance()*sfHit(m,el)*daFactor()+hsChance()*hsSustain()*hsHit(m,el)*(1+dbChance())};
-const sfPerAttack=m=>sfMagic(m)+sfPhys(m)*daFactor();
+const sfPerAttack=m=>sfMagic(m)+sfPhys(m,daFactor());
 // a hit that lands, low to high, where a basic attack can add damage by chance: Duple Light's orbs (low: the hit alone; high: the
 // physical orb and the magic orb (DL_MAGIC of the time) both on top; the physical one rolls to hit again) and Spell Fist (low: the
 // swing's physical hit; high: it plus the Spell Fist bolt, Lv × 5% of swings, and the Hindsight bolt, twice with Double Bolt).
@@ -657,8 +674,9 @@ const REC_D={hpItem:"none",spItem:"none",overrides:{}};
 const REC=()=>{const c=C();if(!c.recovery||typeof c.recovery!=="object")c.recovery={};const r=c.recovery;for(const k in REC_D)if(r[k]==null||typeof r[k]!==typeof REC_D[k]||r[k]==="auto")r[k]=JSON.parse(JSON.stringify(REC_D[k]));return r};
 const recDisc=()=>!state.recovery||state.recovery.discount!==false;
 const REC_IDS=Object.keys(RECOVERY);
-// HP / SP items restore more with a consumable such as Ale's Blessing (+20%)
-const recMul=()=>1+consSum("rec_item_pct")/100;
+// HP / SP items restore more with a consumable such as Ale's Blessing (+20%), and with gear (c.bx.itemHp / itemSp: Recovery Stone,
+// Subjugation Team and Expedition boots), HP items by its HP bonus and SP items by its SP one
+const recMul=k=>{const bx=C().bx||{};return 1+(consSum("rec_item_pct")+num(k==="sp"?bx.itemSp:bx.itemHp))/100};
 // an item that can be the HP (kind "hp") or SP item; a "both" item is either
 const recFor=(id,kind)=>!!RECOVERY[id]&&(RECOVERY[id].kind===kind||RECOVERY[id].kind==="both");
 // one item with your changes, as an HP or SP item (kind, for a "both" item): avg restored (min and max averaged, × recMul; a pct item: that % of
@@ -668,7 +686,7 @@ const recFor=(id,kind)=>!!RECOVERY[id]&&(RECOVERY[id].kind===kind||RECOVERY[id].
 function recItem(id,kind){const b=RECOVERY[id];if(!b)return null;const o=REC().overrides[id]||{},v=k=>o[k]!=null?o[k]:b[k];
   const k=b.kind==="both"?(kind==="sp"?"sp":"hp"):b.kind,sp=b.kind==="both"&&k==="sp",pct=b.pct!=null?num(v("pct")):null;
   const min=pct!=null?Math.floor(num(cf(k==="hp"?"maxHp":"maxSp"))*pct/100):num(v(sp?"spMin":"min")),max=pct!=null?min:Math.max(min,num(v(sp?"spMax":"max")));
-  const avg=pct!=null?min:(min+max)/2*recMul(),w=num(v("w")),npc=v("npc"),disc=v("disc"),player=state.prices[id]>0?state.prices[id]:v("player");
+  const avg=pct!=null?min:(min+max)/2*recMul(k),w=num(v("w")),npc=v("npc"),disc=v("disc"),player=state.prices[id]>0?state.prices[id]:v("player");
   const src=npc!=null?(recDisc()&&disc!=null?"disc":"npc"):player!=null?"player":null,price=src?{disc,npc,player}[src]:null;
   return {id,name:b.name,kind:k,sp,pct,min,max,avg,w,wOk:b.wOk!==false,aOk:b.aOk!==false,npc,disc,player,src,price,per:price!=null&&avg>0?price/avg:null,perW:w>0?avg/w:null,edited:Object.keys(o).length>0}}
 // a "both" item is listed twice without a kind: as the HP item and as the SP item
@@ -678,7 +696,7 @@ const recAll=()=>!!(state.recovery&&state.recovery.all);
 const recShown=(x,picked)=>recAll()||!RECOVERY[x.id].more||x.edited||x.id===picked;
 // the item in use: the one you picked (one with no price costs nothing here); null with "none"
 function recPick(kind){const k=REC()[kind==="hp"?"hpItem":"spItem"];if(k==="none")return null;
-  if(k==="custom"){const c=C(),hp=kind==="hp",avg=num(hp?c.itemHp:c.itemSp)*recMul(),price=num(hp?c.itemHpPrice:c.itemPrice)*discMul();
+  if(k==="custom"){const c=C(),hp=kind==="hp",avg=num(hp?c.itemHp:c.itemSp)*recMul(kind),price=num(hp?c.itemHpPrice:c.itemPrice)*discMul();
     return {id:"custom",name:`Custom ${kind.toUpperCase()} item`,kind,avg,price,per:avg>0?price/avg:null,custom:true}}
   return recFor(k,kind)?recItem(k,kind):null}
 const spItemAmt=()=>{const p=recPick("sp");return p?num(p.avg):0};

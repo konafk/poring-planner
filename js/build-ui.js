@@ -30,7 +30,7 @@ function applyBuild(){const c=C();if(c.mode!=="build"){BUILD_LAST=null;c.bx=cons
   const ofSk=(o,n)=>Object.entries(o).reduce((t,[k,v])=>k.toLowerCase()===n?t+v:t,0),bolt={Fire:ofSk(A.skillOf,"fire bolt"),Water:ofSk(A.skillOf,"cold bolt"),Wind:ofSk(A.skillOf,"lightning bolt")};
   Object.assign(c,{atkTxt:F.atkTxt,matkTxt:F.matkTxt,hitTxt:F.hitTxt,fleeTxt:F.fleeTxt,defTxt:F.defTxt,intTxt:F.intTxt,wAtk:F.wAtk,crit:F.crit,critDmg:F.critDmg,
     atkPct:F.atkPct,matkPct:F.matkPct,rangePct:isRangedHit(c.a,F.weapon)?A.ranged:A.melee,skillPct:A.skill+match(A.skillOf),vctPct:F.vctPct+match(A.vctOf),fctPct:Math.max(F.fctPct,top(A.fctOf)),acdPct:F.acdPct,ignDef:F.ignDef,ignMdef:F.ignMdef,
-    weapon:F.weapon,wElem:F.wElem,lw:F.lw,lwAtk:F.lwAtk,lwElem:F.lwElem,st:{...(c.st||{}),...F.st},bx:{phys:A.phys,magic:A.magic,dist:{melee:A.melee,ranged:A.ranged},myEle:A.myEle,taken:A.taken,exp:A.exp,drop:A.drop,critRace:A.critRace,spCost:A.spCost,spRec:A.spRec,hpRec:A.hpRec,ign:A.ign,bolt}});
+    weapon:F.weapon,wElem:F.wElem,lw:F.lw,lwAtk:F.lwAtk,lwElem:F.lwElem,st:{...(c.st||{}),...F.st},bx:{phys:A.phys,magic:A.magic,dist:{melee:A.melee,ranged:A.ranged},myEle:A.myEle,taken:A.taken,exp:A.exp,drop:A.drop,critRace:A.critRace,daAny:A.daAny,spKill:A.spKill,healPow:A.healPow,healRecv:A.healRecv,itemHp:A.itemHp,itemSp:A.itemSp,hpPer10:A.hpPer10,spCost:A.spCost,spRec:A.spRec,hpRec:A.hpRec,ign:A.ign,bolt}});
   c.shield=r.shield;if(F.aspd!=null)c.aspd=F.aspd;if(F.maxHp!=null)c.maxHp=F.maxHp;if(F.maxSp!=null)c.maxSp=F.maxSp;
   // in-game Max HP / SP typed under "Check against the game" win: they include anything the build can't see (buffs, a stale job change)
   const ck=buildOf(c).check||{};if(num(ck.hp)>0)c.maxHp=num(ck.hp);if(num(ck.sp)>0)c.maxSp=num(ck.sp)}
@@ -129,7 +129,18 @@ const CONS_PRESETS=[
   // yet, so it counts as the ASPD in its box (state.agiUpAspd, one value for every character, +1 until someone measures it). It's
   // ticked per character like the others but shown in the ASPD potion section (sec)
   {name:"Agi Up Potion",id:102891,sec:"aspd",get eff(){return `ASPD +${agiUpAspd()}`},get show(){return `ASPD +${agiUpAspd()}`}},
-  {name:"Nordfeld Beer",id:107452,eff:"Damage to Boulder Dwarves +10%"}];
+  {name:"Nordfeld Beer",id:107452,eff:"Damage to Boulder Dwarves +10%"},
+  // White Festa 2026 (deleted when the event ends, 7 January 2027): the snowman cookies, 10 minutes each, each also restoring 5% HP when
+  // eaten (not counted). Festi's "After Attack Delay reduced by 10%" counts as ASPD +10%, as gear's does
+  {name:"Snow Cookie",id:23549,eff:"HIT +30",note:"also restores 5% HP"},
+  {name:"Winter Cookie",id:23550,eff:"ATK +4%",note:"also restores 5% HP"},
+  {name:"Festi Cookie",id:23551,eff:"ASPD +10%",note:"After Attack Delay -10%; also restores 5% HP"},
+  {name:"Flora Cookie",id:23552,eff:"MATK +3%",note:"also restores 5% HP"},
+  // the guild tickets (event items, deleted when the event ends): one at random from the Guild Ticket Box. The client gives no duration
+  {name:"Passion Guild Ticket",id:108172,eff:"ATK +3%"},
+  {name:"Embrace Guild Ticket",id:108173,eff:"DEF +3, MDEF +1"},
+  {name:"Calm Guild Ticket",id:108175,eff:"MATK +2%"},
+  {name:"Wisdom Guild Ticket",id:108203,eff:"Max HP +50, Max SP +20"}];
 // they're listed with a tick each, like the buffs from others: the ticked ones by name (c.consItems). Older saves added one as a row of
 // its own in Consumables effects: a row that is exactly a listed item (same name and effect) becomes its tick, ticked if the row was
 const consItemsOf=c=>{if(c.consStat||(c.pbuffs&&(c.pbuffs.agiFood||c.pbuffs.dexFood)))foodToRow(c);
@@ -497,15 +508,15 @@ const optKept=g=>[g.optsText,...BUILD.optBad(g.opts)].filter(Boolean).join(", ")
 const optDrop=g=>{g.opts=BUILD.optRows(g.opts);delete g.optsText};
 const optFoot=(g,n)=>(optKept(g)?`<div class="note">Kept as typed, not counted: ${esc(optKept(g))} · <a href="#" data-optsdrop>remove</a></div>`:"")+(n>=BUILD.OPT_MAX?`<div class="note">max ${BUILD.OPT_MAX} options (the most an item rolls)</div>`:"");
 const optList=ch=>{const gs=[...new Set(ch.map(o=>o.g))];
-  return gs.map(g=>`<optgroup label="${esc(g)}">${ch.filter(o=>o.g===g).map(o=>`<option value="${o.k}">${esc(o.label)}${o.range?` (${o.range[0]}${o.range[1]!==o.range[0]?"–"+o.range[1]:""})`:""}</option>`).join("")}</optgroup>`).join("")};
+  return gs.map(g=>`<optgroup label="${esc(g)}">${ch.filter(o=>o.g===g).map(o=>`<option value="${o.k}">${esc(o.name||o.label)}${o.range?` (${o.range[0]}${o.range[1]!==o.range[0]?"–"+o.range[1]:""})`:""}</option>`).join("")}</optgroup>`).join("")};
 function optBoxes(slot,g,it){const ch=BUILD.optChoices(slot,it),gk=BUILD.optGear(slot,it)||"all",list=OPT_HTML[gk]||(OPT_HTML[gk]=optList(ch)),rows=BUILD.optRows(g.opts);
   const one=(x,i)=>{const o=x&&ch.find(c=>c.k===x.k),saved=x&&!o?BUILD.OPTIONS.find(c=>c.k===x.k):null,r=o&&o.range,ess=(o||saved||{}).ess;
-    return `<div class="opt"><select data-opt="${i}"><option value="">${x?"remove":"+ affix"}</option>${saved?`<optgroup label="Saved"><option value="${saved.k}">${esc(saved.label)}</option></optgroup>`:""}${list}</select>${x&&!ess?`<input data-optv="${i}" type="number" step="any"${r?` min="${r[0]}" max="${r[1]}" placeholder="${r[0]}–${r[1]}" title="${esc(o.label)}: ${r[0]}–${r[1]}"`:""} value="${esc(x.v??"")}">`:""}</div>${ess?`<div class="note essFx">${esc(ess.t)}</div>`:""}`};
+    return `<div class="opt"><select data-opt="${i}"${x?"":` class="optAdd"`}><option value="">${x?"remove":slot==="special"?"+ enchant":"+ affix/enchant"}</option>${saved?`<optgroup label="Saved"><option value="${saved.k}">${esc(saved.name||saved.label)}</option></optgroup>`:""}${list}</select>${x&&!ess&&!(o||saved||{}).flag?`<input data-optv="${i}" type="number" step="any"${r?` min="${r[0]}" max="${r[1]}" placeholder="${r[0]}–${r[1]}" title="${esc(o.name||o.label)}: ${r[0]}–${r[1]}"`:""} value="${esc(x.v??"")}">`:""}</div>${ess?`<div class="note essFx">${esc(ess.t)}</div>`:""}`};
   return `<div class="opts">${rows.map(one).join("")}${rows.length<BUILD.OPT_MAX?one(null,rows.length):""}${optFoot(g,rows.length)}</div>`}
 // costume enchant stones: a list per costume slot, each stone with what it gives
 const STONE_FX={str:"STR",agi:"AGI",vit:"VIT",int:"INT",dex:"DEX",luk:"LUK",crit:"CRIT",hit:"HIT",flee:"FLEE",def:"DEF",mdef:"MDEF",hp:"MaxHP",sp:"MaxSP",aspd:"ASPD",
-  atk:"ATK",matk:"MATK",exp_percent:"EXP %",damage_percent:"Physical damage %",hp_recovery_percent:"HP recovery %",attack_delay_percent:"After-attack delay %",atk_percent:"ATK %",matk_percent:"MATK %",hp_percent:"MaxHP %",sp_percent:"MaxSP %",crit_damage_percent:"Critical damage %",cast_time_variable_percent:"Variable cast %"};
-const stoneFx=x=>x.off&&!x.b.length?x.off:x.b.map(([t,k,g,v])=>{const l=k==="size"?`Damage vs ${g} %`:t==="damage_taken_percent"?`${g[0].toUpperCase()+g.slice(1)} resist %`:STONE_FX[t]||t,pc=/ %$/.test(l);
+  atk:"ATK",matk:"MATK",exp_percent:"EXP %",damage_percent:"Physical damage %",hp_recovery_percent:"HP recovery %",heal_amount_percent:"Heal effect %",heal_received_percent:"Heal received %",item_heal_percent:"HP from items %",attack_delay_percent:"After-attack delay %",atk_percent:"ATK %",matk_percent:"MATK %",hp_percent:"MaxHP %",sp_percent:"MaxSP %",crit_damage_percent:"Critical damage %",cast_time_variable_percent:"Variable cast %"};
+const stoneFx=x=>x.off&&!x.b.length?x.off:x.b.map(([t,k,g,v])=>{if(t==="hp_per_10s")return `Recovers ${v} HP every 10 seconds`;if(t==="double_attack")return `Double Attack Lv ${v} with any weapon`;if(t==="sp_per_kill")return `Recovers ${v} SP per kill`;const l=k==="size"?`Damage vs ${g} %`:t==="damage_taken_percent"?`${g[0].toUpperCase()+g.slice(1)} resist %`:STONE_FX[t]||t,pc=/ %$/.test(l);
   if(t==="damage_taken_percent")v=-v;return `${l.replace(/ %$/,"")} ${v>0?"+":""}${v}${pc?"%":""}`}).join(", ");
 // a stone goes on the costume in its slot: b.special.costume = {slot: costume id}, picked from the costumes that take the slot
 // (data/costumes.js; names from data/clientitems.js). A costume that takes more than one slot (Upper / Middle) is in each of them
@@ -521,6 +532,12 @@ function costumeLists(){if($("costumeLists").childElementCount)return;
 const shadowShields=()=>(typeof SHADOW_SHIELDS!=="undefined"?SHADOW_SHIELDS:[]).map(id=>BUILD.item(id)).filter(Boolean);
 // the lists name the stone, shield or egg; what the one picked gives shows under its box (like a Job Essence on the Armor row), and
 // each option's tooltip has its own
+// the slotted cards' effects, under the item (not under each card box, which made the row tall): one line per card, the same card
+// twice as one line with ×2; then the affixes picked, on one line ("ASPD increase +1%", the Market's wording, optTxt)
+function cardFxLine(cards,opts){const seen=new Map();(cards||[]).forEach(id=>{const x=id&&BUILD.item(id),t=x&&gearFx(x);if(!t)return;const k=x.id;
+    if(seen.has(k))seen.get(k).n++;else seen.set(k,{x,t,n:1})});
+  const af=BUILD.optRows(opts).map(o=>optTxt(o));
+  return `<div class="note fxLine cardFx" data-cardfx>${[...seen.values()].map(({x,t,n})=>`<span><b>${esc(x.name)}${n>1?` ×${n}`:""}</b>: ${esc(t)}</span>`).join("")}${af.length?`<span><b>Affixes/enchants</b>: ${esc(af.join(", "))}</span>`:""}</div>`}
 function spFxLine(t){return t?`<div class="note fxLine">${esc(t)}</div>`:""}
 // an item's or card's effect as the Equipment and Cards tabs write it (gear-db.js fxOf), for the line under its box
 function gearFx(it){return it&&typeof fxOf==="function"?fxOf(it).join(" · "):""}
@@ -570,15 +587,22 @@ function renderGearSets(b){const el=$("gearSets");if(!el)return;const ds=setsDon
 const refBonusHtml=(it,refine)=>refFx(it,refine).filter(x=>x.st).map(x=>refFxSpan(x,refine)).join(" · ");
 const shFx=x=>stoneFx({b:(x.g||[]).flatMap(g=>g.b||[])});
 const eggFx=x=>[x.b.length?stoneFx({b:x.b}):"",x.off||""].filter(Boolean).join(", ");
+// under a costume: each stone set its stone belongs to (data/stones.js STONE_SETS: an Exchange pair, the Critical and Variable Casting
+// stones). Complete, its bonuses as the gear sets show them; else how many it has and the stones missing
+function stoneSetLine(sel,k,all){const id=+(sel||{})[k];if(!id)return "";const sets=(typeof STONE_SETS!=="undefined"?STONE_SETS:[]).filter(z=>z.need.includes(id));if(!sets.length)return "";
+  const worn=BUILD.stonesWorn(sel).map(x=>x.id),nm=i=>{const x=all.find(s=>s.id===i);return x?x.name:String(i)};
+  return `<div class="note fxLine rowSets">${sets.map(z=>{const miss=z.need.filter(i=>!worn.includes(i));
+    return miss.length?`<span class="ref-off" title="${esc(`Missing: ${miss.map(nm).join(", ")}`)}"><b>${esc(z.name)}</b> ${z.need.length-miss.length}/${z.need.length}, missing: ${esc(miss.map(nm).join(", "))}</span>`
+      :`<span class="setOn"><b>${esc(z.name)}</b>: ${esc(stoneFx({b:z.b}))}</span>`}).join("<br>")}</div>`}
 function renderStones(){const b=gearSet(),sel=b.stones||{},ring=(b.special||{}).ring,sh=(b.special||{}).shield,cos=(b.special||{}).costume||{},all=typeof STONES!=="undefined"?STONES:[],eggs=typeof TAMING_EGGS!=="undefined"?TAMING_EGGS:[];costumeLists();
   const evAll=typeof EVENT_EQUIP!=="undefined"?EVENT_EQUIP:[],ev=evAll.find(x=>x.id===+(b.special||{}).event),stoneOf=k=>sel[k]&&all.find(x=>x.slot===k&&x.id===+sel[k]),shOn=sh&&shadowShields().find(x=>x.id===+sh),egg=ring&&eggs.find(x=>x.id===+ring);
   $("stoneRow").innerHTML=BUILD.STONE_SLOTS.map(z=>{const lo=z.label.toLowerCase();
-    return `<tr data-sk="${z.k}"><td>Costume ${lo}</td><td><div class="itemBox">${itemIcon(cos[z.k])}<input class="item" data-costume="${z.k}" list="cos_${z.k}" placeholder="none" title="The costume the ${lo} stone goes on" aria-label="Costume ${lo}" value="${esc(costumeName(cos[z.k]))}"></div></td>
+    return `<tr data-sk="${z.k}"><td>Costume ${lo}</td><td><div class="itemBox">${itemIcon(cos[z.k])}<input class="item" data-costume="${z.k}" list="cos_${z.k}" placeholder="none" title="The costume the ${lo} stone goes on" aria-label="Costume ${lo}" value="${esc(costumeName(cos[z.k]))}"></div>${spFxLine(stoneOf(z.k)&&stoneFx(stoneOf(z.k)))}${stoneSetLine(sel,z.k,all)}</td>
     <td><div class="itemBox">${itemIcon(sel[z.k])}<select data-stone="${z.k}" aria-label="Costume ${lo} stone"><option value="">no stone</option>${all.filter(x=>x.slot===z.k)
-    .map(x=>`<option value="${x.id}"${+sel[z.k]===x.id?" selected":""} title="${esc(stoneFx(x))}">${esc(x.name.replace(/ \((Upper|Middle|Lower|Garment)\)$/,""))}</option>`).join("")}</select></div>${spFxLine(stoneOf(z.k)&&stoneFx(stoneOf(z.k)))}</td><td></td></tr>`}).join("")+
+    .map(x=>`<option value="${x.id}"${+sel[z.k]===x.id?" selected":""} title="${esc(stoneFx(x))}">${esc(x.name.replace(/ \((Upper|Middle|Lower|Garment)\)$/,""))}</option>`).join("")}</select></div></td><td></td></tr>`}).join("")+
     `<tr data-sk="event"><td>Event equipment</td><td><div class="itemBox">${iconHtml("gear",ev&&ev.id)}<select data-event="1" aria-label="Event equipment"><option value="">none</option>${evAll.map(x=>`<option value="${x.id}"${ev&&ev.id===x.id?" selected":""} title="${esc(x.txt)}">${esc(x.name)}</option>`).join("")}</select></div>${spFxLine(ev&&ev.txt)}</td><td></td><td></td></tr>
     <tr data-sk="shield"><td>Shadow shield</td><td><div class="itemBox">${iconHtml("gear",sh)}<select data-shadow="shield" aria-label="Shadow shield"><option value="">none</option>${shadowShields().map(x=>`<option value="${x.id}"${+sh===x.id?" selected":""} title="${esc(shFx(x))}">${esc(x.name)}</option>`).join("")}</select></div>${spFxLine(shOn&&shFx(shOn))}</td><td></td><td></td></tr>
-    <tr data-sk="ring"><td>Accessory right</td><td><div class="itemBox">${itemIcon(ring&&24966)}<select data-ringon="1" aria-label="Accessory right"><option value="">none</option><option value="1"${ring?" selected":""}>Taming Ring</option></select></div></td><td><div class="itemBox">${itemIcon(ring)}<select data-ring="1" aria-label="Taming Ring pet egg" title="${ring?"The pet egg sealed in the ring":"Picking an egg puts the Taming Ring on"}"><option value="">no egg</option>${eggs.map(x=>`<option value="${x.id}"${+ring===x.id?" selected":""} title="${esc(eggFx(x))}">${esc(x.name)}</option>`).join("")}</select></div>${spFxLine(egg&&eggFx(egg))}</td><td></td></tr>`;renderSpecialOwn();gearSelMark()}
+    <tr data-sk="ring"><td>Accessory right</td><td><div class="itemBox">${itemIcon(ring&&24966)}<select data-ringon="1" aria-label="Accessory right"><option value="">none</option><option value="1"${ring?" selected":""}>Taming Ring</option></select></div>${spFxLine(egg&&eggFx(egg))}</td><td><div class="itemBox">${itemIcon(ring)}<select data-ring="1" aria-label="Taming Ring pet egg" title="${ring?"The pet egg sealed in the ring":"Picking an egg puts the Taming Ring on"}"><option value="">no egg</option>${eggs.map(x=>`<option value="${x.id}"${+ring===x.id?" selected":""} title="${esc(eggFx(x))}">${esc(x.name)}</option>`).join("")}</select></div></td><td></td></tr>`;renderSpecialOwn();gearSelMark()}
 // other special equipment: rows {on, name, opts} in b.special.own, each with up to OPT_MAX effects from the full affix list
 const specialOwn=()=>{const b=gearSet();b.special=b.special||{};if(!Array.isArray(b.special.own))b.special.own=[];return b.special.own};
 function renderSpecialOwn(){$("specialOwn").innerHTML=specialOwn().map((x,i)=>`<tr data-i="${i}" data-sk="own${i}">
@@ -683,14 +707,14 @@ function renderGearTable(){const c=C(),b=gearSet(c),mem=memOf(c);GEAR_LISTS={};l
   const rows=BUILD.SLOTS.map(s=>{const g0=b.gear[s.k]||{},items=gearChoices(s.k),cards=cardChoices(s.k,g0.id&&BUILD.item(g0.id));GEAR_LISTS["g_"+s.k]=pickList(items);GEAR_LISTS["c_"+s.k]=pickList(cards);
     lists+=`<datalist id="gl_${s.k}">${[...GEAR_LISTS["g_"+s.k]].map(([n,id])=>`<option value="${esc(n)}"${mem[id]?` label="remembered: ${esc(memTxt(mem[id]))}"`:""}>`).join("")}</datalist><datalist id="cl_${s.k}">${[...GEAR_LISTS["c_"+s.k]].map(([n,id])=>{const p=cardName({id});return `<option value="${esc(n)}"${p?` label="${esc((BUILD.item(id)||{}).affixPos==="suffix"?"… "+p:p+" …")}"`:""}>`}).join("")}</datalist>`;
     const g=b.gear[s.k]||{},it=g.id&&BUILD.item(g.id),label=n=>{const x=BUILD.item(n);return x?labelOf(x,cards):""};
-    const cardBoxes=it&&it.slots?Array.from({length:it.slots},(_,i)=>`<span class="cardBox">${iconHtml("card",g.cards&&g.cards[i],.5)}<input data-card="${i}" list="cl_${s.k}" placeholder="card" title="The card (Vitata), or the name it gives the item in game (Healing)" value="${esc(g.cards&&g.cards[i]?label(g.cards[i]):"")}"></span>${spFxLine(g.cards&&g.cards[i]&&gearFx(BUILD.item(g.cards[i])))}`).join(""):"";
+    const cardBoxes=it&&it.slots?Array.from({length:it.slots},(_,i)=>`<span class="cardBox">${iconHtml("card",g.cards&&g.cards[i],.5)}<input data-card="${i}" list="cl_${s.k}" placeholder="card" title="The card (Vitata), or the name it gives the item in game (Healing)" value="${esc(g.cards&&g.cards[i]?label(g.cards[i]):"")}"></span>`).join(""):"";
     // the refine box ("+ 7") sits before the item box, as the game writes "+7 Pike", so the table's Refine column stays empty (hidden, style.css)
     const refinable=it&&s.k!=="ammo"; // every part: some accessories and headgear refine though the data has no schedule for them
     // under a two-handed weapon the Shield row is closed; a shield saved there before stays editable so it can be taken off
     const both=s.k==="shield"&&twoHandOn(b.gear),w2=both&&BUILD.item(b.gear.weapon.id),off=both&&!it;
     // Store keeps the piece in Storage (storage.js) with its refine, cards and affixes; Take off empties the row (gearOff). Both sit under the slot's name
     const store=g.id?`<span class="rowActs">${it&&s.k!=="ammo"?`<button type="button" class="small" data-store="${s.k}" title="Keep it in Storage with its refine, cards and affixes, for any character">Store</button>`:""}<button type="button" class="small" data-off="${s.k}" title="Take it off: it keeps its refine, cards and affixes for when you put it on again">Take off</button></span>`:"";
-    return `<tr data-slot="${s.k}" class="${[both?"bothHands":"",s.k===gearSelKey()?"sel":""].filter(Boolean).join(" ")}"><td>${s.k==="shield"&&state.job==="Assassin"?"Shield / left hand":s.label}${both?`<div class="note">${it?"not counted: ":""}${esc(w2.name)} takes both hands</div>`:""}${store}</td><td><div class="itemBox">${iconHtml("gear",it&&it.id)}${refinable?`<span class="refBox" title="Refine (+0 to +20)"><span aria-hidden="true">+</span><input class="ref" type="number" min="0" max="20" value="${num(g.refine)}" aria-label="Refine"></span>`:""}<input class="item" list="gl_${s.k}" placeholder="${off?"two-handed weapon":items.length?"none":"no items for this job"}" title="${off?esc(`${w2.name} is two-handed: take it off to use a shield${state.job==="Assassin"?" or a left-hand weapon":""}`):"The item, or its name from the equipment window (+7 Healing Shining Clip) or with its cards (+7 Shining Clip Vitata): sets the refine and cards too"}" value="${esc(it?labelOf(it,items):"")}"${off?" disabled":""}></div>${refinable?`<div class="refSlideRow"><span aria-hidden="true">Refine</span><input type="range" class="refSlide" min="0" max="20" step="1" value="${num(g.refine)}" aria-label="Refine"></div>`:""}${refFxLine(it,g.refine)}${rowSetLine(b.gear,s.k)}</td>
+    return `<tr data-slot="${s.k}" class="${[both?"bothHands":"",s.k===gearSelKey()?"sel":""].filter(Boolean).join(" ")}"><td>${s.k==="shield"&&state.job==="Assassin"?"Shield / left hand":s.label}${both?`<div class="note">${it?"not counted: ":""}${esc(w2.name)} takes both hands</div>`:""}${store}</td><td><div class="itemBox">${iconHtml("gear",it&&it.id)}${refinable?`<span class="refBox" title="Refine (+0 to +20)"><span aria-hidden="true">+</span><input class="ref" type="number" min="0" max="20" value="${num(g.refine)}" aria-label="Refine"></span>`:""}<input class="item" list="gl_${s.k}" placeholder="${off?"two-handed weapon":items.length?"none":"no items for this job"}" title="${off?esc(`${w2.name} is two-handed: take it off to use a shield${state.job==="Assassin"?" or a left-hand weapon":""}`):"The item, or its name from the equipment window (+7 Healing Shining Clip) or with its cards (+7 Shining Clip Vitata): sets the refine and cards too"}" value="${esc(it?labelOf(it,items):"")}"${off?" disabled":""}></div>${refinable?`<div class="refSlideRow"><span aria-hidden="true">Refine</span><input type="range" class="refSlide" min="0" max="20" step="1" value="${num(g.refine)}" aria-label="Refine"></div>`:""}${refFxLine(it,g.refine)}${it?cardFxLine(it.slots?g.cards:[],g.opts):""}${rowSetLine(b.gear,s.k)}</td>
       <td></td><td><div class="cards">${cardBoxes}</div></td>
       <td>${it?optBoxes(s.k,g,it):""}</td></tr>`}).join("");
   $("gearTable").tBodies[0].innerHTML=rows;$("gearLists").innerHTML=lists;renderGearSets(b);renderSlotStore(c,b);renderStones();gearSelMark();
@@ -1055,6 +1079,7 @@ $("gearTable").addEventListener("change",e=>{const tr=e.target.closest("tr[data-
     if(v)$("gearTable").querySelector(`tr[data-slot="${k}"] [data-optv="${i}"]`)?.focus();return}
   if(e.target.dataset.card!=null){const v=e.target.value.trim(),id=GEAR_LISTS["c_"+k].get(v),i=+e.target.dataset.card;g.cards=g.cards||[];
     if(!v)g.cards[i]=null;else if(id!=null)g.cards[i]=id;
+    if(!v||id!=null){const fl=e.target.closest("tr").querySelector("[data-cardfx]");if(fl)fl.outerHTML=cardFxLine(g.cards,g.opts)}
     // the box's picture follows the card without redrawing the table, so the box you tab to keeps focus
     const ico=e.target.parentElement.querySelector(".ico");if(ico&&(!v||id!=null))ico.outerHTML=iconHtml("card",g.cards[i],.5);
     else{// card names as the game shows them ("Double Healing", or the whole item name): fill this box and the ones after it
@@ -1075,7 +1100,8 @@ $("gearOffAll").addEventListener("click",e=>{e.preventDefault();const c=C(),s=ge
 $("gearTable").addEventListener("click",e=>{if(!e.target.closest("[data-optsdrop]"))return;e.preventDefault();const g=gearSet().gear[e.target.closest("tr").dataset.slot];if(!g)return;
   optDrop(g);save();renderGearTable();renderAll()});
 $("gearTable").addEventListener("input",e=>{if(e.target.dataset.optv!=null){const g=gearSet().gear[e.target.closest("tr").dataset.slot];if(!g)return;
-    const rows=BUILD.optRows(g.opts),x=rows[+e.target.dataset.optv];if(x){x.v=e.target.value===""?"":num(e.target.value);optSet(g,rows);save();renderAll()}return}
+    const rows=BUILD.optRows(g.opts),x=rows[+e.target.dataset.optv];if(x){x.v=e.target.value===""?"":num(e.target.value);optSet(g,rows);save();renderAll();
+      const fl=e.target.closest("tr").querySelector("[data-cardfx]"),it=BUILD.item(g.id);if(fl)fl.outerHTML=cardFxLine(it&&it.slots?g.cards:[],g.opts)}return}
   if(!e.target.classList.contains("ref")&&!e.target.classList.contains("refSlide"))return;const k=e.target.closest("tr").dataset.slot;const g=gearSet().gear[k];if(!g)return;
   g.refine=Math.max(0,Math.min(20,num(e.target.value)));save();renderAll();
   // the row's refine bonuses follow the refine typed, without redrawing the table (the box keeps focus)

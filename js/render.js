@@ -101,16 +101,19 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
     {const k=hfCards(),lbl=`Hunter Fly${k>1?` ×${k}`:""}${cardsInGear(c,[HUNTER_FLY])>0?" (from your gear)":""}`;
       const hp=[];if(k)hp.push(hf>0?`${lbl} heals ~${fmtN(hf*60)} HP/min`:`${lbl}: only physical attacks trigger it`);if(hpRecPct())hp.push(`HP recovery +${hpRecPct()}% from gear`);
       $("hpCardInfo").innerHTML=hp.join(" · ");
-      $("hpInfo").textContent=`${fmtN(hpRegen6())} per 6s${ihrPer10()?` + ${ihrPer10()} per 10s (Increase HP Recovery)`:""}${consHPPerSec()>0?` + ${fmtSig(consHPPerSec()*60)}/min from consumables`:""} = ${fmtN(hpRegenPerSec(null)*60)} HP/min${hf>0?`, + ${fmtN(hf*60)} from Hunter Fly`:""}`}
+      $("hpInfo").textContent=`${fmtN(hpRegen6())} per 6s${ihrPer10()?` + ${ihrPer10()} per 10s (Increase HP Recovery)`:""}${gearPer10()?` + ${gearPer10()} per 10s (gear)`:""}${consHPPerSec()>0?` + ${fmtSig(consHPPerSec()*60)}/min from consumables`:""} = ${fmtN(hpRegenPerSec(null)*60)} HP/min${hf>0?`, + ${fmtN(hf*60)} from Hunter Fly`:""}`}
     if(cdOn("vitata"))parts.push((vitInGear(c)?"Vitata SP cost from your gear":`SP cost +${num(cd.spBonus)}%`)+(hs>0?` · vs ${esc(m.name)}: Heal ${(hs*60).toFixed(1)} casts/min${sh>=1?` <span class="bad">(can't keep up: more than all of your time)</span>`:` (${Math.round(sh*100)}% of your time not attacking)`}`:""));
     if(cdOn("creamy"))parts.push("Creamy: Where to farm (by zeny) teleports past monsters you skip");
     if(cdOn("phen")||cdOn("bbfly"))parts.push(c.mode==="build"?"Phen / Bloody Butterfly in your gear: casts aren't interrupted":`casts aren't interrupted · cast +${vctCards()}%`);
-    if(cdOn("daSF"))parts.push(a.type!=="auto"&&a.type!=="spellfist"?"Side Winder: only basic attacks":daSkill().ch>=num(cd.daPct)/100?"Side Winder: Double Attack's chance is higher, nothing added":`Side Winder: +${num(cd.daPct)}% hits`);
+    // the Double Attack Stone (build mode): Lv 3 with any weapon, or your own Lv with a dagger if higher
+    if(num(c.bx&&c.bx.daAny))parts.push(a.type==="spellfist"?`Double Attack Stone: ${Math.round(daStoneCh()*100)}% of Spell Fist hits hit twice${cdOn("daSF")&&num(cd.daPct)/100>daStoneCh()?" (Side Winder's chance is higher)":""}`:a.type!=="auto"?"Double Attack Stone: only basic attacks":`Double Attack Lv ${daSkill().lv}${daSkill().lv>num(c.bx.daAny)?" (your learned level, with any weapon)":" (Double Attack Stone)"}: ${Math.round(daSkill().ch*100)}% of basic attacks hit twice`);
+    if(cdOn("daSF"))parts.push(a.type!=="auto"&&a.type!=="spellfist"?"Side Winder: only basic attacks":(a.type==="spellfist"?daStoneCh():daSkill().ch)>=num(cd.daPct)/100?"Side Winder: Double Attack's chance is higher, nothing added":`Side Winder: +${num(cd.daPct)}% hits`);
     $("cardInfo").innerHTML=parts.join(" · ");
-    const sp=[],dr=dracSPPerSec(),dp=dpSPPerSec(),ks=killSPPerSec();
+    const sp=[],dr=dracSPPerSec(),dp=dpSPPerSec(),ks=killSPPerSec("card"),kst=num(c.bx&&c.bx.spKill);
     {const k=dracCards();if(k)sp.push(`Dracula${k>1?` ×${k}`:""}${cardsInGear(c,[DRACULA])>0?" (from your gear)":""} ~${fmtN(dr*60)} SP/min`)}
     if(cdOn("dpOn")&&state.job==="Sage")sp.push(dp>0?`Dark Priest ~${fmtN(dp*60)} SP/min`:"Dark Priest: only physical attacks");
     const kl=killSpOn();if(kl.length)sp.push(!m?"pick a monster to see the SP per kill":ks>0?`vs ${esc(m.name)}: +5 SP a kill ≈ ${fmtN(ks*60)} SP/min`:`no +5 SP per kill vs ${esc(m.name)}${isSF()?" (not with Spell Fist)":isRangedHit()?" (melee only)":kl.includes(m.race)?"":` (${esc(m.race||"?")})`}`);
+    if(kst)sp.push(!m?"Recovery Stone: pick a monster to see its SP per kill":`Recovery Stone: +${kst} SP a kill ≈ ${fmtN(killSPPerSec("stone")*60)} SP/min`);
     if(spRecPct())sp.push(`SP recovery +${spRecPct()}% from gear`);
     $("spCardInfo").innerHTML=sp.join(" · ")}finally{SG_MOB=k0}}
   if(ecOn()){const m=calcMob(),k0=SG_MOB;SG_MOB=m;try{const d=m?defense(m):null;
@@ -695,8 +698,7 @@ const priceMove=id=>{const s=state.priceSeen[id],p=state.prices[id];return s&&s[
 // refine and affixes: only weapons and armor (not cards) have them. A row's affixes are the ones its gear rolls (BUILD.optChoices)
 const mktGearOnly=id=>{const g=MKT_GEAR[id];return g&&!g.card?g:null};
 const mktSlot=g=>{const s=g.slot||[];return s.includes("weapon")?"weapon":s.includes("footgear")?"shoes":s.includes("garment")?"garment":s.includes("armor")?"armor":s[0]||""};
-const MKT_OPT_BY=()=>MKT_OPT_BY.m||(MKT_OPT_BY.m=Object.fromEntries(BUILD.OPTIONS.map(o=>[o.k,o])));
-const optTxt=x=>{const o=MKT_OPT_BY()[x.k];return o?`${o.label.replace(/ %$/,"")}${x.v!=null?` ${x.v>0?"+":""}${x.v}${o.pct?"%":""}`:""}`:x.k};
+const optTxt=x=>BUILD.optText(x.k,x.v); // the game's wording: "MHP +213", "ASPD +1%"
 // what's in a copy's slots: cards (one per card slot; a costume's one slot holds the enchant stone on it, data/stones.js), the slot 4
 // enchant of Subjugation Team and Expedition armor, garments and shoes (data/memorial.js MEM_ENCHANT, a line such as "STR +1"), and
 // the pet egg sealed in a Taming Ring (data/special.js)

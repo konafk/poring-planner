@@ -9,6 +9,7 @@ Object.assign(globalThis, {
     { id: 1, slug: "blade", name: "Blade", slot: ["weapon"], type: "sword_1h", wlv: 2, refine: "weapon", atk: 100, slots: 2,
       g: [{ b: [["str", null, null, 2]] }, { b: [["atk", null, null, 5, 1]] }, { r: 7, b: [["damage_percent", "race", "demi_human", 10]] }] },
     { id: 2, slug: "coat", name: "Coat", slot: ["armor"], refine: "armor", def: 10, g: [] },
+    { id: 15220, slug: "subjugation-team-s-armor", name: "Subjugation Team's Armor", slot: ["armor"], refine: "armor", def: 20, g: [] },
     { id: 3, slug: "boots", name: "Boots", slot: ["footgear"], refine: "armor", def: 2, g: [] },
     { id: 1270293, slug: "guild-shield-embrace", name: "Guild Shield (Embrace)", g: [{ b: [["def", null, null, 10], ["exp_percent", null, null, 5], ["mdef", null, null, 2]] }] },
     { id: 5, slug: "guard", name: "Guard", slot: ["shield"], refine: "armor", def: 3, g: [] },
@@ -47,7 +48,7 @@ Object.assign(globalThis, {
   JOBDATA: { Knight: { bonus: { str: [1, 6], vit: [5] }, hp: [40, 48, 58], sp: [10, 12, 14] } },
 });
 // the real affix list (the database) and costume enchant stones, as the page loads them before build.js
-for (const f of ["affixes", "stones", "special", "essences"]) (0, eval)(readFileSync(new URL(`../data/${f}.js`, import.meta.url), "utf8").replace(/^const (\w+)=/gm, "globalThis.$1="));
+for (const f of ["affixes", "affixnames", "stones", "special", "essences"]) (0, eval)(readFileSync(new URL(`../data/${f}.js`, import.meta.url), "utf8").replace(/^const (\w+)=/gm, "globalThis.$1="));
 const BUILD = require("../build.js");
 const aspdBase = () => 150;
 const base = { str: 50, agi: 30, vit: 20, int: 1, dex: 30, luk: 10 };
@@ -262,8 +263,9 @@ t("random options come from the affix list, filtered to what the row's gear roll
   const opts = [{ k: "heal_percent", v: 8 }, { k: "mdmg_ele_fire", v: 5 }, { k: "ign_def_race_demon", v: 10 }, { k: "ign_def_kind_normal", v: 5 },
     { k: "res_race_demon", v: 5 }, { k: "pres_ele_water", v: 6 }, { k: "sp_cost_percent", v: 4 }, { k: "mele_fire", v: 3 }];
   const r = BUILD.compute({ baseLv: 3, jobLv: 1, base, gear: { weapon: { id: 1, opts } } }, "Knight", aspdBase);
-  assert.ok(r.unmodelled.includes("Blade option not counted: Heal increase 8%"));
-  assert.ok(r.unmodelled.includes("Blade option not counted: Magic Damage to Fire enemies 5%"));
+  // in the game's wording (data/affixnames.js)
+  assert.ok(!r.unmodelled.some(x => /Heal Amount/.test(x)) && r.acc.healPow === 8, r.unmodelled.join("; "));   // Heal power counts (Vitata's Heal)
+  assert.ok(r.unmodelled.includes("Blade option not counted: Magical Damage to Fire Enemies +5%"));
   // ignore DEF of a race or of normal monsters counts against those monsters only (acc.ign), not as plain ignore DEF
   assert.ok(!r.unmodelled.some(x => x.includes("ignore_def_percent")));
   assert.equal(r.acc.ignDef, 0);
@@ -290,14 +292,34 @@ t("ignore DEF / MDEF of a race, size, element or boss / normal monsters", () => 
   assert.equal(A.ignDef + A.ignMdef, 0);
 });
 
-t("Job Essences: armor only, by the armor's refine and your skills", () => {
+t("affixes in the game's wording; Unbreakable on armor, with no value", () => {
+  assert.equal(BUILD.optText("hp", 213), "MHP +213");
+  assert.equal(BUILD.optText("res_race_insect", 7), "Damage Taken from Insect Monsters -7%");
+  assert.equal(BUILD.optText("aspd_percent", 1), "ASPD +1%");
+  assert.equal(BUILD.optText("ign_def_race_demon", 13), "Ignore Physical Defense of Demon Monsters +13%");
+  assert.equal(BUILD.OPTIONS.find(o => o.k === "hp_percent").name, "MHP %");
+  const ub = BUILD.optChoices("armor", BUILD.item(2)).find(o => o.k === "unbreakable");
+  assert.ok(ub && ub.range === null && !BUILD.optChoices("weapon", BUILD.item(1)).some(o => o.k === "unbreakable"));
+  assert.equal(BUILD.optText("unbreakable", ""), "Unbreakable");
+  // costume stones the model counts: Double Attack Stone (Lv 3, any weapon), Recovery Stone (1 SP per kill)
+  const st = BUILD.compute({ baseLv: 3, jobLv: 1, base, stones: { garment: 25302, lower: 6745 } }, "Knight", aspdBase).acc;
+  assert.equal(st.daAny, 3); assert.equal(st.spKill, 1);
+  // Recovery Stone (Upper): Heal received and HP items +2%; Recovery Skill Stone: Heal effect +3%
+  const rs = BUILD.compute({ baseLv: 3, jobLv: 1, base, stones: { upper: 6740 } }, "Knight", aspdBase).acc;
+  assert.deepEqual([rs.healRecv, rs.itemHp, rs.itemSp], [2, 2, 0]);
+  assert.equal(BUILD.compute({ baseLv: 3, jobLv: 1, base, stones: { upper: 6741 } }, "Knight", aspdBase).acc.healPow, 3); assert.ok(!st.unmodelled.some(x => /Double Attack|SP per kill/.test(x)));
+  const r = BUILD.compute({ baseLv: 3, jobLv: 1, base, gear: { armor: { id: 2, opts: [{ k: "unbreakable", v: "" }] } } }, "Knight", aspdBase);
+  assert.ok(!r.unmodelled.some(x => /Unbreakable/.test(x)));
+});
+
+t("Job Essences: on the Subjugation Team's / Expedition's armors only, by the armor's refine and your skills", () => {
   const keys = (slot, it) => BUILD.optChoices(slot, it).map(o => o.k);
-  // offered on armor only, under their own groups, with no min–max
-  assert.ok(keys("armor", BUILD.item(2)).includes("ess_29399") && !keys("weapon", BUILD.item(1)).includes("ess_29399"));
+  // offered on those armors only, under their own groups, with no min–max
+  assert.ok(keys("armor", BUILD.item(15220)).includes("ess_29399") && !keys("armor", BUILD.item(2)).includes("ess_29399") && !keys("weapon", BUILD.item(1)).includes("ess_29399"));
   assert.ok(!keys("garment", { slot: ["garment"] }).includes("ess_29399") && !keys("acc1", { slot: ["accessory_1"] }).includes("ess_29399") && !keys("special", null).includes("ess_29399"));
-  const pick = BUILD.optChoices("armor", BUILD.item(2)).find(o => o.k === "ess_29399");
+  const pick = BUILD.optChoices("armor", BUILD.item(15220)).find(o => o.k === "ess_29399");
   assert.equal(pick.g, "Job essence: 2nd jobs"); assert.equal(pick.label, "Knight's Essence Lv.1"); assert.equal(pick.range, null);
-  assert.equal(BUILD.optChoices("armor", BUILD.item(2)).find(o => o.k === "ess_29387").g, "Job essence: 1st jobs");
+  assert.equal(BUILD.optChoices("armor", BUILD.item(15220)).find(o => o.k === "ess_29387").g, "Job essence: 1st jobs");
   const run = (ess, refine, skills, job = "Knight", weapon) => BUILD.compute({ baseLv: 3, jobLv: 1, base, skills, gear: { armor: { id: 2, refine, opts: [{ k: "ess_" + ess, v: "" }] }, ...weapon ? { weapon: { id: weapon } } : {} } }, job, aspdBase);
   // Knight's Essence Lv.1: CRIT +3 per Cavalier Mastery, Bowling Bash +20%, After Attack Delay -1% per armor refine
   const k = run(29399, 9, { "cavalier-mastery": 5 });
@@ -344,7 +366,8 @@ t("costume enchant stones: one per slot, plus the sets they complete", () => {
   assert.deepEqual([dm.acc.def, dm.acc.mdef, dm.acc.hit, dm.acc.flee], [20, 4, 5, 5]);
   // a stone only counts in its own slot; effects the model can't use are listed
   assert.equal(run({ middle: 6636 }).acc.st.str, 0);
-  assert.ok(run({ garment: 25302 }).unmodelled.includes("Double Attack Stone (Garment): Double Attack Lv 3 with any weapon"));
+  assert.equal(run({ middle: 6742 }).acc.hpPer10, 10);                       // Recovery Stone (Middle): 10 HP every 10 seconds
+  assert.ok(STONES.every(x => !x.off));                                      // every stone's effect is counted
   assert.ok(BUILD.STONE_SLOTS.every(z => STONES.some(x => x.slot === z.k)));
   assert.ok(STONE_SETS.every(z => z.need.every(i => BUILD.stone(i))));
 });
@@ -375,7 +398,7 @@ t("other special equipment: named rows with effects from the affix list, counted
   assert.equal(r.acc.phys.race.Demon, 5);
   assert.equal(r.acc.taken.ele.Fire, -10);                                       // resist: less damage taken
   assert.equal(r.acc.crit - none.acc.crit, 3);
-  assert.ok(r.unmodelled.includes("Event Ring not counted: Magic Damage to Fire enemies 4%"));
+  assert.ok(r.unmodelled.includes("Event Ring not counted: Magical Damage to Fire Enemies +4%"));
   assert.equal(run([{ ...row, on: false }]).acc.phys.race.Demon, undefined);     // unticked: not worn
   assert.equal(run([{ opts: [{ k: "atk", v: 10 }] }]).acc.atk, 10);               // no name, still counted
 });

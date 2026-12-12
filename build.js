@@ -74,9 +74,9 @@ const BUILD=(()=>{
   const blank=()=>({st:{str:0,agi:0,vit:0,int:0,dex:0,luk:0},stPct:{str:0,agi:0,vit:0,int:0,dex:0,luk:0},atk:0,matk:0,atkPct:0,matkPct:0,hit:0,flee:0,pd:0,crit:0,critDmg:0,aspd:0,aspdPct:0,aspdMod:0,
     hp:0,hpPct:0,sp:0,spPct:0,def:0,vitDef:0,mdef:0,ranged:0,melee:0,skill:0,skillOf:{},vct:0,fct:0,acd:0,vctOf:{},fctOf:{},ignDef:0,ignMdef:0,
     ign:{def:{race:{},size:{},ele:{},kind:{}},mdef:{race:{},size:{},ele:{},kind:{}}},
-    phys:{all:0,race:{},size:{},ele:{},kind:{},group:{}},magic:{all:0,race:{},size:{},ele:{},kind:{},group:{}},myEle:{},taken:{race:{},size:{},ele:{},kind:{}},exp:{all:0,race:{}},drop:0,critRace:{},spCost:0,spRec:0,hpRec:0,wEle:null,unmodelled:[]});
+    phys:{all:0,race:{},size:{},ele:{},kind:{},group:{}},magic:{all:0,race:{},size:{},ele:{},kind:{},group:{}},myEle:{},taken:{race:{},size:{},ele:{},kind:{}},exp:{all:0,race:{}},drop:0,critRace:{},daAny:0,spKill:0,healPow:0,healRecv:0,itemHp:0,itemSp:0,hpPer10:0,spCost:0,spRec:0,hpRec:0,wEle:null,unmodelled:[]});
   // lines that only matter for PvP survival, healing or status resistance: not part of the farming maths, so not reported either
-  const QUIET=["resistance_percent","heal_amount_percent","item_heal_percent","sp_heal_percent","sp_recovery_percent","hp_recovery_percent","perfect_hit","magic_damage_taken_percent","sp_per_hit","hp_per_hit"];
+  const QUIET=["resistance_percent","sp_recovery_percent","hp_recovery_percent","perfect_hit","magic_damage_taken_percent","sp_per_hit","hp_per_hit"];
   // consumable and buff lines the page counts itself (consSum in js/model.js): not reported as not counted
   const PAGE=["heal_pct","rec_item_pct","hp_regen","hp_regen_pct","sp_regen","sp_regen_pct","exp_base","exp_job","crit_dmg","fct_percent","no_break","pb_phys","pb_vct","pb_acd","pb_sp_cost","pb_sp_regen2","pb_res4","pb_prov_def","pb_prov_dmg","pb_nosize","pb_sig_def","pb_mdef_cut","pb_int_cut","pb_def_cut","pb_vit_cut","pb_atk_cut"];
   const addTo=(o,k,v)=>{o[k]=(o[k]||0)+v};
@@ -92,7 +92,17 @@ const BUILD=(()=>{
     // "Fire Magical Damage +x%" boosts your own spells of that element; physical lines with an element target the monster's element
     if(type==="magic_damage_percent"&&kind==="element"){addTo(A.myEle,tgt(kind,target),v);return true}
     if(type==="exp_percent"&&!kind){A.exp.all+=v;return true}
-    if(type==="drop_percent"&&!kind){A.drop+=v;return true} // "Item drop rate +7%": on top of the Drop rate bonus box
+    if(type==="drop_percent"&&!kind){A.drop+=v;return true}
+    // Double Attack Stone: Double Attack Lv 3 with any weapon (the model takes the higher of it and your own with a dagger); Recovery Stone: SP per kill
+    if(type==="double_attack"&&!kind){A.daAny=Math.max(A.daAny,v);return true}
+    if(type==="sp_per_kill"&&!kind){A.spKill+=v;return true}
+    // Heal power ("Heal effect +3%", the Heal Amount affix): the model's Heal is Vitata's, cast on yourself
+    if(type==="heal_amount_percent"&&!kind){A.healPow+=v;return true}
+    // Heal received (Recovery Stone, the Received Healing affix), and how much more HP / SP items restore (Subjugation Team Boots…)
+    if(type==="heal_received_percent"&&!kind){A.healRecv+=v;return true}
+    if(type==="item_heal_percent"&&!kind){A.itemHp+=v;return true}
+    if(type==="sp_heal_percent"&&!kind){A.itemSp+=v;return true}
+    if(type==="hp_per_10s"&&!kind){A.hpPer10+=v;return true} // Recovery Stone (Middle): 10 HP every 10 seconds // "Item drop rate +7%": on top of the Drop rate bonus box
     if(type==="damage_percent"&&!kind){A.phys.all+=v;return true}
     if(type==="magic_damage_percent"&&!kind){A.magic.all+=v;return true}
     if(type==="sp_cost_percent"&&!kind){A.spCost+=v;return true}
@@ -135,7 +145,7 @@ const BUILD=(()=>{
     if(m[3]){if(PCT[k])out.push([PCT[k],null,null,v]);else bad.push(p)}else out.push([k,null,null,v])});return {lines:out,bad}}
   // an option by its affix name and a number: the bonus line it counts as (the value negated for a reduction), null when unknown
   function named(p){const m=p.match(/^(.+?)\s*:?\s*([+-]?)\s*(\d+(?:\.\d+)?)\s*(%?)$/);if(!m)return null;
-    const n=m[1].trim().toLowerCase(),o=OPTIONS.find(x=>x.line&&!!x.pct===!!m[4]&&x.label.replace(/ %$/,"").toLowerCase()===n);if(!o)return null;
+    const n=m[1].trim().toLowerCase(),o=OPTIONS.find(x=>x.line&&!!x.pct===!!m[4]&&(x.label.replace(/ %$/,"").toLowerCase()===n||x.fmt&&x.fmt.replace(/\s*[+-]?%d(%%)?/,"").replace(/%%/g,"%").trim().toLowerCase()===n));if(!o)return null;
     const v=(m[2]==="-"?-1:1)*+m[3];return [...o.line,o.neg?-v:v]}
   // random options picked from lists in build mode: gear.opts = [{k, v}], up to OPT_MAX per item whatever the item. Typed lines a save
   // had from before the lists that don't match one are kept as text in gear.optsText when the rows replace them (still not understood)
@@ -161,8 +171,8 @@ const BUILD=(()=>{
     if(flat)return [pct&&!/_percent$/.test(flat[0])?flat[0]+"_percent":flat[0],flat[1],L(pct&&!/_percent$/.test(flat[2])?flat[2]+"_percent":flat[2])];
     if(/^Variable Casting reduction$/.test(n))return ["cast_time_variable_percent","Offense",L("cast_time_variable_percent"),true];
     if(n==="SP Consumption reduction")return ["sp_cost_percent","Offense",L("sp_cost_percent"),true];
-    if(n==="Heal increase")return ["heal_percent","Healing",null];
-    if(n==="Received Healing increase")return ["heal_received_percent","Healing",null];
+    if(n==="Heal increase")return ["heal_percent","Healing",["heal_amount_percent",null,null]];
+    if(n==="Received Healing increase")return ["heal_received_percent","Healing",["heal_received_percent",null,null]];
     const race=r=>RACE_BY[r.toLowerCase()],ele=e=>ELES.includes(e.toLowerCase())?e.toLowerCase():null;
     if((m=n.match(/^(Phys|Magic) Damage to (.+) monsters$/))&&race(m[2]))return [(m[1]==="Phys"?"dmg":"mdmg")+"_race_"+race(m[2]),"Race",L(m[1]==="Phys"?"damage_percent":"magic_damage_percent","race",race(m[2]))];
     if((m=n.match(/^(Phys|Magic) Damage to (Boss|Normal) enemies$/)))return [(m[1]==="Phys"?"dmg":"mdmg")+"_kind_"+m[2].toLowerCase(),"Monster type",L(m[1]==="Phys"?"damage_percent":"magic_damage_percent","monster_kind",m[2].toLowerCase())];
@@ -214,8 +224,19 @@ const BUILD=(()=>{
       (AFFIX_GEAR[type]||[]).forEach(gk=>{const r=x.gear[gk];x.gear[gk]=r?[Math.min(r[0],min),Math.max(r[1],max)]:[min,max]})});
     LEGACY.forEach(x=>{if(!by[x.k]&&!OPT_ALIAS[x.k]){by[x.k]={...x,g:"Other",gear:{}};o.push(by[x.k])}});
     // Job Essences (data/essences.js): armor enchants at the end of the list. No value to type: they go by the armor's refine and your skills
+    // Unbreakable: boss-drop armor can roll it, the armor can't be broken in battle. No value and nothing to count (flag)
+    o.push({k:"unbreakable",g:"Other",label:"Unbreakable",name:"Unbreakable",line:null,pct:false,neg:false,gear:{armor:[1,1]},flag:true});
     (typeof ESSENCES!=="undefined"?ESSENCES:[]).forEach(x=>o.push({k:"ess_"+x.id,g:`Job essence: ${x.tier===1?"1st":"2nd"} jobs`,label:x.name,line:null,pct:false,neg:false,gear:{},ess:x}));return o})();
+  // the game's wording (data/affixnames.js, from the client): fmt "MHP +%d" for the item window's line, name "MHP" for the lists
+  // ("MHP %" a percent, "Damage Taken from Insect Monsters −%" a reduction). Affixes the game has no text for keep their label
+  OPTIONS.forEach(x=>{const f=typeof AFFIX_NAMES!=="undefined"&&AFFIX_NAMES[x.k];if(!f)return;x.fmt=f;
+    x.name=f.replace(/\s*([+-])%d(%%)?/,(m,sg,p)=>sg==="-"?" −%":p?" %":"").replace(/%%/g,"%").trim()});
   const OPT_BY=Object.fromEntries(OPTIONS.map(x=>[x.k,x]));
+  // an affix as the item window writes it: "MHP +213", "Damage Taken from Insect Monsters -7%"; its name alone with no value
+  function optText(k,v){const o=OPT_BY[optKey(k)];if(!o)return String(k);if(o.flag)return o.name;const has=v!=null&&v!==""&&Number.isFinite(+v);
+    if(!o.fmt)return o.label.replace(/ %$/,"")+(has?` ${+v>0?"+":""}${+v}${o.pct?"%":""}`:"");
+    if(!has)return o.name;const n=+v;
+    return o.fmt.replace(/([+-]?)%d/,(m,sg)=>sg?(n<0?(sg==="+"?"-":"+"):sg)+Math.abs(n):String(n)).replace(/%%/g,"%")}
   // the gear kind a row's item rolls options as: weapons by type (staves magic, bows / instruments / whips ranged, the rest
   // melee; a weapon in the Shield row too), else armor / garment / shoes; null for parts the database lists no pool for. Books and
   // weapons with MATK (Encyclopedia, Bazerald) also roll the magic series: "melee+magic"
@@ -224,17 +245,19 @@ const BUILD=(()=>{
     return {armor:"armor",garment:"garment",shoes:"shoes"}[slot]||null}
   // the options a row offers, with the min–max for its gear (over every kind it rolls as); every option when its gear has no
   // pool. Options the database has no affix for ("Other": special enchants, like a dungeon's gear) go on every part
+  // the armors the Enchant Staff gives a Job Essence: Subjugation Team's Armor, Expedition's Armor, Expedition's Robe
+  const ESS_ARMOR=new Set([15220,15221,15222]);
   function optChoices(slot,it){const gk=optGear(slot,it),ks=gk?gk.split("+"):[],other=x=>!Object.keys(x.gear).length;
     if(!ks.some(k=>OPTIONS.some(x=>x.gear[k])))return OPTIONS.filter(x=>!x.ess).map(x=>({...x,range:null}));
-    return OPTIONS.filter(x=>x.ess?ks.includes("armor"):other(x)||ks.some(k=>x.gear[k])).map(x=>{const rs=ks.map(k=>x.gear[k]).filter(Boolean);
-      return {...x,range:rs.length?[Math.min(...rs.map(r=>r[0])),Math.max(...rs.map(r=>r[1]))]:null}})}
+    return OPTIONS.filter(x=>x.ess?ks.includes("armor")&&!!it&&ESS_ARMOR.has(+it.id):other(x)||ks.some(k=>x.gear[k])).map(x=>{const rs=ks.map(k=>x.gear[k]).filter(Boolean);
+      return {...x,range:!x.flag&&rs.length?[Math.min(...rs.map(r=>r[0])),Math.max(...rs.map(r=>r[1]))]:null}})}
   const optKey=k=>OPT_ALIAS[k]||k;
   // the picked rows; a build saved before the lists keeps its typed text and is read as rows where it matches one
   function optRows(opts){if(Array.isArray(opts))return opts.filter(x=>x&&OPT_BY[optKey(x.k)]).map(x=>({...x,k:optKey(x.k)}));
     return parseOptions(opts).lines.map(([t,kd,tg,v])=>{const o=OPTIONS.find(x=>x.line&&x.line[0]===t&&x.line[1]===kd&&x.line[2]===tg);return o&&{k:o.k,v:o.neg?-v:v}}).filter(Boolean)}
   // bonus lines of the picked rows; off: the ones the model can't count (shown under "Not counted")
   function optLines(opts){if(!Array.isArray(opts))return {...parseOptions(opts),off:[]};const lines=[],off=[];
-    optRows(opts).filter(x=>+x.v&&!OPT_BY[x.k].ess).forEach(x=>{const o=OPT_BY[x.k];if(o.line)lines.push([...o.line,o.neg?-x.v:+x.v]);else off.push(`${o.label.replace(/ %$/,"")} ${x.v}${o.pct?"%":""}`)});
+    optRows(opts).filter(x=>+x.v&&!OPT_BY[x.k].ess).forEach(x=>{const o=OPT_BY[x.k];if(o.line)lines.push([...o.line,o.neg?-x.v:+x.v]);else off.push(optText(x.k,x.v))});
     return {lines,bad:[],off}}
   // a row's options: the picked ones and any typed lines kept from before the lists
   function optLinesOf(o){const a=optLines(o.opts);if(!o.optsText)return a;const t=parseOptions(o.optsText);return {lines:[...a.lines,...t.lines],bad:[...a.bad,...t.bad],off:a.off}}
@@ -381,5 +404,5 @@ const BUILD=(()=>{
     for(const f of top)for(const cs of cardReadings(f.runs)){const r=read(f.it,cs),k=JSON.stringify(r);if(!seen.has(k)&&alts.length<ALT_MAX){seen.add(k);alts.push(r)}}
     return alts.length?{...best,alts}:best}
 
-  return {SLOTS,CARD_FOR,WTYPE,STAT6,FIRST_OF,SHIELD_ASPD,DUAL_W,LEFT_ASPD,dualOk,TWO_H,twoHanded,item,jobBonus,refineAt,status,raiseCost,statPoints,statSpent,vitDefAdd,compute,curve,parseOptions,OPTIONS,OPT_MAX,optRows,optLines,optBad,optGear,optChoices,STONE_SLOTS,stone,stonesWorn,tamingEgg,readCardNames,readGearName}})();
+  return {SLOTS,CARD_FOR,WTYPE,STAT6,FIRST_OF,SHIELD_ASPD,DUAL_W,LEFT_ASPD,dualOk,TWO_H,twoHanded,item,jobBonus,refineAt,status,raiseCost,statPoints,statSpent,vitDefAdd,compute,curve,parseOptions,OPTIONS,OPT_MAX,optRows,optText,optLines,optBad,optGear,optChoices,STONE_SLOTS,stone,stonesWorn,tamingEgg,readCardNames,readGearName}})();
 if(typeof module!=="undefined")module.exports=BUILD;
