@@ -1,0 +1,47 @@
+// Update log: what changed in Poring Planner itself (not the game: that's What's new, data/news.js), newest first. Home's Update
+// log button opens it, and it pops up once on Home when there's a day newer than the last one you saw (js/updates.js).
+// Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
+const SITE_UPDATES=[
+  {date:"2026-12-12",items:[
+    "Update log: this popup, on Home. It opens once whenever something new has gone live",
+    "Report a problem: tell the site's owner what's wrong or missing, without leaving the page",
+    "Heal & potions calculators, under Simulators",
+    "Inn Buff: +10% base and job EXP, not with a Growth Elixir",
+    "Party EXP bonus stops at 130% from 4 members",
+    "Damage per hit and hits to die, for every monster",
+    "Take the tour: a seven-step walk through the planner, from Home",
+    "Memorial dungeons: Poring Village Leek and Carrot enchant details, with item links",
+    "Clock Tower: Penomena and the B2F monsters' HP and EXP corrected",
+    "Stylist: weapons and shields, and Knights and Crusaders on a Peco Peco",
+    "Character: a tidier gear table and affixes in the game's wording; stones, cards and essences counted",
+    "Your numbers window and a one-slot gear editor"]},
+  {date:"2026-12-11",items:[
+    "Status window: what one more point of each stat gives",
+    "Storage: pieces and gear sets kept for every character",
+    "Costume looks: the newer garments",
+    "Pictures for every monster in the drop lists, NPCs in each map's NPC list, and skill icons",
+    "Items: gear without an id left out, and box contents named"]},
+  {date:"2026-12-10",items:[
+    "The 10 December update: new costumes, What's new, Midgard North and the roadmap"]},
+  {date:"2026-12-05",items:[
+    "Skill tree: a Job change NPCs list with every 2nd job's Job Master",
+    "Roadmap: Lutie opens 10 December; level 90 stays in January"]},
+  {date:"2026-12-03",items:[
+    "The 3 December update: the Christmas events in What's new and the roadmap",
+    "The sidebar logo opens Home"]},
+  {date:"2026-12-01",items:[
+    "Taming Ring tab: every pet egg's bonus, its taming item and where to buy the ring"]},
+  {date:"2026-11-26",items:[
+    "The 26 November update: MVP Raids (Maya and Phreeoni), essences and spawns",
+    "Equipment: the new Lv.N weapons and headgear",
+    "Star weapons: the tab's new name",
+    "Open tabs reload by themselves after the site is updated"]},
+  {date:"2026-11-17",items:[
+    "Where to farm no longer works out selling: no sell point or town trips"]},
+  {date:"2026-11-16",items:[
+    "A new look: graphite greys and one blue accent",
+    "Popups: framed monster heads, stats in one panel, section links, and sheets on phones",
+    "Server EXP / drop / death moved to the Session tab",
+    "+ New session opens Where to farm; Show archived is in the session menu",
+    "Goal: a note instead of the job goal at max job level"]},
+];

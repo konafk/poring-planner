@@ -59,7 +59,7 @@ function showTab0(t,local){
   if(location.hash!=="#"+tabSlug(t)&&!location.hash.startsWith("#s="))try{history.replaceState(null,"",location.pathname+location.search+"#"+tabSlug(t))}catch(e){}
   // Where to farm (its best spots show on Home too) after the tab has drawn. At load renderAll draws it just after this
   if(DREW_ALL&&(t==="home"||t==="track"))farmLater();
-  if(t==="home")renderHome();if(t==="news")renderNews();if(t==="ref")renderRef();if(t==="exp"){renderExp();expScroll()}
+  if(t==="home"){renderHome();updAuto()}if(t==="news")renderNews();if(t==="ref")renderRef();if(t==="exp"){renderExp();expScroll()}
   if(t==="char")renderGearCmp();
   // the Session charts were drawn while hidden (no width to measure): redraw them at the width they now have
   if(t==="track"){const c=$("chart");if(+c.clientWidth&&chartW(c)!==c.viewBox.baseVal.width)setTimeout(renderTracker)}

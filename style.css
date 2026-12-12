@@ -970,6 +970,12 @@ details.more>.form{display:grid}
 .eqDlgBody{overflow:auto;padding:16px 20px 20px;display:flex;flex-direction:column;gap:12px}
 .eqDlgBody:focus{outline:none}
 .eqDlgBody>*{flex-shrink:0}
+/* the Update log popup (js/updates.js): one block per day, newest first; days since your last visit get the accent line */
+.updDlg .eqDlgBody{gap:20px}
+.updDay h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 6px;font-size:13.5px;font-weight:600}
+.updDay ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;line-height:1.5}
+.updDay.fresh{padding-left:12px;border-left:2px solid var(--accent)}
+.updNew{font-size:12px;font-weight:500;color:var(--accent)}
 .eqPicks{display:flex;flex-direction:column;gap:10px}
 .eqSet{display:flex;flex-direction:column;gap:4px}
 .eqSet>b{font-size:12px;font-weight:500;color:var(--muted)}

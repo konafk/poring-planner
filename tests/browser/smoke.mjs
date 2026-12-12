@@ -423,6 +423,32 @@ try {
     await page.close();
   });
 
+  await t("Update log: not on a first visit, pops up once on Home when there's a newer day, marks the new days, and Home's button opens it", async () => {
+    const { page, errs } = await open();
+    const KEY = "rozero-farm-planner-updseen", newest = await page.evaluate("SITE_UPDATES[0].date");
+    await page.waitForTimeout(1200);
+    assert.ok(!await page.isVisible("#updDlg"));                       // a first visit only records the newest day
+    assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), newest);
+    await page.evaluate(k => { localStorage.setItem(k, "2000-01-01"); localStorage.setItem("rozero-farm-planner-tour", "done") }, KEY);
+    await page.reload();
+    await page.waitForSelector("#updDlg[open]");
+    assert.equal(await page.locator(".updDay.fresh").count(), await page.evaluate("SITE_UPDATES.length"));
+    await page.keyboard.press("Escape");
+    assert.ok(!await page.isVisible("#updDlg"));
+    await page.waitForFunction(([k, n]) => localStorage.getItem(k) === n, [KEY, newest]);   // closing records the newest day
+    await page.reload();                                               // seen: not again, nothing marked
+    await page.waitForSelector('[data-tabbtn="home"][aria-selected="true"]');
+    await page.waitForTimeout(1200);
+    assert.ok(!await page.isVisible("#updDlg"));
+    await page.click("#updBtn");
+    assert.ok(await page.isVisible("#updDlg"));
+    assert.equal(await page.locator(".updDay.fresh").count(), 0);
+    await page.click("[data-updclose]");
+    assert.ok(!await page.isVisible("#updDlg"));
+    assert.deepEqual(errs, []);
+    await page.close();
+  });
+
   await t("phone width: the tour is a sheet along the bottom, every step lights up its part", async () => {
     const { page, errs } = await open({ viewport: { width: 390, height: 800 } });
     await page.click("#tourBtn");
