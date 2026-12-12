@@ -264,4 +264,6 @@ function renderShared(){const on=sharedOn();["mktShare","cloudBar"].forEach(k=>{
 ROOTQ("#mktShare,#cloudBar").forEach(el=>el.addEventListener("click",e=>{const a=e.target.closest("[data-auth]");if(a){a.dataset.auth==="login"?login():logout();return}
   const s=e.target.closest("[data-shared]");if(s){const k=s.dataset.shared;if(k==="share")sharePrices();else if(k==="unshare")unsharePrices();return}
   const c=e.target.closest("[data-cloud]");if(c){e.preventDefault();({save:cloudSave,load:cloudLoad,del:cloudDelete,ask:renderSyncAsk})[c.dataset.cloud]()}}));
-renderShared();if(sharedOn()){authCallback();if(AUTH){cloudInfo();syncCheck()}}
+// AUTH_DONE: settled once a login coming back from Discord is read (js/report.js reopens a report that waited for it)
+let AUTH_DONE=Promise.resolve();
+renderShared();if(sharedOn()){AUTH_DONE=authCallback();if(AUTH){cloudInfo();syncCheck()}}

@@ -287,6 +287,98 @@ try {
     await page.close();
   });
 
+  // the site's database, faked: nothing leaves the machine. sent / patched collect what the page writes to the problem reports
+  async function fakeDb(page, { admin = false } = {}) {
+    const db = { sent: [], patched: [] }, cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" };
+    await page.route(/\.supabase\.co\//, async route => {
+      const req = route.request(), path = new URL(req.url()).pathname, ok = json => route.fulfill({ headers: cors, json });
+      if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+      if (path === "/rest/v1/rpc/is_admin") return ok(admin);
+      if (path === "/rest/v1/rpc/problem_reports") return ok([{ id: 7, body: "Market is blank", details: { page: "Market", window: "390×800" }, done: false, created_at: new Date().toISOString(), discord_name: "Someone", discord_id: "123" }]);
+      if (path === "/rest/v1/problems" && req.method() === "POST") { db.sent.push(JSON.parse(req.postData())); return route.fulfill({ status: 201, headers: cors, body: "" }); }
+      if (path === "/rest/v1/problems" && req.method() === "PATCH") { db.patched.push([req.url(), JSON.parse(req.postData())]); return route.fulfill({ status: 204, headers: cors, body: "" }); }
+      return ok([]);
+    });
+    return db;
+  }
+  const loggedIn = page => page.addInitScript(() => localStorage.setItem("rozero-farm-planner-auth", JSON.stringify({ access_token: "t", refresh_token: "r", expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: "u1", name: "Tester" } })));
+
+  await t("Report a problem: the dialog shows what goes with the text, sends only that, and an admin's Problem reports list marks one done", async () => {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 850 } }), errs = [];
+    page.on("pageerror", e => errs.push(e.message));
+    page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR_/.test(m.text())) errs.push(m.text()); });
+    const db = await fakeDb(page, { admin: true });
+    await loggedIn(page);
+    await page.goto(page_url);
+    await page.waitForSelector('[data-tabbtn="home"][aria-selected="true"]');
+    await page.evaluate("state.prices[909]=987654;C().mode='status';save()");          // saved data, which never goes with a report
+    await goTab(page, "char");
+    await page.click("#reportBtn");
+    await page.waitForSelector("#reportDlg[open]");
+    const pre = await page.textContent("#reportPre");
+    assert.match(pre, /^Page: Character$/m);
+    assert.match(pre, /^Job: \w/m);
+    assert.match(pre, /^Character mode: Status window$/m);
+    assert.match(pre, /^Browser: Chrome \d+ on \w+/m);
+    assert.match(pre, /^Window: 1300×850/m);
+    assert.match(await page.textContent("#reportWho"), /Sent as Tester/);
+    assert.ok(await page.isDisabled("#reportBar [type=submit]"), "nothing typed: Send is off");
+    await page.fill("#reportText", "  The gear table is empty  ");
+    await page.click("#reportBar [type=submit]");
+    await page.waitForFunction(() => !document.querySelector("#reportDlg").open);
+    assert.equal(db.sent.length, 1);
+    assert.deepEqual(Object.keys(db.sent[0]).sort(), ["body", "details"]);
+    assert.equal(db.sent[0].body, "The gear table is empty");
+    assert.equal(await page.evaluate(d => reportLines(d), db.sent[0].details), pre);  // exactly what the dialog showed
+    assert.ok(!JSON.stringify(db.sent[0]).includes("987654"));
+    // unticked: the text alone
+    await page.click("#reportBtn");
+    await page.uncheck("#reportTech");
+    assert.equal(await page.textContent("#reportPre"), "Only your text.");
+    await page.fill("#reportText", "Just text");
+    await page.click("#reportBar [type=submit]");
+    await page.waitForFunction(() => !document.querySelector("#reportDlg").open);
+    assert.deepEqual(db.sent[1], { body: "Just text", details: {} });
+    // the database says this player is an admin: Problem reports in Settings lists the open ones, Mark done moves one to Done
+    await page.waitForSelector("#probsBtn:not([hidden])", { state: "attached" });
+    await page.click("#setBtn");
+    await page.click("#probsBtn");
+    await page.waitForSelector("#probsDlg[open] .probItem");
+    assert.match(await page.textContent("#probsList"), /Market is blank[\s\S]*Page: Market/);
+    assert.equal(await page.textContent("#probsSub"), "1 open · 1 in all");
+    await page.click("#probsList [data-probdone]");
+    await page.waitForFunction(() => document.querySelector("#probsList").textContent.includes("No open reports."));
+    assert.deepEqual(db.patched.map(([u, b]) => [new URL(u).search, b]), [["?id=eq.7", { done: true }]]);
+    await page.click('[data-probsf="done"]');
+    assert.match(await page.textContent("#probsList"), /Market is blank/);
+    assert.deepEqual(errs, []);
+    await page.close();
+  });
+
+  await t("Report a problem at phone width, logged out: the button is in the top bar and the dialog asks for a Discord login instead of sending", async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 800 } }), errs = [];
+    page.on("pageerror", e => errs.push(e.message));
+    const db = await fakeDb(page);
+    await page.goto(page_url);
+    await page.waitForSelector('[data-tabbtn="home"][aria-selected="true"]');
+    assert.ok(await page.isVisible("#reportBtn"));
+    assert.ok(!await page.isVisible("#probsBtn"));
+    await page.click("#reportBtn");
+    await page.waitForSelector("#reportDlg[open]");
+    assert.ok(await page.isVisible("#reportBar [data-reportlogin]"));
+    assert.equal(await page.locator("#reportBar [type=submit]").count(), 0);
+    await page.$eval("#reportDlg", d => Promise.all(d.getAnimations().map(a => a.finished)));   // the sheet rising from the bottom edge
+    const box = await page.$eval("#reportDlg", d => { const r = d.getBoundingClientRect(); return [r.left, r.right, r.bottom]; });
+    assert.ok(box[0] >= 0 && box[1] <= 390 && box[2] <= 800, `dialog at ${box}`);
+    const [sw, w] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert.ok(sw <= w, `${sw}px wide in a ${w}px window`);
+    await page.keyboard.press("Escape");
+    assert.ok(!await page.isVisible("#reportDlg"));
+    assert.equal(db.sent.length, 0);
+    assert.deepEqual(errs, []);
+    await page.close();
+  });
+
   await t("phone width: no tab scrolls sideways", async () => {
     const { page, errs } = await open({ viewport: { width: 390, height: 800 } });
     for (const tab of await tabs(page)) {

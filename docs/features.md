@@ -44,7 +44,9 @@ The tabs come in levels: Home, then four groups, Plan (Character, Session, Daily
 
 **Get started:** a new player sees the steps on the Home tab: set up your character (type all six stats, or use build mode), pick where to farm (Farm here on one of the best spots), and log your EXP twice. Each one ticks off as you do it, and the card goes away for good once all three are done, or when you close it.
 
-At the bottom of the sidebar, **Compact sidebar** shrinks it to its icons (hover an icon to see its tab's name), and **Settings** opens a menu that changes how the page looks. It stays open while you switch things, and Esc or a click elsewhere closes it:
+At the bottom of the sidebar, **Report a problem** opens a small form to tell the site's owner what went wrong. Type what happened; **Include technical details** (on by default) adds a few facts about the page: the tab and section you're on, the site's build, your browser, the window size, your job and whether the Character tab is on the status window or Build from gear. The form shows those lines exactly as they'll be sent, and nothing you saved (accounts, characters, prices, sessions) ever goes with them. Reports come from a Discord account, so sending one needs the same Discord login as shared prices; a player who isn't logged in gets a **Log in with Discord** button, and what they typed waits and comes back after the login. Up to 5 reports a day per player. On a phone the button is the flag icon in the top bar.
+
+**Compact sidebar** shrinks it to its icons (hover an icon to see its tab's name), and **Settings** opens a menu that changes how the page looks. It stays open while you switch things, and Esc or a click elsewhere closes it:
 
 - **Hints:** shows short help lines under the cards, and the line under each tab's heading that says what the tab is for (off by default). With hints off or on, a card's heading shows what the card is for when you hover it, instead of a grey line beside it.
 - **Theme:** switches between auto (follows your device), light and dark. The sidebar follows it.
@@ -53,6 +55,8 @@ At the bottom of the sidebar, **Compact sidebar** shrinks it to its icons (hover
 - **Price boxes:** shows the boxes where you type what you pay for an item: Zeny per use, the Custom HP / SP item's cost, the ASPD potion, converters, skill items, the HP & SP recovery items' Price used column and the details popup's Players pay. Hidden by default for a new player; if this browser already had your data when the switch came, they stay shown, as you may have typed prices. Hidden, prices you typed still count and the rest use NPC (or Discount) prices. The Market tab keeps its own price boxes.
 
 All five are remembered in this browser, apart from your account data, so backups and share links don't carry them.
+
+- **Problem reports** (admins only: the menu shows it once the database says your Discord account is in its `admins` table): the reports players sent, newest first, with who sent them (and a **DM** link to message them), their text and the details. **Open**, **Done** and **All** filter them; **Mark done** / **Reopen** moves one between Open and Done, and **Delete** (click twice) removes it.
 
 
 ## Accounts, sessions and Backup
