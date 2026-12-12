@@ -532,7 +532,13 @@ input.switch[type=checkbox]:focus-visible{box-shadow:0 0 0 3px var(--accent-soft
 @media (min-width:1000px){#gearTable :is(thead,tbody) tr{grid-template-columns:120px minmax(240px,440px) minmax(220px,1fr)}
   #gearTable tbody tr>:first-child{grid-column:1;grid-row:1/span 3}#gearTable tbody tr>:nth-child(2){grid-column:2;grid-row:1/span 3}
   #gearTable tr>:nth-child(4){grid-column:3;grid-row:1;padding-top:8px}#gearTable tr>:nth-child(5){grid-column:3;grid-row:2;padding-top:0}
-  #gearTable thead th:nth-child(4){display:block}}
+  #gearTable thead th:nth-child(4){display:block}
+  /* Special Equip the same way: the stone, the pet egg or the affix boxes on the right, their effect under the item */
+  #specialTable :is(thead,tbody) tr{grid-template-columns:120px minmax(240px,440px) minmax(220px,1fr)}
+  #specialTable tbody tr>:first-child{grid-column:1;grid-row:1/span 3}#specialTable tbody tr>:nth-child(2){grid-column:2;grid-row:1/span 3}
+  #specialTable tr>:nth-child(3){grid-column:3;grid-row:1;padding-top:8px}#specialTable tr>:nth-child(4){grid-column:3;grid-row:2;padding-top:0}
+  #specialTable td:nth-child(3):empty+td{grid-row:1;padding-top:8px} /* an Other row: its affixes at the top */
+  #specialTable thead th:nth-child(3){display:block}#specialTable tbody tr>:nth-child(n+3)>*{max-width:none}}
 #buildPanel.altedit :is(#gearTable,#specialTable){background:var(--accent-soft)}
 /* card tick boxes: one card per line, its numbers only while ticked */
 .cdList{display:flex;flex-direction:column;gap:6px;margin:4px 0;padding:12px 14px;border:1px solid var(--line);border-radius:calc(10px*var(--sq));background:var(--surface)}
