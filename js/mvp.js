@@ -276,6 +276,7 @@ function mvpTick(now=Date.now()){const list=MVP_SHOWN(),sig=list.map(m=>m.key+mv
     t.textContent=l.t;document.querySelector(`[data-mvps="${m.key}"]`).textContent=l.sub;
     document.querySelector(`[data-mvpb="${m.key}"]`).style.width=`${Math.max(0,Math.min(1,l.p))*100}%`});
   renderMvpNext(now,list.filter(mvpLive));renderMvpList(now);mvpSyncTxt();
+  $("mvpNow").innerHTML=`<span class="note">Now</span> <b>${new Date(now).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</b>`;
 }
 // the next three hours: a bar for each window, now at the left; an MVP up now gets a bar across the whole span, first
 const MVP_SPAN_H=3;
