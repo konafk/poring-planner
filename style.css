@@ -133,7 +133,8 @@ a.brand:hover .brandTxt b{color:var(--accent)}
   .compact .brand{padding:2px 0 10px}
   .compact .brandTxt,.compact .tabs button span,.compact .iconBtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .compact .tabs{width:100%}
-  .compact .tabs .navGrp{font-size:0;padding:0;margin:8px 10px;height:1px;width:auto;background:var(--side-line);pointer-events:none}
+  /* a group's heading is a divider line here: min-height undoes .tabs button's 36px, which made it a grey block */
+  .compact .tabs .navGrp{font-size:0;padding:0;margin:8px 10px;height:1px;min-height:0;width:auto;background:var(--side-line);pointer-events:none}
   .compact .navGrp>*{display:none}
   .compact .tabs button,.compact .iconBtn{justify-content:center;padding:10px 0;width:100%}
   .compact .sideFoot{width:100%}
