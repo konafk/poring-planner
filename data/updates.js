@@ -3,6 +3,8 @@
 // Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
 const SITE_UPDATES=[
   {date:"2026-12-13",items:[
+    "MVP tracker, a new tab: a respawn timer for each MVP room and its PvP copy, with a timeline of what's up and coming, alerts, and kill calls pasted from Discord",
+    "MVP tracker online: one shared board per server that anyone can see, or a private board for your guild, joined with an invite link",
     "Cards that change the damage you take now count: Horn, Alligator and Jeniffer cut hits from ranged monsters, High Orc and Orc Lord reflect melee hits, Tao Gunka and Golden Thief Bug lower your equipment DEF",
     "Cards that cast when you're hit now count: Clock's Guard (with a shield), Amon Ra's Kyrie Eleison and Dark Lord's Meteor Storm",
     "A card counts only in an item you wear, up to the item's card slots",

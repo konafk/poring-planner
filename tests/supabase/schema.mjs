@@ -194,4 +194,114 @@ await t("problem reports: players send, stamped as themselves; only admins read 
   await as(1, `delete from public.problems where id = $1`, [mine.id]);
   assert.equal((await as(1, `select * from public.problem_reports()`)).length, 5);
 });
+await t("MVP kills: logged in only, stamped as the player; repeats skipped, limits and times checked; names only for the logged in", async () => {
+  const kill = (n, mvp, ago, extra = {}) => as(n, `insert into public.mvp_kills (user_id, server, mvp, killed_at, x, y) values ($1, $2, $3, now() - make_interval(mins => $4), $5, $6) returning id, user_id`,
+    [U(3), extra.srv || "skadi", mvp, ago, extra.x ?? null, extra.y ?? null]);
+  await fails(0, `insert into public.mvp_kills (server, mvp, killed_at) values ('skadi', 'b_prt_d04', now())`, [], /permission denied|row-level security|Log in/);
+  const k = await kill(4, "b_prt_d04", 30, { x: 100, y: 90 });
+  assert.equal(k[0].user_id, U(4));                                                                    // its own account, whatever the page sent
+  assert.equal((await kill(2, "b_prt_d04", 25)).length, 0);                                           // the same kill, from a guildmate: skipped
+  assert.equal((await kill(2, "b_prt_d04_z", 25)).length, 1);                                         // the PvP room's own timer
+  assert.equal((await kill(2, "b_prt_d04", 30, { srv: "odin" })).length, 1);                          // another server
+  await fails(2, `insert into public.mvp_kills (server, mvp, killed_at) values ('skadi', 'b_an_d02', now() + interval '10 minutes')`, [], /still to come/);
+  await fails(2, `insert into public.mvp_kills (server, mvp, killed_at) values ('skadi', 'b_an_d02', now() - interval '3 days')`, [], /hours old/);
+  await fails(2, `insert into public.mvp_kills (server, mvp, killed_at) values ('skadi', 'prontera', now())`, [], /check constraint/);
+  await fails(2, `insert into public.mvp_kills (server, mvp, killed_at, x) values ('skadi', 'b_an_d02', now(), 5)`, [], /check constraint/);
+  await fails(5, `insert into public.mvp_kills (server, mvp, killed_at) values ('skadi', 'b_an_d02', now())`, [], /can't log/);  // banned
+  // the board: each timer's latest, for anyone; names only for players logged in, mine for their own
+  await kill(3, "b_prt_d04", 200);
+  const pub = await as(0, `select * from public.mvp_board('skadi') order by mvp`);
+  assert.deepEqual(pub.map(r => [r.mvp, r.kills, r.by_name, r.mine]), [["b_prt_d04", 2, null, false], ["b_prt_d04_z", 1, null, false]]);
+  assert.deepEqual([pub[0].x, pub[0].y], [100, 90]);
+  const four = await as(4, `select * from public.mvp_board('skadi') order by mvp`);
+  assert.deepEqual([four[0].by_name, four[0].mine, four[1].mine], ["p4", true, false]);
+  assert.equal((await as(0, `select * from public.mvp_history('skadi', 'b_prt_d04')`)).length, 2);
+  // a player fixes their own kill's time and spot, not its timer or anyone else's; a fix onto another kill's time is refused
+  await as(4, `update public.mvp_kills set killed_at = now() - interval '35 minutes', x = 101, y = 91 where id = $1`, [k[0].id]);
+  assert.equal((await as(0, `select x from public.mvp_board('skadi') where mvp = 'b_prt_d04'`))[0].x, 101);
+  await fails(4, `update public.mvp_kills set mvp = 'b_an_d02' where id = $1`, [k[0].id], /permission denied/);
+  await as(2, `update public.mvp_kills set x = 1, y = 1 where id = $1`, [k[0].id]);                    // not theirs: nothing changes
+  assert.equal((await as(0, `select x from public.mvp_board('skadi') where mvp = 'b_prt_d04'`))[0].x, 101);
+  await fails(4, `update public.mvp_kills set killed_at = now() - interval '198 minutes' where id = $1`, [k[0].id], /logged already/);
+  // deletes: your own, or an admin's (player 1); someone else's stays
+  await as(2, `delete from public.mvp_kills where id = $1`, [k[0].id]);
+  assert.equal((await as(0, `select * from public.mvp_history('skadi', 'b_prt_d04')`)).length, 2);
+  await as(1, `delete from public.mvp_kills where id = $1`, [k[0].id]);
+  assert.equal((await as(0, `select * from public.mvp_history('skadi', 'b_prt_d04')`)).length, 1);
+  await as(1, `insert into public.mvp_kills (server, mvp, killed_at) values ('skadi', 'b_an_d02', now() - interval '5 minutes')`);
+  assert.deepEqual((await as(0, `select kills from public.mvp_board('skadi') where mvp = 'b_an_d02'`)).map(r => r.kills), [1]);
+  // the daily limit, then a ban takes a player's kills off the board
+  await db.query(`update public.settings set value = 3 where key = 'mvp_per_day'`);                  // player 2 logged 3 today
+  await as(2, `insert into public.mvp_kills (server, mvp, killed_at) values ('skadi', 'b_pay_d04', now() - interval '2 hours')`);
+  await fails(2, `insert into public.mvp_kills (server, mvp, killed_at) values ('skadi', 'b_moc_f17', now())`, [], /MVP kills today/);
+  await db.query(`update public.settings set value = 120 where key = 'mvp_per_day'`);
+  await db.query(`insert into public.banned (user_id, reason) values ($1, 'fake kills')`, [U(2)]);
+  assert.deepEqual((await as(0, `select mvp from public.mvp_board('skadi') order by mvp`)).map(r => r.mvp), ["b_an_d02", "b_prt_d04"]);  // player 2's are gone
+  await db.query(`delete from public.banned where user_id = $1`, [U(2)]);
+  await fails(0, `select * from public.mvp_kills`, [], /permission denied/);                            // the public key reads only the board
+  assert.deepEqual([...new Set((await as(3, `select user_id from public.mvp_kills`)).map(r => r.user_id))], [U(3)]);  // a player, only their own rows
+});
+await t("MVP guild boards: made by a player logged in, seen only with the code, kills apart from the public board", async () => {
+  const code = "abcdefghijkl0123";
+  await fails(0, `insert into public.mvp_guilds (code, name) values ($1, 'G')`, [code], /permission denied|row-level security|Log in/);
+  await fails(3, `insert into public.mvp_guilds (code, name) values ('short', 'G')`, [], /check constraint/);
+  await as(3, `insert into public.mvp_guilds (code, name, owner) values ($1, '  Night Watch  ', $2)`, [code, U(4)]);
+  assert.deepEqual(await as(0, `select * from public.mvp_guild($1)`, [code]), [{ name: "Night Watch", mine: false }]);   // trimmed
+  assert.deepEqual((await as(3, `select * from public.mvp_guild($1)`, [code]))[0].mine, true);                           // made by player 3, whatever was sent
+  assert.equal((await as(0, `select * from public.mvp_guild('nosuchboard00')`)).length, 0);
+  await fails(0, `select * from public.mvp_guilds`, [], /permission denied/);
+  // a kill on the guild board doesn't show on the public one, and one on the public board doesn't stop it (nor the other way round)
+  const g = (n, mvp, ago, guild) => as(n, `insert into public.mvp_kills (server, mvp, killed_at, guild) values ('loki', $1, now() - make_interval(mins => $2), $3) returning id`, [mvp, ago, guild]);
+  assert.equal((await g(3, "b_gef_d02", 20, code)).length, 1);
+  assert.equal((await g(4, "b_gef_d02", 19, code)).length, 0);                           // a guildmate's repeat: skipped
+  assert.equal((await g(4, "b_gef_d02", 19, null)).length, 1);                           // the public board's own
+  assert.equal((await as(0, `select * from public.mvp_board('loki', $1)`, [code])).length, 1);
+  assert.equal((await as(4, `select * from public.mvp_guilds`)).length, 0);                               // only the boards they made
+  assert.equal((await as(3, `select * from public.mvp_guilds`)).length, 1);
+  assert.equal((await as(0, `select * from public.mvp_board('loki')`)).length, 1);
+  assert.equal((await as(0, `select * from public.mvp_history('loki', 'b_gef_d02', $1)`, [code])).length, 1);
+  assert.equal((await as(0, `select * from public.mvp_board('loki', 'nosuchboard00')`)).length, 0);
+  await fails(3, `insert into public.mvp_kills (server, mvp, killed_at, guild) values ('loki', 'b_an_d02', now(), 'nosuchboard00')`, [], /foreign key/);
+  // with the code and a nickname, no login needed on a guild board; never on the public board, never without a name, never up
+  const anon = (sql, params) => as(0, sql, params);
+  await anon(`insert into public.mvp_kills (server, mvp, killed_at, guild, nick) values ('loki', 'b_pay_d04', now() - interval '3 minutes', $1, '  Momo  ')`, [code]);
+  const nb = await as(0, `select by_name, mine from public.mvp_board('loki', $1) where mvp = 'b_pay_d04'`, [code]);
+  assert.deepEqual(nb, [{ by_name: "Momo", mine: false }]);                                             // the nickname, trimmed, for anyone with the code
+  await fails(0, `insert into public.mvp_kills (server, mvp, killed_at, guild) values ('loki', 'b_maz_d03', now(), $1)`, [code], /Set your name/);
+  await fails(0, `insert into public.mvp_kills (server, mvp, killed_at, nick) values ('loki', 'b_maz_d03', now(), 'Momo')`, [], /Log in/);
+  await fails(0, `update public.mvp_kills set nick = 'Momo' where guild = $1`, [code], /permission denied/);   // and can't fix a kill
+  await fails(0, `insert into public.mvp_kills (user_id, server, mvp, killed_at, guild, nick) values ($2, 'loki', 'b_maz_d03', now(), $1, 'Momo')`, [code, U(4)], /permission denied/);  // can't pose as a player
+  await fails(0, `delete from public.mvp_kills where guild = $1`, [code], /permission denied/);
+  // a player's own nickname on a guild board shows instead of their Discord name; on the public board there's none
+  await as(4, `insert into public.mvp_kills (server, mvp, killed_at, guild, nick) values ('loki', 'b_maz_d03', now() - interval '1 minute', $1, 'Kaze')`, [code]);
+  assert.equal((await as(0, `select by_name from public.mvp_board('loki', $1) where mvp = 'b_maz_d03'`, [code]))[0].by_name, "Kaze");
+  await as(4, `insert into public.mvp_kills (server, mvp, killed_at, nick) values ('loki', 'b_maz_d03', now() - interval '1 minute', 'Kaze')`);
+  assert.equal((await as(0, `select by_name from public.mvp_board('loki') where mvp = 'b_maz_d03'`))[0].by_name, null);
+  assert.equal((await as(3, `select by_name from public.mvp_board('loki') where mvp = 'b_maz_d03'`))[0].by_name, "p4");
+  // the board's maker deletes a kill logged with only a nickname; a guildmate can't
+  await as(4, `delete from public.mvp_kills where guild = $1 and nick = 'Momo'`, [code]);
+  assert.equal((await as(0, `select * from public.mvp_board('loki', $1) where mvp = 'b_pay_d04'`, [code])).length, 1);
+  await as(3, `delete from public.mvp_kills where guild = $1 and nick = 'Momo'`, [code]);
+  assert.equal((await as(0, `select * from public.mvp_board('loki', $1) where mvp = 'b_pay_d04'`, [code])).length, 0);
+  // a day's limit on kills logged without a login, per board
+  await db.query(`update public.settings set value = 1 where key = 'mvp_guild_nick_per_day'`);
+  await anon(`insert into public.mvp_kills (server, mvp, killed_at, guild, nick) values ('loki', 'b_pry_d04', now(), $1, 'Momo')`, [code]);
+  await fails(0, `insert into public.mvp_kills (server, mvp, killed_at, guild, nick) values ('loki', 'b_pry_d06', now(), $1, 'Momo')`, [code], /without a login today/);
+  await db.query(`update public.settings set value = 300 where key = 'mvp_guild_nick_per_day'`);
+  // the owner renames it (only the name) and deletes it, which deletes its kills; nobody else can
+  await as(4, `update public.mvp_guilds set name = 'Taken' where code = $1`, [code]);
+  assert.equal((await as(0, `select name from public.mvp_guild($1)`, [code]))[0].name, "Night Watch");
+  await as(3, `update public.mvp_guilds set name = 'Day Watch' where code = $1`, [code]);
+  assert.equal((await as(0, `select name from public.mvp_guild($1)`, [code]))[0].name, "Day Watch");
+  await as(4, `delete from public.mvp_guilds where code = $1`, [code]);
+  assert.equal((await as(0, `select * from public.mvp_guild($1)`, [code])).length, 1);
+  await as(3, `delete from public.mvp_guilds where code = $1`, [code]);
+  assert.equal((await as(0, `select * from public.mvp_guild($1)`, [code])).length, 0);
+  assert.equal((await db.query(`select count(*)::int c from public.mvp_kills where guild = $1`, [code])).rows[0].c, 0);
+  // a day's limit on new boards
+  await db.query(`update public.settings set value = 1 where key = 'mvp_guilds_per_day'`);
+  await as(3, `insert into public.mvp_guilds (code, name) values ('yyyyyyyyyyyy1', 'Second')`);
+  await fails(3, `insert into public.mvp_guilds (code, name) values ('zzzzzzzzzzzz9', 'Third')`, [], /guild boards today/);
+  await db.query(`update public.settings set value = 5 where key = 'mvp_guilds_per_day'`);
+});
 console.log(n, "tests passed");

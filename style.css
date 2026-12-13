@@ -865,6 +865,8 @@ button.tile:hover{border-color:var(--line-strong)}
 #mapTable.noChar :is([data-sessmob],[data-skip]){display:none}
 /* max base level: no quick Log EXP */
 .maxLv :is(#quickLog,#qlFab){display:none!important}
+/* the MVP tracker has nothing to do with EXP: no Log EXP box or + button over its list */
+body:has(#mvpCard:not([hidden])) :is(#quickLog,#qlFab){display:none!important}
 
 /* ---- search: a button at the top of the sidebar and a dialog over the page ---- */
 .searchBtn{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:8px 10px 8px 12px;border-radius:calc(10px*var(--sq));border:1px solid var(--side-line);background:var(--side-field);color:var(--side-muted);font-weight:500;text-align:left}
@@ -1608,3 +1610,54 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
   .tourOffer{transform:none}
 }
 @media (prefers-reduced-motion:reduce){.tourCard{animation:none!important}}
+
+/* MVP tracker tab */
+.mvpTable td{vertical-align:middle}.mvpTable th,.mvpTable td{text-align:left;font-family:var(--body)}.mvpTable td.note{white-space:normal;min-width:150px}
+.mvpTable td.acts{white-space:nowrap}.mvpTable td.name{white-space:normal;min-width:210px}
+.mvpWho{display:flex;align-items:center;gap:8px}.mvpWho>div{min-width:0}
+.mvpPic{flex:none}
+.mvpRow.pvp td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+.mvpRow.none,.mvpRow.unknown{opacity:.62}.mvpRow.none:hover,.mvpRow.unknown:hover{opacity:1}
+.mvpState{min-width:190px}
+.mvpBig{font-weight:600;font-variant-numeric:tabular-nums}
+.mvpRow.open .mvpBig{color:var(--warn)}.mvpRow.up .mvpBig{color:var(--good)}
+.mvpBar{height:4px;border-radius:99px;background:var(--grid);margin-top:4px;overflow:hidden}
+.mvpBar i{display:block;height:100%;width:0;background:var(--accent);border-radius:inherit}
+.mvpRow.open .mvpBar i{background:var(--warn)}.mvpRow.up .mvpBar i{background:var(--good)}.mvpRow.none .mvpBar,.mvpRow.unknown .mvpBar{visibility:hidden}
+.mvpBell{min-width:34px}.mvpBell[aria-pressed="false"]{opacity:.55}
+.mvpNext{display:flex;flex-direction:column;gap:8px}
+.mvpLanes{display:flex;flex-direction:column;gap:4px;padding-top:16px}
+.mvpLane{display:grid;grid-template-columns:minmax(110px,190px) 1fr;gap:8px;align-items:center;font-size:13px}
+.mvpLaneName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mvpTrack{position:relative;height:14px;border-radius:calc(4px*var(--sq));background:var(--grid)}
+.mvpTrack>i{position:absolute;top:0;bottom:0;border-radius:inherit;background:var(--accent)}.mvpTrack>i.open{background:var(--warn)}.mvpTrack>i.up{background:var(--good)}
+.mvpLane{border-radius:calc(4px*var(--sq));outline-offset:2px}.mvpLane:hover,.mvpLane:focus-visible{background:var(--accent-soft)}
+.mvpLaneTip{position:absolute;bottom:calc(100% + 4px);z-index:3;display:none;padding:3px 8px;border-radius:calc(6px*var(--sq));background:var(--fg);color:var(--bg);font-size:12px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.mvpLane:hover .mvpLaneTip,.mvpLane:focus-visible .mvpLaneTip{display:block}
+.mvpTickMark{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line-strong)}
+.mvpLane:first-child .mvpTickMark>span{position:absolute;bottom:100%;left:0;transform:translateX(-50%);font-size:11px;color:var(--muted);white-space:nowrap;padding-bottom:2px}
+.mvpLane:not(:first-child) .mvpTickMark>span{display:none}
+.mvpDlg{width:min(760px,96vw)}
+.mvpDlgTitle{display:flex;align-items:center;gap:8px}
+.mvpDlgMap{display:grid;grid-template-columns:minmax(0,320px) 1fr;gap:16px;align-items:start}
+@media (max-width:640px){.mvpDlgMap{grid-template-columns:1fr}.mvpState{min-width:140px}}
+#mvpPic{position:relative;cursor:crosshair}
+#mvpPic img{display:block;width:100%;height:auto;border-radius:calc(8px*var(--sq));background:var(--raised)}
+.mvpSpot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--bad);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);pointer-events:none}
+.mvpSpot.old{width:8px;height:8px;margin:-4px 0 0 -4px;background:var(--warn);border-width:1px;opacity:.75;pointer-events:auto}
+.mvpHistT{font-size:13px}.mvpHist{max-height:260px;overflow:auto}
+/* on a phone each MVP is a card: who and the buttons on top, when it comes back under, the last kill last */
+@media (max-width:640px){
+  .mvpTable thead{display:none}.mvpTable,.mvpTable tbody{display:block}
+  .mvpTable tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"bell who acts" "state state state" "last last last";border-bottom:1px solid var(--line);padding:4px 0}
+  .mvpTable td{border:0;padding:3px 6px;min-width:0!important}
+  .mvpTable td:nth-child(1){grid-area:bell}.mvpTable td:nth-child(2){grid-area:who}.mvpTable td:nth-child(3){grid-area:state}.mvpTable td:nth-child(4){grid-area:last}.mvpTable td:nth-child(5){grid-area:acts}
+  .mvpTable td[colspan]{grid-column:1/-1}
+  .mvpRow.pvp td:first-child{box-shadow:none}.mvpRow.pvp{box-shadow:inset 3px 0 0 var(--bad)}
+}
+.mvpRow.hid td{opacity:.45}.mvpRow.hid:hover td{opacity:1}.mvpRow.hid .mvpHide{font-weight:600}
+.thBtn{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}.thBtn:hover{color:var(--accent);background:none}
+.mvpHowList{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:6px 14px;margin:8px 0 0}.mvpHowList dt{font-weight:600}.mvpHowList dd{margin:0}
+@media (max-width:640px){.mvpHowList{grid-template-columns:1fr}.mvpHowList dd{margin-bottom:6px}}
+.mvpPastePrev{max-height:240px;overflow:auto}
+.mvpPastePrev td,.mvpHistT td,.mvpHistT th{text-align:left}.mvpPastePrev td.name,.mvpPastePrev td.note{font-family:var(--body)}
