@@ -2341,7 +2341,8 @@ t("damage-taken cards: the ranged cut on ranged monsters only, melee reflect cou
   setup("Knight", { st: {}, skills: {}, cons: [], mode: "status", bx: null });
   assert.equal(run("MOBS.find(m=>m.id===1016).range"), 9);                        // Archer Skeleton: ranged
   assert.equal(run("MOBS.find(m=>m.id===1023).range"), 1);                        // Orc Warrior: melee
-  assert.equal(run("MOBS.find(m=>m.id===25321).range"), null);                    // Zero's own Boulder Dwarf: not known
+  assert.equal(run("MOBS.find(m=>m.id===25321).range"), 1);                       // Nordfeld's Mace Boulder Dwarf: melee, reported
+  assert.equal(run("MOBS.filter(m=>m.range==null).length"), 0);                     // every monster has a range
   const arch = `({...${MOB},range:9})`, melee = `({...${MOB},range:1})`, unk = MOB;
   const plain = run(`mobHitDmg(${melee})`);
   assert.equal(run(`reflectDmg(${melee})`), 0);                                    // status window mode: no build lines
