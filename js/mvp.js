@@ -109,7 +109,7 @@ const mvpBoard=(id=mvpBoardId())=>MVP_ON[id]||(MVP_ON[id]={t:{},h:{},n:{},at:0,o
 // what went wrong, in words: a table or function the database doesn't have yet means schema.sql hasn't been run with them
 const mvpErr=e=>/PGRST20[25]|schema cache|does not exist/i.test(e&&e.message||"")?"the online timers aren't set up on the server yet":(e&&e.message)||"no answer";
 const mvpAdmin=()=>typeof REPORT_ADMIN!=="undefined"&&REPORT_ADMIN===true;
-// a row from the database as the page keeps a timer: kt (or up), the spot, its id, and who logged it (mine; by: their Discord name)
+// a row from the database as the page keeps a timer: kt (or up), the spot, its id, and who logged it (mine; by: their name, on guild boards only)
 function mvpRowEntry(r){const ms=Date.parse(r&&r.killed_at);if(!Number.isFinite(ms))return null;const e={kt:ms};
   if(r.x!=null&&r.y!=null){e.x=+r.x;e.y=+r.y}e.id=+r.id;e.mine=r.mine===true;if(r.by_name)e.by=String(r.by_name).slice(0,40);return e}
 function mvpBoardSet(id,rows){const b=mvpBoard(id),t={},n={};
@@ -202,7 +202,7 @@ function renderMvpMode(){const sh=mvpShared(),on=mvpOnline(),el=$("mvpOnBar");
     ${MVP_GFORM?`<span class="bar"><input id="mvpGuildIn" class="w-l" maxlength="${MVP_GFORM==="join"?300:40}" placeholder="${MVP_GFORM==="join"?"The invite link or code a guildmate copied":"The board's name: your guild's"}" aria-label="${MVP_GFORM==="join"?"Guild board code":"Guild board name"}"><button type="button" class="small primary" id="mvpGuildGo">${MVP_GFORM==="join"?"Join":"Make it"}</button><button type="button" class="small" id="mvpGuildX">Cancel</button></span>`
       :`<button type="button" class="small" id="mvpGuildJoin" title="Open your guild's board with the invite link or code a guildmate gave you">Join a guild board</button><button type="button" class="small" id="mvpGuildNew" title="A board only your guild sees: share its code with them">New guild board</button>`}
     <span class="note">${b.err?`<span class="bad">${esc(b.err)}</span>`:b.ok?`${g?`Only those with its code see ${esc(g.name)}`:`One board for everyone on ${srvName}`} · updated every 10 seconds`:"Loading the online timers…"}</span>
-    <span class="grow"></span>${who?`<span class="note">Logging as <b>${esc(g&&g.nick||who)}</b>${g&&g.nick?"":": players logged in see your name on your kills"}</span>`:g?`<span class="note">${g.nick?`Logging as <b>${esc(g.nick)}</b>, or`:"Log kills here under your name, or"}</span> <button type="button" class="small" id="mvpLogin">Log in with Discord</button>`:`<span class="note">Anyone can look; to log kills,</span> <button type="button" class="small primary" id="mvpLogin">Log in with Discord</button>`}`;
+    <span class="grow"></span>${who?`<span class="note">${g?`Logging as <b>${esc(g.nick||who)}</b>`:`Logged in as <b>${esc(who)}</b>: the public board shows no names`}</span>`:g?`<span class="note">${g.nick?`Logging as <b>${esc(g.nick)}</b>, or`:"Log kills here under your name, or"}</span> <button type="button" class="small" id="mvpLogin">Log in with Discord</button>`:`<span class="note">Anyone can look; to log kills,</span> <button type="button" class="small primary" id="mvpLogin">Log in with Discord</button>`}`;
   const gn=$("mvpGuildIn");if(gn){gn.value=typed;if(focused)gn.focus()}}
 
 // ---- the tab ----

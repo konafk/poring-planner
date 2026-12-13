@@ -387,7 +387,7 @@ declare
   nick_day int := coalesce((select s.value from public.settings s where s.key = 'mvp_guild_nick_per_day'), 300);
 begin
   new.nick := nullif(btrim(new.nick), '');
-  if new.guild is null then new.nick := null; end if;  -- nicknames are for guild boards
+  if new.guild is null then new.nick := null; end if;  -- the public board shows no names
   if (select auth.uid()) is null then
     -- no login: only a kill under a nickname on a guild board
     if tg_op <> 'INSERT' or new.guild is null then raise exception 'Log in with Discord to log MVP kills'; end if;
@@ -440,8 +440,9 @@ revoke update on public.mvp_kills from authenticated;
 grant update (killed_at, x, y, nick) on public.mvp_kills to authenticated;
 
 -- the board of one server, for anyone (board: a guild board's code, or null for the public one): each timer's latest row from the
--- last mvp_keep_days, and how many it has. Who logged it: the nickname it was logged under on a guild board (for all who have the
--- code), else the Discord name, only to players logged in (the public key gets no Discord names); mine marks the caller's own rows
+-- last mvp_keep_days, and how many it has. Who logged it shows on guild boards only (the public board shows no names): the
+-- nickname it was logged under, for all with the code, else the Discord name, only to players logged in; mine marks the caller's
+-- own rows, on any board
 drop function if exists public.mvp_board(text); -- a guild board's code was added
 create or replace function public.mvp_board(srv text, board text default null)
 returns table (id bigint, mvp text, killed_at timestamptz, x smallint, y smallint, kills integer, mine boolean, by_name text)
@@ -452,7 +453,7 @@ language sql stable security definer set search_path = '' as $$
       and k.killed_at > now() - make_interval(days => coalesce((select s.value from public.settings s where s.key = 'mvp_keep_days'), 30)::int)
       and not exists (select 1 from public.banned b where b.user_id = k.user_id))
   select l.id, l.mvp, l.killed_at, l.x, l.y, (select count(*)::int from live c where c.mvp = l.mvp), coalesce(l.user_id = (select auth.uid()), false),
-         coalesce(l.nick, case when (select auth.uid()) is not null then coalesce(u.raw_user_meta_data->'custom_claims'->>'global_name', u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name') end)
+         case when l.guild is not null then coalesce(l.nick, case when (select auth.uid()) is not null then coalesce(u.raw_user_meta_data->'custom_claims'->>'global_name', u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name') end) end
   from (select distinct on (l.mvp) l.* from live l order by l.mvp, l.killed_at desc) l
   left join auth.users u on u.id = l.user_id
 $$;
@@ -465,7 +466,7 @@ create or replace function public.mvp_history(srv text, timer text, board text d
 returns table (id bigint, killed_at timestamptz, x smallint, y smallint, mine boolean, by_name text)
 language sql stable security definer set search_path = '' as $$
   select k.id, k.killed_at, k.x, k.y, coalesce(k.user_id = (select auth.uid()), false),
-         coalesce(k.nick, case when (select auth.uid()) is not null then coalesce(u.raw_user_meta_data->'custom_claims'->>'global_name', u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name') end)
+         case when k.guild is not null then coalesce(k.nick, case when (select auth.uid()) is not null then coalesce(u.raw_user_meta_data->'custom_claims'->>'global_name', u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name') end) end
   from public.mvp_kills k left join auth.users u on u.id = k.user_id
   where k.server = srv and k.guild is not distinct from board and k.mvp = timer
     and k.killed_at > now() - make_interval(days => coalesce((select s.value from public.settings s where s.key = 'mvp_keep_days'), 30)::int)

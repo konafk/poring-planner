@@ -208,13 +208,13 @@ await t("MVP kills: logged in only, stamped as the player; repeats skipped, limi
   await fails(2, `insert into public.mvp_kills (server, mvp, killed_at) values ('skadi', 'prontera', now())`, [], /check constraint/);
   await fails(2, `insert into public.mvp_kills (server, mvp, killed_at, x) values ('skadi', 'b_an_d02', now(), 5)`, [], /check constraint/);
   await fails(5, `insert into public.mvp_kills (server, mvp, killed_at) values ('skadi', 'b_an_d02', now())`, [], /can't log/);  // banned
-  // the board: each timer's latest, for anyone; names only for players logged in, mine for their own
+  // the board: each timer's latest, for anyone; no names on the public board, even logged in, but mine for your own
   await kill(3, "b_prt_d04", 200);
   const pub = await as(0, `select * from public.mvp_board('skadi') order by mvp`);
   assert.deepEqual(pub.map(r => [r.mvp, r.kills, r.by_name, r.mine]), [["b_prt_d04", 2, null, false], ["b_prt_d04_z", 1, null, false]]);
   assert.deepEqual([pub[0].x, pub[0].y], [100, 90]);
   const four = await as(4, `select * from public.mvp_board('skadi') order by mvp`);
-  assert.deepEqual([four[0].by_name, four[0].mine, four[1].mine], ["p4", true, false]);
+  assert.deepEqual([four[0].by_name, four[0].mine, four[1].mine], [null, true, false]);
   assert.equal((await as(0, `select * from public.mvp_history('skadi', 'b_prt_d04')`)).length, 2);
   // a player fixes their own kill's time and spot, not its timer or anyone else's; a fix onto another kill's time is refused
   await as(4, `update public.mvp_kills set killed_at = now() - interval '35 minutes', x = 101, y = 91 where id = $1`, [k[0].id]);
@@ -272,12 +272,17 @@ await t("MVP guild boards: made by a player logged in, seen only with the code, 
   await fails(0, `update public.mvp_kills set nick = 'Momo' where guild = $1`, [code], /permission denied/);   // and can't fix a kill
   await fails(0, `insert into public.mvp_kills (user_id, server, mvp, killed_at, guild, nick) values ($2, 'loki', 'b_maz_d03', now(), $1, 'Momo')`, [code, U(4)], /permission denied/);  // can't pose as a player
   await fails(0, `delete from public.mvp_kills where guild = $1`, [code], /permission denied/);
-  // a player's own nickname on a guild board shows instead of their Discord name; on the public board there's none
+  // a player's nickname on a guild board shows instead of their Discord name; the public board shows no names, nickname or not
   await as(4, `insert into public.mvp_kills (server, mvp, killed_at, guild, nick) values ('loki', 'b_maz_d03', now() - interval '1 minute', $1, 'Kaze')`, [code]);
   assert.equal((await as(0, `select by_name from public.mvp_board('loki', $1) where mvp = 'b_maz_d03'`, [code]))[0].by_name, "Kaze");
   await as(4, `insert into public.mvp_kills (server, mvp, killed_at, nick) values ('loki', 'b_maz_d03', now() - interval '1 minute', 'Kaze')`);
-  assert.equal((await as(0, `select by_name from public.mvp_board('loki') where mvp = 'b_maz_d03'`))[0].by_name, null);
-  assert.equal((await as(3, `select by_name from public.mvp_board('loki') where mvp = 'b_maz_d03'`))[0].by_name, "p4");
+  assert.equal((await as(3, `select by_name from public.mvp_board('loki') where mvp = 'b_maz_d03'`))[0].by_name, null);
+  assert.deepEqual(await as(4, `select by_name, mine from public.mvp_board('loki') where mvp = 'b_maz_d03'`), [{ by_name: null, mine: true }]);   // still yours
+  assert.equal((await db.query(`select nick from public.mvp_kills where guild is null and mvp = 'b_maz_d03' and server = 'loki'`)).rows[0].nick, null);  // not kept
+  // on a guild board without a nickname: the Discord name, to players logged in only
+  await as(4, `insert into public.mvp_kills (server, mvp, killed_at, guild) values ('loki', 'b_gef_f03_z', now(), $1)`, [code]);
+  assert.equal((await as(0, `select by_name from public.mvp_board('loki', $1) where mvp = 'b_gef_f03_z'`, [code]))[0].by_name, null);
+  assert.equal((await as(3, `select by_name from public.mvp_board('loki', $1) where mvp = 'b_gef_f03_z'`, [code]))[0].by_name, "p4");
   // the board's maker deletes a kill logged with only a nickname; a guildmate can't
   await as(4, `delete from public.mvp_kills where guild = $1 and nick = 'Momo'`, [code]);
   assert.equal((await as(0, `select * from public.mvp_board('loki', $1) where mvp = 'b_pay_d04'`, [code])).length, 1);
