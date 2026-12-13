@@ -51,6 +51,7 @@ The login is kept in its own browser storage, apart from the accounts, so backup
 - **Ban:** insert their user id into **Table Editor → banned** (with a reason if you like), or in the SQL Editor: `insert into public.banned (user_id, reason) values ('<user id>', 'fake prices');`. Delete the row to unban.
 - **Change a limit:** edit the value in **Table Editor → settings** (each row says what it does).
 - **Problem reports:** read them on the site in **Settings → Problem reports** (logged in as an admin), or in **Table Editor → problems**. Clear old done ones with `delete from public.problems where done and created_at < now() - interval '90 days';`
+- **Public MVP board on or off:** `update public.settings set value = 1 where key = 'mvp_public';` turns the public board on, `0` off (it starts off). Off, nobody logs on it, `mvp_board` and `mvp_history` give nothing for it, and the page leaves it out: only guild boards and Offline. Its kills stay, and come back when it's on again. The page asks (`mvp_public`) when it loads and every 10 minutes.
 - **Fake MVP kills:** `select k.*, u.raw_user_meta_data->>'full_name' from public.mvp_kills k left join auth.users u on u.id = k.user_id order by k.created_at desc limit 100;` shows the latest with who logged them; ban the account as above and its kills leave the board.
 - **Clear old reports** (they stop counting after 30 days, but stay in the table): `delete from public.reports where created_at < now() - interval '90 days';`
 
