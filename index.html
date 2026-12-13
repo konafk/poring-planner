@@ -724,7 +724,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
   </section>
 
   <section class="card" id="mvpCard" data-tab="mvp">
-    <div class="bar"><h2 class="grow">MVP tracker</h2><span class="seg segSm" role="radiogroup" aria-label="View" id="mvpView"></span><span id="mvpModeWrap" hidden><span class="seg segSm" role="radiogroup" aria-label="Timers" id="mvpMode"></span></span><label class="bar note">Server <select id="mvpServer" aria-label="Game server"></select></label></div>
+    <div class="bar"><h2 class="grow">MVP tracker</h2><span class="note" id="mvpSync" title="The online board is updated every 10 seconds" hidden>10s</span><span class="seg segSm" role="radiogroup" aria-label="View" id="mvpView"></span><span id="mvpModeWrap" hidden><span class="seg segSm" role="radiogroup" aria-label="Timers" id="mvpMode"></span></span><label class="bar note">Server <select id="mvpServer" aria-label="Game server"></select></label></div>
     <div class="bar mvpOnBar" id="mvpOnBar" hidden></div>
     <ol class="mvpList mt" id="mvpList" aria-label="When each MVP spawns" hidden></ol>
     <div class="note mvpFull">Press <b>Killed</b> when the kill broadcast shows on screen, not when the MVP falls: the respawn counts from the broadcast. Normal and PvP rooms each have their own MVP and their own timer. Came late? ✎ sets the time from the tomb and where it died.</div>
