@@ -2,6 +2,11 @@
 // log button opens it, and it pops up once on Home when there's a day newer than the last one you saw (js/updates.js).
 // Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
 const SITE_UPDATES=[
+  {date:"2026-12-13",items:[
+    "Cards that change the damage you take now count: Horn, Alligator and Jeniffer cut hits from ranged monsters, High Orc and Orc Lord reflect melee hits, Tao Gunka and Golden Thief Bug lower your equipment DEF",
+    "Cards that cast when you're hit now count: Clock's Guard (with a shield), Amon Ra's Kyrie Eleison and Dark Lord's Meteor Storm",
+    "A card counts only in an item you wear, up to the item's card slots",
+    "Every monster's attack range is known (Nordfeld's all attack in melee), and 69 more monsters have their skills, poison and assist"]},
   {date:"2026-12-12",items:[
     "Update log: this popup, on Home. It opens once whenever something new has gone live",
     "Report a problem: tell the site's owner what's wrong or missing, without leaving the page",
