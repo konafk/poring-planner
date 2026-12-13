@@ -133,7 +133,8 @@ a.brand:hover .brandTxt b{color:var(--accent)}
   .compact .brand{padding:2px 0 10px}
   .compact .brandTxt,.compact .tabs button span,.compact .iconBtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .compact .tabs{width:100%}
-  .compact .tabs .navGrp{font-size:0;padding:0;margin:8px 10px;height:1px;width:auto;background:var(--side-line);pointer-events:none}
+  /* a group's heading is a divider line here: min-height undoes .tabs button's 36px, which made it a grey block */
+  .compact .tabs .navGrp{font-size:0;padding:0;margin:8px 10px;height:1px;min-height:0;width:auto;background:var(--side-line);pointer-events:none}
   .compact .navGrp>*{display:none}
   .compact .tabs button,.compact .iconBtn{justify-content:center;padding:10px 0;width:100%}
   .compact .sideFoot{width:100%}
@@ -872,8 +873,11 @@ body:has(#mvpCard:not([hidden])) :is(#quickLog,#qlFab){display:none!important}
 .searchBtn span{flex:1}
 .searchBtn:hover{background:var(--side-hover);border-color:var(--side-line-strong);color:var(--side-fg)}
 .searchBtn kbd,.jump kbd{font-family:var(--mono);font-size:11px;padding:0 6px;border-radius:calc(5px*var(--sq));border:1px solid currentColor;opacity:.7}
-.compact .searchBtn{justify-content:center;padding:10px 0;width:100%}
-.compact .searchBtn span,.compact .searchBtn kbd{display:none}
+/* the compact sidebar only: in a narrower window search sits in the top row, where a full width pushed out the group menus */
+@media (min-width:1024px){
+  .compact .searchBtn{justify-content:center;padding:10px 0;width:100%}
+  .compact .searchBtn span,.compact .searchBtn kbd{display:none}
+}
 .jump{width:min(620px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 80px));margin:12vh auto auto;padding:0;border:1px solid var(--line);border-radius:calc(16px*var(--sq));background:var(--surface);color:var(--fg);box-shadow:var(--shadow-pop);overflow:hidden}
 .jump[open]{display:flex;flex-direction:column;animation:dlgIn .18s cubic-bezier(.2,.8,.2,1)}
 .jump::backdrop{background:rgba(10,10,12,.5);backdrop-filter:blur(2px)}
