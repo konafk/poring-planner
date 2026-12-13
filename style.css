@@ -1631,6 +1631,18 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 .mvpLaneName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mvpTrack{position:relative;height:14px;border-radius:calc(4px*var(--sq));background:var(--grid)}
 .mvpTrack>i{position:absolute;top:0;bottom:0;border-radius:inherit;background:var(--accent)}.mvpTrack>i.open{background:var(--warn)}.mvpTrack>i.up{background:var(--good)}
+/* List view: only each MVP and when it spawns */
+#mvpCard.mvpCompact :is(.mvpFull,#mvpHow,#mvpNext,#mvpSet){display:none}
+.mvpList{list-style:none;margin:0;padding:0}
+.mvpList li{display:flex;align-items:center;gap:12px;padding:5px 2px;border-bottom:1px solid var(--line)}
+.mvpList li:last-child{border-bottom:0}
+.mvpList .mvpLiName{flex:1;min-width:0;font-weight:600}
+.mvpList .mvpLiName button{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px}
+.mvpList .mvpLiName button:hover{color:var(--brand);text-decoration-color:currentColor}
+.mvpList .mvpLiTime{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mvpList .mvpLiTime .note{margin-left:8px}
+.mvpList li.open .mvpLiTime b{color:var(--warn)}.mvpList li.up .mvpLiTime b{color:var(--good)}
+.mvpList li.none,.mvpList li.unknown{opacity:.6}
 .mvpLane{border-radius:calc(4px*var(--sq));outline-offset:2px}.mvpLane:hover,.mvpLane:focus-visible{background:var(--accent-soft)}
 .mvpLaneTip{position:absolute;bottom:calc(100% + 4px);z-index:3;display:none;padding:3px 8px;border-radius:calc(6px*var(--sq));background:var(--fg);color:var(--bg);font-size:12px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 .mvpLane:hover .mvpLaneTip,.mvpLane:focus-visible .mvpLaneTip{display:block}

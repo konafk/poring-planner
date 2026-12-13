@@ -45,7 +45,7 @@ function mvpClean(o){o=objOr(o);const servers={};
   const hide={};Object.entries(objOr(c.hide)).forEach(([k,v])=>{if(v===true&&MVP_BY_KEY.has(k))hide[k]=true});
   const warn=Math.round(+c.warn);
   return {server:MKT_SERVERS.some(([k])=>k===o.server)?o.server:typeof state!=="undefined"&&state.mktServer||"skadi",servers,
-    cfg:{mode:c.mode==="local"?"local":"online",...mvpGuildsClean(c),zone:["n","z"].includes(c.zone)?c.zone:"",sort:["none","name","level","kill","killOld"].includes(c.sort)?c.sort:"",q:typeof c.q==="string"?c.q.slice(0,40):"",warn:Number.isFinite(warn)&&warn>=0&&warn<=60?warn:5,sound:c.sound!==false,notify:c.notify===true,mute,hide,showHidden:c.showHidden===true,win}}}
+    cfg:{mode:c.mode==="local"?"local":"online",...mvpGuildsClean(c),zone:["n","z"].includes(c.zone)?c.zone:"",sort:["none","name","level","kill","killOld"].includes(c.sort)?c.sort:"",q:typeof c.q==="string"?c.q.slice(0,40):"",warn:Number.isFinite(warn)&&warn>=0&&warn<=60?warn:5,sound:c.sound!==false,notify:c.notify===true,mute,hide,showHidden:c.showHidden===true,win,view:c.view==="list"?"list":"full"}}}
 // the guild boards joined: [{code, name, own: you made it, nick: the name you log under on it}] (up to 20), and board: the one picked ("" the public board)
 const MVP_CODE=/^[a-z0-9]{12,40}$/;
 function mvpGuildsClean(c){const seen=new Set(),guilds=(Array.isArray(c.guilds)?c.guilds:[]).map(objOr)
@@ -109,7 +109,7 @@ const mvpBoard=(id=mvpBoardId())=>MVP_ON[id]||(MVP_ON[id]={t:{},h:{},n:{},at:0,o
 // what went wrong, in words: a table or function the database doesn't have yet means schema.sql hasn't been run with them
 const mvpErr=e=>/PGRST20[25]|schema cache|does not exist/i.test(e&&e.message||"")?"the online timers aren't set up on the server yet":(e&&e.message)||"no answer";
 const mvpAdmin=()=>typeof REPORT_ADMIN!=="undefined"&&REPORT_ADMIN===true;
-// a row from the database as the page keeps a timer: kt (or up), the spot, its id, and who logged it (mine; by: their Discord name)
+// a row from the database as the page keeps a timer: kt (or up), the spot, its id, and who logged it (mine; by: their name, on guild boards only)
 function mvpRowEntry(r){const ms=Date.parse(r&&r.killed_at);if(!Number.isFinite(ms))return null;const e={kt:ms};
   if(r.x!=null&&r.y!=null){e.x=+r.x;e.y=+r.y}e.id=+r.id;e.mine=r.mine===true;if(r.by_name)e.by=String(r.by_name).slice(0,40);return e}
 function mvpBoardSet(id,rows){const b=mvpBoard(id),t={},n={};
@@ -191,7 +191,7 @@ function mvpGuildLeave(){const g=MVPT.cfg.guilds.find(x=>x.code===MVPT.cfg.board
   mvpSave(o=>{o.cfg.guilds=o.cfg.guilds.filter(x=>x.code!==g.code);o.cfg.board=""});MVP_SIG="";mvpLoad(true);renderMvp()}
 // Offline / Online, and the line under it: who you're logged in as, or the login
 function renderMvpMode(){const sh=mvpShared(),on=mvpOnline(),el=$("mvpOnBar");
-  $("mvpModeWrap").hidden=!sh;
+  $("mvpModeWrap").hidden=!sh;$("mvpSync").hidden=!(on&&mvpBoard().ok&&!mvpBoard().err);mvpSyncTxt();   // in the header: when the board updates next
   $("mvpMode").innerHTML=[["local","Offline"],["online","Online"]].map(([k,l])=>`<button type="button" role="radio" data-mvpmode="${k}" aria-checked="${(on?"online":"local")===k}" title="${k==="local"?"Your own timers, kept in this browser: no login, works offline":"One board for everyone on this server: anyone can see it, players logged in with Discord log kills"}">${l}</button>`).join("");
   if(!sh){el.hidden=true;return}el.hidden=false;
   if(!on){el.innerHTML=`<span class="note">Offline: these timers are yours alone, kept in this browser. <b>Online</b> shows one board for everyone on this server.</span>`;return}
@@ -201,8 +201,8 @@ function renderMvpMode(){const sh=mvpShared(),on=mvpOnline(),el=$("mvpOnBar");
     ${g?`<label class="bar note" title="The name your kills show on this board. With it you log here without a Discord login">Your name <input id="mvpNick" class="w-m" maxlength="24" placeholder="as in game" value="${esc(g.nick||"")}" aria-label="Your name on this guild board"></label><button type="button" class="small" id="mvpGuildInvite" title="A link that opens this board for a guildmate: anyone with it sees the board">Copy invite link</button><button type="button" class="small" id="mvpGuildCopy" title="Just the code, for Join a guild board: anyone with it sees this board">Copy code</button><button type="button" class="small" id="mvpGuildLeave" title="Take this board off your list (it stays for the others)">Leave</button>`:""}
     ${MVP_GFORM?`<span class="bar"><input id="mvpGuildIn" class="w-l" maxlength="${MVP_GFORM==="join"?300:40}" placeholder="${MVP_GFORM==="join"?"The invite link or code a guildmate copied":"The board's name: your guild's"}" aria-label="${MVP_GFORM==="join"?"Guild board code":"Guild board name"}"><button type="button" class="small primary" id="mvpGuildGo">${MVP_GFORM==="join"?"Join":"Make it"}</button><button type="button" class="small" id="mvpGuildX">Cancel</button></span>`
       :`<button type="button" class="small" id="mvpGuildJoin" title="Open your guild's board with the invite link or code a guildmate gave you">Join a guild board</button><button type="button" class="small" id="mvpGuildNew" title="A board only your guild sees: share its code with them">New guild board</button>`}
-    <span class="note">${b.err?`<span class="bad">${esc(b.err)}</span>`:b.ok?`${g?`Only those with its code see ${esc(g.name)}`:`One board for everyone on ${srvName}`} · updated every 10 seconds`:"Loading the online timers…"}</span>
-    <span class="grow"></span>${who?`<span class="note">Logging as <b>${esc(g&&g.nick||who)}</b>${g&&g.nick?"":": players logged in see your name on your kills"}</span>`:g?`<span class="note">${g.nick?`Logging as <b>${esc(g.nick)}</b>, or`:"Log kills here under your name, or"}</span> <button type="button" class="small" id="mvpLogin">Log in with Discord</button>`:`<span class="note">Anyone can look; to log kills,</span> <button type="button" class="small primary" id="mvpLogin">Log in with Discord</button>`}`;
+    <span class="note">${b.err?`<span class="bad">${esc(b.err)}</span>`:b.ok?g?`Only those with its code see ${esc(g.name)}`:"":"Loading the online timers…"}</span>
+    <span class="grow"></span>${who?`<span class="note">${g?`Logging as <b>${esc(g.nick||who)}</b>`:`Logged in as <b>${esc(who)}</b>: the public board shows no names`}</span>`:g?`<span class="note">${g.nick?`Logging as <b>${esc(g.nick)}</b>, or`:"Log kills here under your name, or"}</span> <button type="button" class="small" id="mvpLogin">Log in with Discord</button>`:`<button type="button" class="small primary" id="mvpLogin" title="Anyone can look at the board; logging kills on it needs a Discord login">Login with Discord to log</button>`}`;
   const gn=$("mvpGuildIn");if(gn){gn.value=typed;if(focused)gn.focus()}}
 
 // ---- the tab ----
@@ -218,6 +218,7 @@ function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=MVP_SHOWN
   $("mvpSortWhen").querySelector("span").textContent=c.sort==="none"?" · not logged first":byMvp||byKill?"":" · soonest first";
   $("mvpServer").innerHTML=MKT_SERVERS.map(([k,l])=>`<option value="${k}" ${k===MVPT.server?"selected":""}>${esc(l)}</option>`).join("");
   renderMvpMode();
+  $("mvpView").innerHTML=[["full","Full"],["list","List"]].map(([k,l])=>`<button type="button" role="radio" data-mvpview="${k}" aria-checked="${c.view===k}" title="${k==="full"?"Every detail, the buttons and the timeline":"Just each MVP and when it spawns"}">${l}</button>`).join("");
   $("mvpZone").innerHTML=[["","All"],["n","Normal"],["z","PvP"]].map(([k,l])=>`<button type="button" role="radio" data-mvpzone="${k}" aria-checked="${c.zone===k}">${l}</button>`).join("");
   if(document.activeElement!==$("mvpQ"))$("mvpQ").value=c.q;
   // Show hidden: only when some are hidden, with how many
@@ -239,15 +240,28 @@ function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=MVP_SHOWN
   $("mvpWarn").value=c.warn;$("mvpSound").checked=c.sound;$("mvpNotify").checked=c.notify&&typeof Notification!=="undefined"&&Notification.permission==="granted";
   ["n","z"].forEach(z=>{$(`mvpWin_${z}_a`).value=mvpWin(z)[0];$(`mvpWin_${z}_b`).value=mvpWin(z)[1]});
   mvpTick(now)}
+// List view: each MVP the filters show (not hidden ones) and when it spawns, soonest first; nothing else on the card. Its name
+// opens ✎ (the kill time). Drawn again only when the words change, keeping the name focused, so a click or Tab isn't lost
+function renderMvpList(now){const el=$("mvpList"),on=MVPT.cfg.view==="list";$("mvpCard").classList.toggle("mvpCompact",on);el.hidden=!on;if(!on)return;
+  const list=MVP_SHOWN().filter(mvpLive).sort((a,b)=>mvpSort(a,b,now));
+  const html=list.map(m=>{const st=mvpStat(m,now);
+    const [t,sub]=st.s==="wait"?[`${mvpClock(st.A)}–${mvpClock(st.B)}`,`in ${mvpDur(st.A-now)}`]:st.s==="open"?[`now – ${mvpClock(st.B)}`,`${mvpDur(st.B-now)} left`]
+      :st.s==="up"?["up",`since ${mvpClock(st.from)}`]:st.s==="stale"?["not known",""]:["not logged",""];
+    return `<li class="${st.s==="stale"?"unknown":st.s}">${mobIcon(m.id,1,"mvpPic")}<span class="mvpLiName"><button type="button" data-mvpedit="${m.key}" title="Enter when it died: the tomb's time, or now">${esc(mvpName(m))}</button>${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"><b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}</span></li>`}).join("")
+    ||`<li class="note">No MVP matches.</li>`;
+  if(html===el.dataset.drawn)return;const f=document.activeElement,k=f&&el.contains(f)?f.dataset.mvpedit:null;
+  el.innerHTML=html;el.dataset.drawn=html;if(k)el.querySelector(`[data-mvpedit="${k}"]`)?.focus()}
+// the header's countdown to the online board's next update (mvpTimer reloads it once MVP_POLL has passed)
+function mvpSyncTxt(){const el=$("mvpSync");if(el.hidden)return;const b=mvpBoard();
+  el.textContent=b.busy?"Updating…":`Update in ${Math.max(1,Math.ceil((b.at+MVP_POLL-Date.now())/1000))}s`}
 // once a second while the tab is open: the countdowns and bars, the timeline, and the whole list when a timer changes state
 function mvpTick(now=Date.now()){const list=MVP_SHOWN(),sig=list.map(m=>m.key+mvpStat(m,now).s).sort().join();
   if(sig!==MVP_SIG&&MVP_SIG){MVP_SIG=sig;renderMvp();return}MVP_SIG=sig;
   list.forEach(m=>{const st=mvpStat(m,now),l=mvpLine(m,st,now),t=document.querySelector(`[data-mvpt="${m.key}"]`);if(!t)return;
     t.textContent=l.t;document.querySelector(`[data-mvps="${m.key}"]`).textContent=l.sub;
     document.querySelector(`[data-mvpb="${m.key}"]`).style.width=`${Math.max(0,Math.min(1,l.p))*100}%`});
-  renderMvpNext(now,list.filter(mvpLive));
-  const up=list.filter(m=>["open","up"].includes(mvpStat(m,now).s)).length;
-  $("mvpCount").textContent=`${list.filter(m=>mvpStat(m,now).s!=="none").length} of ${list.length} logged · ${up} up or in their window now`}
+  renderMvpNext(now,list.filter(mvpLive));renderMvpList(now);mvpSyncTxt();
+}
 // the next three hours: a bar for each window, now at the left; an MVP up now gets a bar across the whole span, first
 const MVP_SPAN_H=3;
 function renderMvpNext(now,list){const span=MVP_SPAN_H*36e5,end=now+span,pc=t=>Math.max(0,Math.min(100,(t-now)/span*100));
@@ -483,6 +497,7 @@ $("mvpCard").addEventListener("change",async e=>{const t=e.target;
 // the card's heading (Offline / Online, Server) shows in the page's header, outside the card, so these listen on their own
 $("mvpMode").addEventListener("click",e=>{const b=e.target.closest("[data-mvpmode]");if(!b)return;
   mvpSave(o=>{o.cfg.mode=b.dataset.mvpmode});MVP_SIG="";if(mvpOnline())mvpLoad(true);renderMvp()});
+$("mvpView").addEventListener("click",e=>{const b=e.target.closest("[data-mvpview]");if(!b)return;mvpSave(o=>{o.cfg.view=b.dataset.mvpview});renderMvp()});
 $("mvpServer").addEventListener("change",e=>{mvpSave(o=>{o.server=e.target.value});MVP_SIG="";if(mvpOnline())mvpLoad(true);renderMvp()});
 // Enter in the guild board box does what its button does
 $("mvpCard").addEventListener("keydown",e=>{if(e.target.id==="mvpGuildIn"&&e.key==="Enter"){e.preventDefault();$("mvpGuildGo").click()}if(e.target.id==="mvpGuildIn"&&e.key==="Escape"){MVP_GFORM="";renderMvpMode()}});

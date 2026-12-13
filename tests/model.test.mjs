@@ -4779,7 +4779,8 @@ t("MVP tracker: the online board, and the offline timers kept apart", () => {
   const now = Math.floor(Date.now() / 1000) * 1000, m = 6e4, iso = t => new Date(t).toISOString();
   run(`mvpSave(o=>{o.server="skadi";o.cfg.mode="local";o.servers.skadi.t={b_prt_d04:{kt:${now - 100 * m}}};o.servers.skadi.h={}})`);
   assert.equal(run(`mvpClean({cfg:{mode:"online"}}).cfg.mode`), "online"); assert.equal(run(`mvpClean({cfg:{mode:"x"}}).cfg.mode`), "online");
-  assert.equal(run(`mvpClean({}).cfg.mode`), "online"); assert.equal(run(`mvpClean({cfg:{mode:"local"}}).cfg.mode`), "local");   // online first; the last pick kept
+  assert.equal(run(`mvpClean({}).cfg.mode`), "online");
+  assert.equal(run(`mvpClean({}).cfg.view`), "full"); assert.equal(run(`mvpClean({cfg:{view:"list"}}).cfg.view`), "list"); assert.equal(run(`mvpClean({cfg:{view:"x"}}).cfg.view`), "full"); assert.equal(run(`mvpClean({cfg:{mode:"local"}}).cfg.mode`), "local");   // online first; the last pick kept
   // online: the timers come from the database's board, with who logged each; the offline ones stay in storage untouched
   run(`mvpSave(o=>{o.cfg.mode="online"})`);
   assert.equal(run(`mvpOnline()`), true);
