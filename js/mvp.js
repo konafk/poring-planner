@@ -321,7 +321,8 @@ function mvpEdit(key){const m=MVP_BY_KEY.get(key),e=mvpSrv().t[key],on=mvpOnline
   $("mvpDlgTitle").innerHTML=`${mobIcon(m.id,1,"mvpPic")}<span>${esc(mvpName(m))} <span class="pill ${m.zone==="z"?"down":""}">${MVP_ZONES[m.zone]}</span></span>`;
   const door=mvpDoor(m);
   $("mvpDlgSub").innerHTML=`${esc(mapName(m.map)||m.map)} MVP room${m.zone==="z"?" (PvP channel)":""}${door?` · way in ${naviTag(`${mapCode(m.map)} ${door[0]} ${door[1]}`)}${m.zone==="z"?" on the PvP channel":""}`:""}`;
-  $("mvpKt").value=dtLocal(e&&e.kt!=null?e.kt:Date.now());renderMvpDlg();$("mvpDlg").showModal()}
+  // Died at: now, for a new kill; while it's still waiting to respawn, the logged kill's time (to fix it or mark where it died)
+  $("mvpKt").value=dtLocal(e&&e.kt!=null&&mvpStat(m).s==="wait"?e.kt:Date.now());renderMvpDlg();$("mvpDlg").showModal()}
 function renderMvpDlg(){const m=MVP_BY_KEY.get(MVP_ED.key),h=mvpSrv().h[m.key]||[],[w,hh]=m.size,sq=Math.max(w,hh),v=typeof MINIMAPS!=="undefined"&&MINIMAPS[m.map];
   const at=(x,y)=>`left:${((sq-w)/2+x)/sq*100}%;top:${((sq-hh)/2+hh-y)/sq*100}%`;
   const spots=h.filter(k=>k.x!=null&&!(k.kt===MVP_ED.old&&MVP_ED.x!=null)).map(k=>`<span class="mvpSpot old" style="${at(k.x,k.y)}" title="${esc(`${mvpWhen(k.kt)} (${k.x}, ${k.y})`)}"></span>`).join("");
