@@ -191,7 +191,7 @@ function mvpGuildLeave(){const g=MVPT.cfg.guilds.find(x=>x.code===MVPT.cfg.board
   mvpSave(o=>{o.cfg.guilds=o.cfg.guilds.filter(x=>x.code!==g.code);o.cfg.board=""});MVP_SIG="";mvpLoad(true);renderMvp()}
 // Offline / Online, and the line under it: who you're logged in as, or the login
 function renderMvpMode(){const sh=mvpShared(),on=mvpOnline(),el=$("mvpOnBar");
-  $("mvpModeWrap").hidden=!sh;$("mvpSync").hidden=!(on&&mvpBoard().ok&&!mvpBoard().err);   // in the header: how often the board updates
+  $("mvpModeWrap").hidden=!sh;$("mvpSync").hidden=!(on&&mvpBoard().ok&&!mvpBoard().err);mvpSyncTxt();   // in the header: when the board updates next
   $("mvpMode").innerHTML=[["local","Offline"],["online","Online"]].map(([k,l])=>`<button type="button" role="radio" data-mvpmode="${k}" aria-checked="${(on?"online":"local")===k}" title="${k==="local"?"Your own timers, kept in this browser: no login, works offline":"One board for everyone on this server: anyone can see it, players logged in with Discord log kills"}">${l}</button>`).join("");
   if(!sh){el.hidden=true;return}el.hidden=false;
   if(!on){el.innerHTML=`<span class="note">Offline: these timers are yours alone, kept in this browser. <b>Online</b> shows one board for everyone on this server.</span>`;return}
@@ -251,13 +251,16 @@ function renderMvpList(now){const el=$("mvpList"),on=MVPT.cfg.view==="list";$("m
     ||`<li class="note">No MVP matches.</li>`;
   if(html===el.dataset.drawn)return;const f=document.activeElement,k=f&&el.contains(f)?f.dataset.mvpedit:null;
   el.innerHTML=html;el.dataset.drawn=html;if(k)el.querySelector(`[data-mvpedit="${k}"]`)?.focus()}
+// the header's countdown to the online board's next update (mvpTimer reloads it once MVP_POLL has passed)
+function mvpSyncTxt(){const el=$("mvpSync");if(el.hidden)return;const b=mvpBoard();
+  el.textContent=b.busy?"Updating…":`Update in ${Math.max(1,Math.ceil((b.at+MVP_POLL-Date.now())/1000))}s`}
 // once a second while the tab is open: the countdowns and bars, the timeline, and the whole list when a timer changes state
 function mvpTick(now=Date.now()){const list=MVP_SHOWN(),sig=list.map(m=>m.key+mvpStat(m,now).s).sort().join();
   if(sig!==MVP_SIG&&MVP_SIG){MVP_SIG=sig;renderMvp();return}MVP_SIG=sig;
   list.forEach(m=>{const st=mvpStat(m,now),l=mvpLine(m,st,now),t=document.querySelector(`[data-mvpt="${m.key}"]`);if(!t)return;
     t.textContent=l.t;document.querySelector(`[data-mvps="${m.key}"]`).textContent=l.sub;
     document.querySelector(`[data-mvpb="${m.key}"]`).style.width=`${Math.max(0,Math.min(1,l.p))*100}%`});
-  renderMvpNext(now,list.filter(mvpLive));renderMvpList(now);
+  renderMvpNext(now,list.filter(mvpLive));renderMvpList(now);mvpSyncTxt();
 }
 // the next three hours: a bar for each window, now at the left; an MVP up now gets a bar across the whole span, first
 const MVP_SPAN_H=3;
