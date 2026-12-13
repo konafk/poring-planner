@@ -871,8 +871,11 @@ button.tile:hover{border-color:var(--line-strong)}
 .searchBtn span{flex:1}
 .searchBtn:hover{background:var(--side-hover);border-color:var(--side-line-strong);color:var(--side-fg)}
 .searchBtn kbd,.jump kbd{font-family:var(--mono);font-size:11px;padding:0 6px;border-radius:calc(5px*var(--sq));border:1px solid currentColor;opacity:.7}
-.compact .searchBtn{justify-content:center;padding:10px 0;width:100%}
-.compact .searchBtn span,.compact .searchBtn kbd{display:none}
+/* the compact sidebar only: in a narrower window search sits in the top row, where a full width pushed out the group menus */
+@media (min-width:1024px){
+  .compact .searchBtn{justify-content:center;padding:10px 0;width:100%}
+  .compact .searchBtn span,.compact .searchBtn kbd{display:none}
+}
 .jump{width:min(620px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 80px));margin:12vh auto auto;padding:0;border:1px solid var(--line);border-radius:calc(16px*var(--sq));background:var(--surface);color:var(--fg);box-shadow:var(--shadow-pop);overflow:hidden}
 .jump[open]{display:flex;flex-direction:column;animation:dlgIn .18s cubic-bezier(.2,.8,.2,1)}
 .jump::backdrop{background:rgba(10,10,12,.5);backdrop-filter:blur(2px)}
