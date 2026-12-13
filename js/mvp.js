@@ -247,7 +247,7 @@ function renderMvpList(now){const el=$("mvpList"),on=MVPT.cfg.view==="list";$("m
   const html=list.map(m=>{const st=mvpStat(m,now);
     const [t,sub]=st.s==="wait"?[`${mvpClock(st.A)}–${mvpClock(st.B)}`,`in ${mvpDur(st.A-now)}`]:st.s==="open"?[`now – ${mvpClock(st.B)}`,`${mvpDur(st.B-now)} left`]
       :st.s==="up"?["up",`since ${mvpClock(st.from)}`]:st.s==="stale"?["not known",""]:["not logged",""];
-    return `<li class="${st.s==="stale"?"unknown":st.s}"><span class="mvpLiName"><button type="button" data-mvpedit="${m.key}" title="Enter when it died: the tomb's time, or now">${esc(mvpName(m))}</button>${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"><b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}</span></li>`}).join("")
+    return `<li class="${st.s==="stale"?"unknown":st.s}">${mobIcon(m.id,1,"mvpPic")}<span class="mvpLiName"><button type="button" data-mvpedit="${m.key}" title="Enter when it died: the tomb's time, or now">${esc(mvpName(m))}</button>${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"><b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}</span></li>`}).join("")
     ||`<li class="note">No MVP matches.</li>`;
   if(html===el.dataset.drawn)return;const f=document.activeElement,k=f&&el.contains(f)?f.dataset.mvpedit:null;
   el.innerHTML=html;el.dataset.drawn=html;if(k)el.querySelector(`[data-mvpedit="${k}"]`)?.focus()}
