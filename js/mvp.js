@@ -201,8 +201,8 @@ function renderMvpMode(){const sh=mvpShared(),on=mvpOnline(),el=$("mvpOnBar");
     ${g?`<label class="bar note" title="The name your kills show on this board. With it you log here without a Discord login">Your name <input id="mvpNick" class="w-m" maxlength="24" placeholder="as in game" value="${esc(g.nick||"")}" aria-label="Your name on this guild board"></label><button type="button" class="small" id="mvpGuildInvite" title="A link that opens this board for a guildmate: anyone with it sees the board">Copy invite link</button><button type="button" class="small" id="mvpGuildCopy" title="Just the code, for Join a guild board: anyone with it sees this board">Copy code</button><button type="button" class="small" id="mvpGuildLeave" title="Take this board off your list (it stays for the others)">Leave</button>`:""}
     ${MVP_GFORM?`<span class="bar"><input id="mvpGuildIn" class="w-l" maxlength="${MVP_GFORM==="join"?300:40}" placeholder="${MVP_GFORM==="join"?"The invite link or code a guildmate copied":"The board's name: your guild's"}" aria-label="${MVP_GFORM==="join"?"Guild board code":"Guild board name"}"><button type="button" class="small primary" id="mvpGuildGo">${MVP_GFORM==="join"?"Join":"Make it"}</button><button type="button" class="small" id="mvpGuildX">Cancel</button></span>`
       :`<button type="button" class="small" id="mvpGuildJoin" title="Open your guild's board with the invite link or code a guildmate gave you">Join a guild board</button><button type="button" class="small" id="mvpGuildNew" title="A board only your guild sees: share its code with them">New guild board</button>`}
-    <span class="note">${b.err?`<span class="bad">${esc(b.err)}</span>`:b.ok?`${g?`Only those with its code see ${esc(g.name)}`:`One board for everyone on ${srvName}`} · updated every 10 seconds`:"Loading the online timers…"}</span>
-    <span class="grow"></span>${who?`<span class="note">${g?`Logging as <b>${esc(g.nick||who)}</b>`:`Logged in as <b>${esc(who)}</b>: the public board shows no names`}</span>`:g?`<span class="note">${g.nick?`Logging as <b>${esc(g.nick)}</b>, or`:"Log kills here under your name, or"}</span> <button type="button" class="small" id="mvpLogin">Log in with Discord</button>`:`<span class="note">Anyone can look; to log kills,</span> <button type="button" class="small primary" id="mvpLogin">Log in with Discord</button>`}`;
+    <span class="note">${b.err?`<span class="bad">${esc(b.err)}</span>`:b.ok?`${g?`Only those with its code see ${esc(g.name)} · u`:"U"}pdated every 10 seconds`:"Loading the online timers…"}</span>
+    <span class="grow"></span>${who?`<span class="note">${g?`Logging as <b>${esc(g.nick||who)}</b>`:`Logged in as <b>${esc(who)}</b>: the public board shows no names`}</span>`:g?`<span class="note">${g.nick?`Logging as <b>${esc(g.nick)}</b>, or`:"Log kills here under your name, or"}</span> <button type="button" class="small" id="mvpLogin">Log in with Discord</button>`:`<button type="button" class="small primary" id="mvpLogin" title="Anyone can look at the board; logging kills on it needs a Discord login">Login with Discord to log</button>`}`;
   const gn=$("mvpGuildIn");if(gn){gn.value=typed;if(focused)gn.focus()}}
 
 // ---- the tab ----
@@ -240,14 +240,17 @@ function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=MVP_SHOWN
   $("mvpWarn").value=c.warn;$("mvpSound").checked=c.sound;$("mvpNotify").checked=c.notify&&typeof Notification!=="undefined"&&Notification.permission==="granted";
   ["n","z"].forEach(z=>{$(`mvpWin_${z}_a`).value=mvpWin(z)[0];$(`mvpWin_${z}_b`).value=mvpWin(z)[1]});
   mvpTick(now)}
-// List view: each MVP the filters show (not hidden ones) and when it spawns, soonest first; nothing else on the card
+// List view: each MVP the filters show (not hidden ones) and when it spawns, soonest first; nothing else on the card. Its name
+// opens ✎ (the kill time). Drawn again only when the words change, keeping the name focused, so a click or Tab isn't lost
 function renderMvpList(now){const el=$("mvpList"),on=MVPT.cfg.view==="list";$("mvpCard").classList.toggle("mvpCompact",on);el.hidden=!on;if(!on)return;
   const list=MVP_SHOWN().filter(mvpLive).sort((a,b)=>mvpSort(a,b,now));
-  el.innerHTML=list.map(m=>{const st=mvpStat(m,now);
+  const html=list.map(m=>{const st=mvpStat(m,now);
     const [t,sub]=st.s==="wait"?[`${mvpClock(st.A)}–${mvpClock(st.B)}`,`in ${mvpDur(st.A-now)}`]:st.s==="open"?[`now – ${mvpClock(st.B)}`,`${mvpDur(st.B-now)} left`]
       :st.s==="up"?["up",`since ${mvpClock(st.from)}`]:st.s==="stale"?["not known",""]:["not logged",""];
-    return `<li class="${st.s==="stale"?"unknown":st.s}"><span class="mvpLiName">${esc(mvpName(m))}${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"><b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}</span></li>`}).join("")
-    ||`<li class="note">No MVP matches.</li>`}
+    return `<li class="${st.s==="stale"?"unknown":st.s}"><span class="mvpLiName"><button type="button" data-mvpedit="${m.key}" title="Enter when it died: the tomb's time, or now">${esc(mvpName(m))}</button>${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"><b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}</span></li>`}).join("")
+    ||`<li class="note">No MVP matches.</li>`;
+  if(html===el.dataset.drawn)return;const f=document.activeElement,k=f&&el.contains(f)?f.dataset.mvpedit:null;
+  el.innerHTML=html;el.dataset.drawn=html;if(k)el.querySelector(`[data-mvpedit="${k}"]`)?.focus()}
 // once a second while the tab is open: the countdowns and bars, the timeline, and the whole list when a timer changes state
 function mvpTick(now=Date.now()){const list=MVP_SHOWN(),sig=list.map(m=>m.key+mvpStat(m,now).s).sort().join();
   if(sig!==MVP_SIG&&MVP_SIG){MVP_SIG=sig;renderMvp();return}MVP_SIG=sig;
@@ -255,8 +258,7 @@ function mvpTick(now=Date.now()){const list=MVP_SHOWN(),sig=list.map(m=>m.key+mv
     t.textContent=l.t;document.querySelector(`[data-mvps="${m.key}"]`).textContent=l.sub;
     document.querySelector(`[data-mvpb="${m.key}"]`).style.width=`${Math.max(0,Math.min(1,l.p))*100}%`});
   renderMvpNext(now,list.filter(mvpLive));renderMvpList(now);
-  const up=list.filter(m=>["open","up"].includes(mvpStat(m,now).s)).length;
-  $("mvpCount").textContent=`${list.filter(m=>mvpStat(m,now).s!=="none").length} of ${list.length} logged · ${up} up or in their window now`}
+}
 // the next three hours: a bar for each window, now at the left; an MVP up now gets a bar across the whole span, first
 const MVP_SPAN_H=3;
 function renderMvpNext(now,list){const span=MVP_SPAN_H*36e5,end=now+span,pc=t=>Math.max(0,Math.min(100,(t-now)/span*100));

@@ -1637,6 +1637,8 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 .mvpList li{display:flex;align-items:baseline;gap:12px;padding:7px 2px;border-bottom:1px solid var(--line)}
 .mvpList li:last-child{border-bottom:0}
 .mvpList .mvpLiName{flex:1;min-width:0;font-weight:600}
+.mvpList .mvpLiName button{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px}
+.mvpList .mvpLiName button:hover{color:var(--brand);text-decoration-color:currentColor}
 .mvpList .mvpLiTime{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 .mvpList .mvpLiTime .note{margin-left:8px}
 .mvpList li.open .mvpLiTime b{color:var(--warn)}.mvpList li.up .mvpLiTime b{color:var(--good)}
