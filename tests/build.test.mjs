@@ -34,6 +34,10 @@ Object.assign(globalThis, {
     { id: 20, slug: "joker", name: "Joker Card", slot: ["accessory_1"], g: [] },
     { id: 22, slug: "orcgen", name: "Orc General Card", slot: ["weapon"], g: [{ wt: ["One-handed mace", "Two-handed mace"], b: [["crit", null, null, 1, 1]] },
       { wt: "Knuckle", b: [["attack_delay_percent", null, null, -1, 1]] }, { wt: "Knuckle", r: 10, b: [["aspd", null, null, 2]] }] },
+    { id: 24, slug: "jen", name: "Jeniffer Card", slot: ["head_upper"], g: [{ b: [["ranged_taken_percent", null, null, -5], ["ranged_taken_percent", null, null, -1, 1]] }] },
+    { id: 25, slug: "gtb", name: "Golden Thief Bug Card", slot: ["head_upper"], g: [{ b: [["mdef", null, null, 250]] }, { b: [["def_rate_percent", null, null, -90]] }] },
+    { id: 26, slug: "tao", name: "Tao Gunka Card", slot: ["head_upper"], g: [{ b: [["def_rate_percent", null, null, -50], ["mdef_rate_percent", null, null, -50]] }] },
+    { id: 27, slug: "orclord", name: "Orc Lord Card", slot: ["head_upper"], g: [{ b: [["melee_reflect_percent", null, null, 30]] }] },
     { id: 23, slug: "galactor", name: "Galactor Army Card", slot: ["garment"], g: [{ lvPer: 10, lvMax: 50, b: [["matk", null, null, 7]] },
       { ev: "2026-11-26", b: [["damage_percent", "race", "all", 10], ["magic_damage_percent", "race", "all", 10], ["damage_percent", "size", "all", 10],
         ["magic_damage_percent", "size", "all", 10], ["exp_percent", null, null, 15], ["drop_percent", null, null, 7]] }] },
@@ -79,6 +83,19 @@ t("consumable STR +10%: a share of base + job + flat bonuses, rounded down", () 
     ["physical_damage_percent", "monster_group", "orc_no_mvp", 30]] }, "Knight", aspdBase);
   assert.equal(dk.acc.noSize, 1); assert.deepEqual(dk.acc.phys.group, { Goblin: 30, "Orc (not MVP)": 30 }); assert.deepEqual(dk.unmodelled, []);
   assert.equal(r.total.str, 57 + Math.floor(57 * 0.10));                  // 50 + job 2 + 5 = 57, then +5
+});
+
+t("damage-taken cards: ranged cut per refine, melee reflect, DEF and MDEF rates on equipment DEF only", () => {
+  const hat = (cards, refine = 4) => BUILD.compute({ baseLv: 50, jobLv: 10, base, gear: { armor: { id: 2, refine, cards } } }, "Knight", aspdBase);
+  const plain = hat([]), jen = hat([24, 27]);
+  assert.equal(jen.acc.rangedTaken, -9);                                   // −5%, −1% per refine of the item it's in (+4)
+  assert.equal(jen.acc.reflect, 30); assert.deepEqual(jen.unmodelled, []);
+  const hard = x => +x.fields.defTxt.split("+")[1], soft = x => +x.fields.defTxt.split("+")[0];
+  const gtb = hat([25]), both = hat([25, 26]);
+  assert.equal(hard(gtb), Math.floor(hard(plain) * 0.1)); assert.equal(soft(gtb), soft(plain));   // VIT DEF stays
+  assert.equal(hard(both), Math.floor(hard(plain) * 0.1 * 0.5));          // each card its own multiplier
+  assert.equal(gtb.hardMdef, plain.hardMdef + 250); assert.equal(hat([26]).hardMdef, Math.floor(plain.hardMdef * 0.5));
+  assert.equal(gtb.fin.def, hard(gtb));
 });
 
 t("damage against a monster group (Boulder Dwarf Captain / Squad Leader cards)", () => {

@@ -78,6 +78,18 @@ LV_STEP = {300834: "atk", 300835: "matk"}
 # and Orc Lord; build.js names the group "Orc (not MVP)")
 GROUP_DMG = {300944: ("physical_damage_percent", "boulder_dwarf", 30), 300943: ("magic_damage_percent", "boulder_dwarf", 30),
              4155: ("physical_damage_percent", "goblin", 30), 4255: ("physical_damage_percent", "orc_no_mvp", 30)}
+# cards whose damage-taken text prontera has only as text: the text that starts with the key is replaced by the bonus lines (and the
+# rest of that text, if any, kept as text). Client: Horn "Ranged Physical Damage Taken -35%.", Alligator -5%, Jeniffer "-5%, and by an
+# additional 1% per armor refine", High Orc "Reflects 5% of melee physical damage received", Orc Lord "Reflects 30% of all melee
+# physical damage", Tao Gunka "physical and magical defense is fixed at half", Golden Thief Bug "Physical Defense -90%"
+CARD_FX = {4045: ("Ranged Physical Damage Taken", [["ranged_taken_percent", None, None, -35]], ""),
+           4252: ("Ranged Physical Damage Taken", [["ranged_taken_percent", None, None, -5]], ""),
+           27272: ("Reduces Ranged Physical Damage Taken", [["ranged_taken_percent", None, None, -5], ["ranged_taken_percent", None, None, -1, 1]],
+                   "When equipped together with Penomena Card, increases ASPD by 1 per 2 shield refines."),
+           4322: ("Reflects 5%", [["melee_reflect_percent", None, None, 5]], ""),
+           4135: ("Reflects 30%", [["melee_reflect_percent", None, None, 30]], ""),
+           4302: ("User", [["def_rate_percent", None, None, -50], ["mdef_rate_percent", None, None, -50]], ""),
+           27153: ("Physical Defense -90%", [["def_rate_percent", None, None, -90]], "")}
 # memorial dungeon gear whose bonus groups prontera has wrong: the armor's set lines (counted again by SETS) as its own, its
 # +3 group twice, MaxHP / MaxSP and the "DEF +x" line (on top of the armor's DEF) missing, the shoes' SP Heal effect missing,
 # the Oath rings' INT / DEX and LUK / AGI +2 only at +7. Replaced with the groups the Global client's item description gives
@@ -155,7 +167,7 @@ SET_REF = {"sieglouse-arclouse-card": "arclouse-card-4240",  # FLEE +2 per shiel
 
 
 def client_fix(row):
-    """Apply GVG_ONLY, GEAR_G, RACE_CRIT, TAKEN, GROUP_DMG, LV_STEP and Fur Seal Card (CRIT +9 vs Demon/Undead, Acolyte Class only) to an item row."""
+    """Apply GVG_ONLY, GEAR_G, RACE_CRIT, TAKEN, GROUP_DMG, CARD_FX, LV_STEP and Fur Seal Card (CRIT +9 vs Demon/Undead, Acolyte Class only) to an item row."""
     i, g = row.get("id"), row.get("g", [])
     if i in GEAR_G:
         g = GEAR_G[i]
@@ -175,6 +187,9 @@ def client_fix(row):
     if i in GROUP_DMG and not any(len(b) > 1 and b[1] == "monster_group" for b in lines()):
         t, grp, v = GROUP_DMG[i]
         g = [x for x in g if not (x.get("text") and not x.get("b") and "+%d%%" % v in x["text"])] + [{"b": [[t, "monster_group", grp, v]]}]
+    if i in CARD_FX and not any(b[0] == CARD_FX[i][1][0][0] for b in lines()):
+        start, add, rest = CARD_FX[i]
+        g = [x for x in g if not (x.get("text") and not x.get("b") and x["text"].startswith(start))] + [{"b": add}] + ([{"text": rest}] if rest else [])
     if i == 4137:  # Drake Card: "Removes size penalties on weapons."
         g = [{"b": [["no_size_penalty", None, None, 1]]}]
     if i in LV_STEP:

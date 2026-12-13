@@ -74,7 +74,7 @@ const BUILD=(()=>{
   const blank=()=>({st:{str:0,agi:0,vit:0,int:0,dex:0,luk:0},stPct:{str:0,agi:0,vit:0,int:0,dex:0,luk:0},atk:0,matk:0,atkPct:0,matkPct:0,hit:0,flee:0,pd:0,crit:0,critDmg:0,aspd:0,aspdPct:0,aspdMod:0,
     hp:0,hpPct:0,sp:0,spPct:0,def:0,vitDef:0,mdef:0,ranged:0,melee:0,skill:0,skillOf:{},vct:0,fct:0,acd:0,vctOf:{},fctOf:{},spOf:{},spPctOf:{},ignDef:0,ignMdef:0,
     ign:{def:{race:{},size:{},ele:{},kind:{}},mdef:{race:{},size:{},ele:{},kind:{}}},
-    phys:{all:0,race:{},size:{},ele:{},kind:{},group:{}},magic:{all:0,race:{},size:{},ele:{},kind:{},group:{}},myEle:{},taken:{race:{},size:{},ele:{},kind:{}},exp:{all:0,race:{}},drop:0,critRace:{},daAny:0,spKill:0,healPow:0,healRecv:0,itemHp:0,itemSp:0,hpPer10:0,noSize:0,spCost:0,spRec:0,hpRec:0,wEle:null,unmodelled:[]});
+    phys:{all:0,race:{},size:{},ele:{},kind:{},group:{}},magic:{all:0,race:{},size:{},ele:{},kind:{},group:{}},myEle:{},taken:{race:{},size:{},ele:{},kind:{}},exp:{all:0,race:{}},drop:0,critRace:{},daAny:0,rangedTaken:0,reflect:0,defMul:1,mdefMul:1,spKill:0,healPow:0,healRecv:0,itemHp:0,itemSp:0,hpPer10:0,noSize:0,spCost:0,spRec:0,hpRec:0,wEle:null,unmodelled:[]});
   // lines that only matter for PvP survival, healing or status resistance: not part of the farming maths, so not reported either
   const QUIET=["resistance_percent","sp_recovery_percent","hp_recovery_percent","perfect_hit","magic_damage_taken_percent","sp_per_hit","hp_per_hit"];
   // consumable and buff lines the page counts itself (consSum in js/model.js): not reported as not counted
@@ -104,6 +104,10 @@ const BUILD=(()=>{
     if(type==="sp_heal_percent"&&!kind){A.itemSp+=v;return true}
     if(type==="hp_per_10s"&&!kind){A.hpPer10+=v;return true} // Recovery Stone (Middle): 10 HP every 10 seconds
     if(type==="no_size_penalty"&&!kind){A.noSize=1;return true} // Drake Card: your weapon hits every size at 100%
+    if(type==="ranged_taken_percent"&&!kind){A.rangedTaken+=v;return true} // Horn, Alligator, Jeniffer Card: ranged physical damage taken
+    if(type==="melee_reflect_percent"&&!kind){A.reflect+=v;return true} // High Orc, Orc Lord Card: melee physical damage reflected
+    // Tao Gunka Card (DEF and MDEF at half), Golden Thief Bug Card (DEF −90%): equipment DEF / MDEF × (1 + v%), each card on its own
+    if((type==="def_rate_percent"||type==="mdef_rate_percent")&&!kind){A[type==="def_rate_percent"?"defMul":"mdefMul"]*=Math.max(0,1+v/100);return true}
     if(type==="damage_percent"&&!kind){A.phys.all+=v;return true}
     if(type==="magic_damage_percent"&&!kind){A.magic.all+=v;return true}
     if(type==="sp_cost_percent"&&!kind){A.spCost+=v;return true}
@@ -349,19 +353,19 @@ const BUILD=(()=>{
       aspdWk={ab,shield:shield?SHIELD_ASPD[job]||0:0,dual:dual?LEFT_ASPD[lw]:0,term:S.aspdTerm,agi:tot.agi,dex:tot.dex,mod:A.aspdMod,a1,pct:A.aspdPct,flat:A.aspd,aspd}}
     // each number before and after the added-up bonuses (Your numbers' Total abilities): stats without gear and buffs (base + job
     // bonus), the flat lines less their bonus, Max HP / SP and ASPD worked out again without their flat and % bonuses
-    const gearDefAll=gearDef+refDef+A.def,orig={atk:S.atk+gearSide-A.atk,matk:matkTot-A.matk,hit:S.hit,flee:S.flee,pd:1+f(tot.luk/10),crit:Math.round(S.crit*10)/10,
-      def:gearDefAll-A.def,mdef:gearMdef,hp:hpBase!=null?f(hpBase*(1+tot.vit/100)):null,sp:spBase!=null?f(spBase*(1+tot.int/100)):null,aspd:aspd0},
-      fin={atk:S.atk+gearSide,matk:matkTot,hit:S.hit+A.hit,flee:S.flee+A.flee,pd:1+f(tot.luk/10)+A.pd,crit:Math.round((S.crit+A.crit)*10)/10,def:gearDefAll,mdef:gearMdef+A.mdef,hp:maxHp,sp:maxSp,aspd};
+    const gearDefAll=f((gearDef+refDef+A.def)*A.defMul),orig={atk:S.atk+gearSide-A.atk,matk:matkTot-A.matk,hit:S.hit,flee:S.flee,pd:1+f(tot.luk/10),crit:Math.round(S.crit*10)/10,
+      def:gearDef+refDef,mdef:gearMdef,hp:hpBase!=null?f(hpBase*(1+tot.vit/100)):null,sp:spBase!=null?f(spBase*(1+tot.int/100)):null,aspd:aspd0},
+      fin={atk:S.atk+gearSide,matk:matkTot,hit:S.hit+A.hit,flee:S.flee+A.flee,pd:1+f(tot.luk/10)+A.pd,crit:Math.round((S.crit+A.crit)*10)/10,def:gearDefAll,mdef:f((gearMdef+A.mdef)*A.mdefMul),hp:maxHp,sp:maxSp,aspd};
     STAT6.forEach(k=>{orig[k]=base[k]+jb[k];fin[k]=tot[k]});
     const ammo=worn.find(w=>w.slot==="ammo"),arrowEl=weapon==="Bow"&&ammo&&ammo.it.el?cap(ammo.it.el):null; // bows shoot the arrow's element
     const fields={baseLv:lv,jobLv,weapon,wElem:arrowEl||A.wEle||(wpn&&wpn.el?cap(wpn.el):null)||"Neutral",
       st:{str:`${base.str}+${tot.str-base.str}`,agi:`${base.agi}+${tot.agi-base.agi}`,vit:`${base.vit}+${tot.vit-base.vit}`,dex:`${base.dex}+${tot.dex-base.dex}`,luk:`${base.luk}+${tot.luk-base.luk}`},
       intTxt:`${base.int}+${tot.int-base.int}`,atkTxt:`${S.atk}+${gearSide}`,matkPct:A.matkPct,wAtk:f(weaponAtk+(wpn?refineAt(wpn,(gear.weapon||{}).refine)[0]:0)),atkPct:A.atkPct,
-      matkTxt:`${S.matk}+${matkTot-S.matk}`,hitTxt:`${S.hit}+${A.hit}`,fleeTxt:`${S.flee+A.flee}+${1+f(tot.luk/10)+A.pd}`,defTxt:`${S.softDef}+${gearDef+refDef+A.def}`,
+      matkTxt:`${S.matk}+${matkTot-S.matk}`,hitTxt:`${S.hit}+${A.hit}`,fleeTxt:`${S.flee+A.flee}+${1+f(tot.luk/10)+A.pd}`,defTxt:`${S.softDef}+${gearDefAll}`,
       maxHp,maxSp,aspd,crit:Math.round((S.crit+A.crit)*10)/10,critDmg:A.critDmg,
       vctPct:A.vct,fctPct:A.fct,acdPct:A.acd,ignDef:A.ignDef,ignMdef:A.ignMdef,
       lw:dual?lw:"",lwAtk:dual?f((wpnL.atk||0)+refineAt(wpnL,(gear.shield||{}).refine)[0]):0,lwElem:dual&&wpnL.el?cap(wpnL.el):"Neutral"};
-    return {fields,acc:A,shield,jobBonus:jb,total:tot,status:S,orig,fin,hardMdef:gearMdef+A.mdef,worn:worn.map(w=>({name:w.it.name,slot:w.slot,refine:w.r,cards:w.cards.map(c=>c.name)})),unmodelled:A.unmodelled,aspdWk}}
+    return {fields,acc:A,shield,jobBonus:jb,total:tot,status:S,orig,fin,hardMdef:f((gearMdef+A.mdef)*A.mdefMul),worn:worn.map(w=>({name:w.it.name,slot:w.slot,refine:w.r,cards:w.cards.map(c=>c.name)})),unmodelled:A.unmodelled,aspdWk}}
 
   // the equipment window names gear by its cards: "+7 Double Healing Shining Clip" is a +7 Shining Clip with two Vitata Cards.
   // Each card adds its name (affix in data/cards.js, the client's in data/client.js) before the item's, or after it (affixPos

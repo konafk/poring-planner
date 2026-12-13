@@ -265,8 +265,12 @@ const killJobExp=(m,s=cur())=>Math.floor(partyCut(m.job,s)*(1+(expGear(m)+num(st
 // each kind of cut counts only down to −70% (official guide, Option Maximum Limit System); more of it does nothing
 const TAKEN_CAP=-70,takenPct=v=>Math.max(TAKEN_CAP,v||0);
 // a party's Acoustic Rhythm adds Earth, Water, Fire and Wind resistance to gear's
+// a monster's normal attack: ranged from 4 cells (rAthena: a range under 4 is short), melee under that; neither when its range isn't known
+const RANGED_FROM=4;
+const mobRanged=m=>!!m&&m.range!=null&&m.range>=RANGED_FROM;
+const mobMelee=m=>!!m&&m.range!=null&&m.range<RANGED_FROM;
 const takenMul=m=>{const c=C(),pv=(1+provPct(m,"pb_prov_dmg")/100)*(1-(typeof pbSum==="function"?pbSum("pb_atk_cut"):0)/100);if(!c.bx)return pv;const t=c.bx.taken,el=m.el||"Neutral",res=["Earth","Water","Fire","Wind"].includes(el)&&typeof pbSum==="function"?pbSum("pb_res4"):0;
-  return (1+takenPct(t.race[m.race])/100)*(1+takenPct((t.size||{})[m.size])/100)*(1+takenPct((t.ele[el]||0)-res)/100)*(1+takenPct(t.kind[m.boss?"boss":"normal"])/100)*pv};
+  return (1+takenPct(t.race[m.race])/100)*(1+takenPct((t.size||{})[m.size])/100)*(1+takenPct((t.ele[el]||0)-res)/100)*(1+takenPct(t.kind[m.boss?"boss":"normal"])/100)*(mobRanged(m)?1+takenPct(c.bx.rangedTaken)/100:1)*pv};
 // ignore DEF / MDEF %: lowers the monster's hard defence before the (4000+DEF)/(4000+10·DEF) or (1000+MDEF)/(1000+10·MDEF) factor
 // ignOf: the plain ignore % plus gear that ignores it only against the monster's race, size, element or boss / normal (bx.ign)
 const ignOf=(k,m)=>{const c=C(),I=c.bx&&c.bx.ign&&c.bx.ign[k];let v=num(c[k==="def"?"ignDef":"ignMdef"]);
@@ -421,7 +425,35 @@ const lexCh=()=>C().a.type!=="auto"?0:cardAcs().filter(x=>x.lex).reduce((t,x)=>t
 const impoAtk=()=>{const x=cardAcs().find(y=>y.impo);if(!x||C().a.type!=="auto"||typeof pbuffOf==="function"&&(pbuffOf(C()).impositio||{}).on)return 0;
   return 5*x.lv*(1-Math.pow(1-x.ch,atkPerSec()*120))};
 const procPerUse=m=>{const p=acDmg(m)*acChance()+dlDmg(m)+autoBlitzDmg(m)+cardAcDmg(m),lx=lexCh();return lx?p+lx*(wkM(perUse,m)+p):p};
-const procFree=m=>ssDmg(m)*SS_CHANCE;
+// cards that cast when a physical hit on you lands (build mode, each copy rolling on its own), at the reported chances: Dark Lord's Meteor
+// Storm Lv 5 (10%) on the monsters, added to every use like reflect; Amon Ra's Kyrie Eleison Lv 10 (3%, 10% with base INT 99 or more) and
+// Clock's Guard Lv 3 (3%; Lv 10 with Guard Lv 10 learned; Guard needs a shield), which stop hits (hurtShare)
+const HIT_AC=[{id:4168,name:"Dark Lord",spell:"Meteor Storm",lv:5,pct:10},{id:4236,name:"Amon Ra",kyrie:true,lv:10,pct:3,int99:10},
+  {id:4299,name:"Clock",guard:true,lv:3,mastered:"guard",pct:3}];
+const hitAcs=(c=C())=>c.mode!=="build"?[]:HIT_AC.map(x=>{const n=cardsInGear(c,[x.id]),p=x.int99&&num(((c.build||{}).base||{}).int)>=99?x.int99:x.pct;
+  const lv=x.mastered&&hasTree(c)&&skLv(c,x.mastered)>=10?10:x.lv;return {...x,n,lv,p,ch:1-Math.pow(1-p/100,n)}}).filter(x=>x.n>0);
+const hitAc=k=>hitAcs().find(x=>x[k]);
+// a level's numbers from Zero's skill data (data/skills.js), by a regex on its text
+const skNum=(name,lv,re)=>{const s=skByName(name),t=String(((s&&s.lv[lv-1])||[])[7]||""),r=t.match(re);return r?+r[1]:0};
+// Guard: blocks its % of physical hits while it lasts (GUARD_S, rAthena's 300 s), up a(1+a) of the time, a: casts a second × duration
+const GUARD_S=300,KYRIE_S=120;
+const guardBlock=m=>{const x=hitAc("guard"),c=C();if(!x||!(c.bx&&c.bx.shield))return 0;const a=hitsOnYou(m)*x.ch*GUARD_S;
+  return a>0?a/(1+a)*skNum("Guard",x.lv,/Block Chance: (\d+)%/)/100:0};
+// Kyrie Eleison: a barrier of MHP % that takes up to Max Blocks hits (or what comes in 120 s); between barriers 1 / chance hits get through.
+// kyrieShare: the share of hits it takes
+const kyrieShare=m=>{const x=hitAc("kyrie");if(!x)return 0;const h=hitsOnYou(m)*(1-guardBlock(m)),d=mobHitDmg(m);if(!(h>0&&d>0))return 0;
+  const k=Math.min(skNum("Kyrie Eleison",x.lv,/Max Blocks: (\d+)/),num(cf("maxHp"))*skNum("Kyrie Eleison",x.lv,/MHP (\d+)%/)/100/d,h*KYRIE_S);
+  return k>0?k/(k+1/x.ch):0};
+// the share of the hits that land on you that hurt you
+const hurtShare=m=>(1-guardBlock(m))*(1-kyrieShare(m));
+// Dark Lord's Meteor Storm on each hit that gets past Guard: on every monster around, per use like reflect
+const hitAcDmg=m=>{const x=hitAc("spell");if(!x)return 0;const h=hitsOnYou(m)*(1-guardBlock(m));return h>0?h*x.ch*spellDmg(m,spellAt(x.spell,x.lv))*useSec():0};
+// reflect (High Orc, Orc Lord Card: bx.reflect % of the melee physical damage you take): what one melee monster's hits on you send back to
+// it a second (its hits that land, after your DEF and cuts), × the time of a use: on every use, like Shadow Spell
+const reflectPct=()=>{const c=C();return c.mode==="build"&&c.bx?num(c.bx.reflect):0};
+const reflectDmg=m=>{const r=reflectPct();if(!(r>0)||!mobMelee(m))return 0;const h=hitsOnYou(m)/Math.max(1,crowdN(m)),d=mobHitDmg(m);
+  return d>0&&h>0?d*h*hurtShare(m)*r/100*useSec():0};
+const procFree=m=>ssDmg(m)*SS_CHANCE+reflectDmg(m)+hitAcDmg(m);
 // Duple Light (Priest, Zero): each melee basic attack that hits adds a physical orb ((500 + 50 × Lv)% ATK, the weapon's element and size
 // penalty, rolling to hit again) and, DL_MAGIC of the time, a magic orb ((800 + 80 × Lv)% MATK, Neutral, always hits). No base-level scaling.
 // Recast every 60 + 30 × Lv s for 50 + 5 × Lv SP. The orb chances (100% / 50%, measured at Lv10) are the same at every level: Zero's skill
@@ -482,7 +514,7 @@ function usesPerKill(m){const W=WK?(...q)=>wk("uses",...q):null;
     if(W){W("Average damage of an attack",d,"","the physical hit with its misses and crits, plus the Spell Fist and Hindsight bolts at their chances");W("Monster HP",m.hp);W("= HP ÷ that, round up",v)}return v}
   const per=perUse(m),proc=wkM(procPerUse,m),free=wkM(procFree,m);if(per<=0&&proc<=0&&free<=0){W&&W("Can't hurt it: no damage gets through",Infinity);return Infinity}
   const cr=critChance(m),hc=wkM(hitChance,m)/100,L=wkM(leftDmg,m),sw=swMul(),da=sw-1,base=(per-L)/sw,O=[];
-  if(W){if(proc)W("+ auto-casts and procs on a use that connects (average)",proc);if(free)W("+ Auto Shadow Spell on every use (average)",free);
+  if(W){if(proc)W("+ auto-casts and procs on a use that connects (average)",proc);if(free)W(reflectDmg(m)||hitAcDmg(m)?"+ Auto Shadow Spell, reflected damage and Dark Lord's Meteor Storm on every use (average)":"+ Auto Shadow Spell on every use (average)",free);
     if(cr)W("Crit chance",cr*100,"%",`a crit always lands and does × ${wkN(critMul(),3)}`);W("Hit chance",hc*100,"%","its own working is under Hit chance")}
   [[cr,critMul()],[(1-cr)*hc,1]].forEach(([p,k])=>[[1-da,1],[da,2]].forEach(([q,n])=>O.push([p*q,(base*n+L)*k+proc+free])));O.push([(1-cr)*(1-hc),free]);
   const hit=O.filter(([p,d])=>p>0&&d>0),land=hit.reduce((t,[p])=>t+p,0);if(!(land>0)){W&&W("Nothing lands",Infinity);return Infinity}hit.forEach(o=>o[0]/=land);
@@ -737,12 +769,14 @@ function defense(m){
   const sf=isSF(),max=num(cf("maxSp")),ec=ecOn(),hpBack=hfHpPerSec()+hpRegenPerSec(m),regen=regenPerSec(m),up=sf?sgUpkeep():skillSPPerSec(),hs=sf?hsFullSP():0,spMul=sf?sgSpMult():spCostMul();
   // pz: share of the time you're poisoned, psn: HP a second it drains (Energy Coat doesn't cut it)
   const pz=poisonUp(m),psn=pz*poisonHpPerSec(),self=selfHpPerSec(); // self: HP your own attack spends
-  const band=i=>{const red=ec?EC_BANDS[i][0]:0,ecSP=ec?hits*EC_BANDS[i][1]/100*max:0,taken=raw*(1-red/100)*hits,hp=Math.max(0,taken+psn+self-hpBack),cd=CRD(),healSP=cdOn("vitata")&&healHpEff()>0?hp/healHpEff()*num(cd.healSp)*(sf?spMul:Math.max(0,spMul+skSpPct("Heal")/100)):0;return {i,red,ecSP,healSP,hp,taken,pz,psn,self,label:ec?EC_BANDS[i][2]:""}};
+  const sh=hurtShare(m); // the share of hits that hurt: Guard and Kyrie Eleison from cards
+  const band=i=>{const red=ec?EC_BANDS[i][0]:0,ecSP=ec?hits*EC_BANDS[i][1]/100*max:0,taken=raw*(1-red/100)*hits*sh,hp=Math.max(0,taken+psn+self-hpBack),cd=CRD(),healSP=cdOn("vitata")&&healHpEff()>0?hp/healHpEff()*num(cd.healSp)*(sf?spMul:Math.max(0,spMul+skSpPct("Heal")/100)):0;return {i,red,ecSP,healSP,hp,taken,pz,psn,self,label:ec?EC_BANDS[i][2]:""}};
   const cost=b=>up+b.ecSP+b.healSP;
   let b=null;for(let i=0;i<5;i++){const x=band(i);if(cost(x)+hs<=regen){b=x;break}}
   // fb: no band fits your regen, so SP items (or none) set it
   if(!b){const p=num(ECO().spPct,50);b={...(itemsOnNow()?band(p>80?0:p>60?1:p>40?2:p>20?3:4):band(4)),fb:true}}
   if(WK){const w=(...q)=>wk("hp",...q),dg=dodge(m);w("× its hits that land on you a second",hits,"",`${crowdN(m)>1?`${fmtP(crowdN(m))} monsters × `:""}${wkN(swingsOnYou(m))} swings a second${dg!=null?`, less the ${wkN(dg)}% you dodge`:""}`);
+    if(sh<1)w("× hits that hurt you",sh*100,"%",[guardBlock(m)?`Clock Card's Guard blocks ${wkN(guardBlock(m)*100)}%`:"",kyrieShare(m)?`Amon Ra Card's Kyrie Eleison takes ${wkN(kyrieShare(m)*100)}%`:""].filter(Boolean).join(", "));
     if(b.red)w(`× Energy Coat at SP ${b.label}`,100-b.red,"%");w("= HP taken a second",b.taken);
     if(psn)w("+ poison",psn,"",`${wkN(poisonHpPerSec())} HP a second while poisoned, ${wkN(pz*100)}% of the time`);if(self)w("+ HP your own attack spends",self);
     w("− HP back a second",hpBack,"",`natural regen, Increase HP Recovery, gear and consumables${hfHpPerSec()?", Hunter Fly":""}`);w("= HP lost a second (not below 0)",b.hp)}

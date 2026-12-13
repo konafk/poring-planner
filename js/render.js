@@ -83,11 +83,17 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
   $("atkSummary").textContent=a.type==="spellfist"?`· ${[sfOn()?`Spell Fist Lv ${G().sfLv}: ${Math.round(sfChance()*100)}% per attack, ${sfPct()}% MATK`:"",hsOnNow()?`Hindsight Lv ${hsLvN()}: ${Math.round(hsChance()*100)}% per attack, a Lv ${hsBoltLv()} bolt`:""].filter(Boolean).join(" · ")||"Spell Fist and Hindsight off"} with ${sfBolts().map(b=>({Fire:"Fire",Water:"Cold",Wind:"Lightning"})[b]).join(" / ")||"no"} bolts`:`· ${a.type==="magic"?"Magic":a.type==="auto"?"Basic attacks":"Physical"} ${a.pct}% × ${a.hits} ${atkEl()}${a.targets>1?` · ${a.targets} targets`:""}${p&&p.note?` · ${p.note}`:""}`;
   {const ac=AC(),s=acSpell(),basic=a.type==="auto"||a.type==="spellfist";$("acInfo").innerHTML=ac.on?(basic?`${s.pct}% × ${s.hits} ${s.el} MATK (Lv ${s.lv}), no SP`:'<span class="bad">only procs on basic attacks: pick a basic attack or Spell Fist</span>'):""}
   // the auto-cast cards in your gear (build mode), each with what it casts and its chance per swing that connects
-  {const L=cardAcs();$("cardAcInfo").hidden=!L.length;$("cardAcInfo").innerHTML=L.length?`<b>Auto-cast cards in your gear</b> (reported chances, on basic attacks that connect${a.type==="auto"||a.type==="spellfist"?"":'; <span class="bad">pick a basic attack or Spell Fist</span>'}): `+L.map(x=>{
+  {const L=cardAcs(),H=hitAcs(),hm=calcMob();$("cardAcInfo").hidden=!L.length&&!H.length;$("cardAcInfo").innerHTML=(L.length?`<b>Auto-cast cards in your gear</b> (reported chances, on basic attacks that connect${a.type==="auto"||a.type==="spellfist"?"":'; <span class="bad">pick a basic attack or Spell Fist</span>'}): `+L.map(x=>{
     const what=x.spell?(s=>`${x.spell} Lv ${s.lv}, ${s.pct}% × ${s.hits} ${s.el} MATK`)(spellAt(x.spell,x.lv)):x.phys?`${x.phys} Lv ${x.lv}, ${x.skill}% ATK`:x.lex?"Lex Aeterna on the target: the next hit does double":
       `Impositio Manus Lv ${x.lv} on you: ATK +${5*x.lv}${typeof pbuffOf==="function"&&(pbuffOf(c).impositio||{}).on?", nothing added (a Priest's is on)":
         a.type==="auto"||a.type==="spellfist"?`, up ${Math.round(withAtk(BASIC,impoAtk)/(5*x.lv)*100)}% of the time`:""}`;
-    return `${esc(x.name)}${x.n>1?` ×${x.n}`:""}: ${what} · ${+(x.ch*100).toFixed(2)}%`}).join("; "):""}
+    return `${esc(x.name)}${x.n>1?` ×${x.n}`:""}: ${what} · ${+(x.ch*100).toFixed(2)}%`}).join("; "):"")+
+    // the ones that cast when you're hit, and what they do against the monster being worked out
+    (H.length?`${L.length?"<br>":""}<b>When you're hit</b> (reported chances, on physical hits that land): `+H.map(x=>{
+      const what=x.spell?(s=>`${x.spell} Lv ${s.lv} on the monsters, ${s.pct}% × ${s.hits} ${s.el} MATK`)(spellAt(x.spell,x.lv)):
+        x.kyrie?`Kyrie Eleison Lv ${x.lv}${hm&&hitsOnYou(hm)>0?`, takes ${+(kyrieShare(hm)*100).toFixed(1)}% of ${esc(hm.name)}'s hits`:""}`:
+        `Guard Lv ${x.lv}${!(c.bx&&c.bx.shield)?', <span class="bad">needs a shield</span>':hm&&hitsOnYou(hm)>0?`, blocks ${+(guardBlock(hm)*100).toFixed(1)}% of ${esc(hm.name)}'s hits`:""}`;
+      return `${esc(x.name)}${x.n>1?` ×${x.n}`:""}: ${what} · ${+(x.ch*100).toFixed(2)}%`}).join("; "):"")}
   // cards that give items on kills (build mode), with each item's value: NPC price, else your market price, else "no price"
   {const L=cardDropCards();$("cardDropInfo").hidden=!L.length;$("cardDropInfo").innerHTML=L.length?`<b>Cards that give items on kills</b> (reported chances, added to zeny per kill; the drop bonus doesn't raise them): `+L.map(x=>
     `${esc(x.name)}${x.n>1?` ×${x.n}`:""}${x.race?` (${esc(x.race)})`:""}: `+x.items.map(([id,ch])=>{const v=num(NPCSELL[id])*ocMul()+marketGain(id),p=+Math.min(100,ch*x.n).toFixed(2);
