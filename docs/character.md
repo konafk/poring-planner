@@ -65,7 +65,7 @@ Under Cards & effects (in Advanced). Any job, Mages included, can add a spell fr
 
 ## Cards any job can slot
 
-Under Cards & effects (in Advanced). In build mode every card in this section and the two below follows your gear: its box ticks itself when the card is slotted anywhere, and is locked, so a tick left over from Status window mode doesn't count. In Status window mode you tick the ones you wear. The build mode gear table lists them as counted in the Cards rows rather than not counted.
+Under Cards & effects (in Advanced). In build mode every card in this section and the two below follows your gear: its box ticks itself when the card is slotted in an item you wear (a card left in a row with no item, past the item's card slots, or in a shield beside a two-handed weapon doesn't count), and is locked, so a tick left over from Status window mode doesn't count. In Status window mode you tick the ones you wear. The build mode gear table lists them as counted in the Cards rows rather than not counted.
 
 - **Vitata:** SP cost +25%, and the Heal Lv1 you cast costs SP and time you aren't attacking. Heal covers the HP you lose (after Hunter Fly, HP regen and consumables), so no HP items are counted on top; HP lost / min still shows that HP. In build mode the SP cost comes from the card's own line in your gear.
 - **Side Winder:** basic attacks hit twice some of the time, right hand only, with any weapon. With Double Attack learned and a dagger the higher of the two chances counts.

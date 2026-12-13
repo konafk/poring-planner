@@ -567,7 +567,7 @@ function refFxLine(it,refine){const fx=refFx(it,refine),add=refAddTxt(it,refine)
 function setsDone(gear){gear=gear||{};const two=twoHandOn(gear),worn=[];
   BUILD.SLOTS.forEach(s=>{const g=gear[s.k],it=g&&BUILD.item(g.id);if(!it||(s.k==="shield"&&two))return;
     if(s.k.startsWith("head")&&worn.some(w=>w.it===it&&w.slot.startsWith("head")))return;
-    worn.push({it,r:num(g.refine),slot:s.k,cards:(g.cards||[]).map(id=>BUILD.item(id)).filter(Boolean)})});
+    worn.push({it,r:num(g.refine),slot:s.k,cards:(g.cards||[]).slice(0,it.slots||0).map(id=>BUILD.item(id)).filter(Boolean)})});
   const at=p=>worn.find(w=>w.it.slug===p||w.cards.some(c=>c.slug===p));
   return (typeof SETS!=="undefined"?SETS:[]).map(st=>{const ps=st.pieces.map(at);if(ps.some(p=>!p))return null;
     return {st,sum:ps.reduce((a,w,i)=>a+(w.it.slug===st.pieces[i]?w.r:0),0)}}).filter(Boolean)}

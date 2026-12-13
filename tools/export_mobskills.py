@@ -95,7 +95,7 @@ def dp_skills(text):
 
 def our_ids():
     with open(os.path.join(ROOT, "data", "mobs.js"), encoding="utf-8") as f:
-        return {int(x) for x in re.findall(r"\[(\d+),\"", f.read())}
+        return {int(x) for x in re.findall(r"\[(\d+),\s*\"", f.read())}  # some rows have a space after the id
 
 
 def poison(text, ids):
