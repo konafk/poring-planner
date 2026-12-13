@@ -197,6 +197,17 @@ await t("problem reports: players send, stamped as themselves; only admins read 
 await t("MVP kills: logged in only, stamped as the player; repeats skipped, limits and times checked; names only for the logged in", async () => {
   const kill = (n, mvp, ago, extra = {}) => as(n, `insert into public.mvp_kills (user_id, server, mvp, killed_at, x, y) values ($1, $2, $3, now() - make_interval(mins => $4), $5, $6) returning id, user_id`,
     [U(3), extra.srv || "skadi", mvp, ago, extra.x ?? null, extra.y ?? null]);
+  // the public board starts off: nobody logs on it, and its board and history come back empty (its kills stay)
+  assert.equal((await as(0, `select public.mvp_public() as on`))[0].on, false);
+  await fails(3, `insert into public.mvp_kills (server, mvp, killed_at) values ('skadi', 'b_prt_d04', now())`, [], /public MVP board is off/);
+  const sw = on => db.query(`update public.settings set value = $1 where key = 'mvp_public'`, [on ? 1 : 0]);
+  await sw(true); await db.query(`insert into public.mvp_kills (user_id, server, mvp, killed_at) values ($1, 'skadi', 'b_an_d02_z', now())`, [U(3)]); await sw(false);
+  assert.equal((await as(3, `select * from public.mvp_board('skadi')`)).length, 0);
+  assert.equal((await as(3, `select * from public.mvp_history('skadi', 'b_an_d02_z')`)).length, 0);
+  await sw(true);
+  assert.equal((await as(0, `select public.mvp_public() as on`))[0].on, true);
+  assert.equal((await as(3, `select * from public.mvp_history('skadi', 'b_an_d02_z')`)).length, 1);
+  await db.query(`delete from public.mvp_kills where mvp = 'b_an_d02_z'`);
   await fails(0, `insert into public.mvp_kills (server, mvp, killed_at) values ('skadi', 'b_prt_d04', now())`, [], /permission denied|row-level security|Log in/);
   const k = await kill(4, "b_prt_d04", 30, { x: 100, y: 90 });
   assert.equal(k[0].user_id, U(4));                                                                    // its own account, whatever the page sent

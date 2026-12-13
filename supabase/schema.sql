@@ -371,8 +371,17 @@ alter table public.mvp_kills add column if not exists guild text references publ
 alter table public.mvp_kills add column if not exists nick text check (length(btrim(nick)) between 1 and 24);
 alter table public.mvp_kills alter column user_id drop not null;
 insert into public.settings (key, value, about) values
-  ('mvp_guild_nick_per_day', 300, 'MVP kills logged with only a nickname (no login) on one guild board in a day')
+  ('mvp_guild_nick_per_day', 300, 'MVP kills logged with only a nickname (no login) on one guild board in a day'),
+  ('mvp_public', 0, '1: the public MVP board (one per server, for everyone) is on; 0: off, only guild boards')
 on conflict (key) do nothing;
+-- the public board's switch, for the page (it hides the board when off): in the SQL Editor,
+-- update public.settings set value = 1 where key = 'mvp_public';  turns it on (0 off again). Its kills stay either way
+create or replace function public.mvp_public() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select s.value from public.settings s where s.key = 'mvp_public'), 0) = 1
+$$;
+revoke all on function public.mvp_public() from public;
+grant execute on function public.mvp_public() to anon, authenticated;
 drop index if exists public.mvp_kills_board;
 create index if not exists mvp_kills_board2 on public.mvp_kills (server, guild, mvp, killed_at desc);
 create index if not exists mvp_kills_user on public.mvp_kills (user_id, created_at);
@@ -388,6 +397,8 @@ declare
 begin
   new.nick := nullif(btrim(new.nick), '');
   if new.guild is null then new.nick := null; end if;  -- the public board shows no names
+  if tg_op = 'INSERT' and new.guild is null and not public.mvp_public() then
+    raise exception 'The public MVP board is off: log on your guild board'; end if;
   if (select auth.uid()) is null then
     -- no login: only a kill under a nickname on a guild board
     if tg_op <> 'INSERT' or new.guild is null then raise exception 'Log in with Discord to log MVP kills'; end if;
@@ -449,7 +460,7 @@ returns table (id bigint, mvp text, killed_at timestamptz, x smallint, y smallin
 language sql stable security definer set search_path = '' as $$
   with live as (
     select k.* from public.mvp_kills k
-    where k.server = srv and k.guild is not distinct from board
+    where k.server = srv and k.guild is not distinct from board and (board is not null or public.mvp_public())
       and k.killed_at > now() - make_interval(days => coalesce((select s.value from public.settings s where s.key = 'mvp_keep_days'), 30)::int)
       and not exists (select 1 from public.banned b where b.user_id = k.user_id))
   select l.id, l.mvp, l.killed_at, l.x, l.y, (select count(*)::int from live c where c.mvp = l.mvp), coalesce(l.user_id = (select auth.uid()), false),
@@ -468,7 +479,7 @@ language sql stable security definer set search_path = '' as $$
   select k.id, k.killed_at, k.x, k.y, coalesce(k.user_id = (select auth.uid()), false),
          case when k.guild is not null then coalesce(k.nick, case when (select auth.uid()) is not null then coalesce(u.raw_user_meta_data->'custom_claims'->>'global_name', u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name') end) end
   from public.mvp_kills k left join auth.users u on u.id = k.user_id
-  where k.server = srv and k.guild is not distinct from board and k.mvp = timer
+  where k.server = srv and k.guild is not distinct from board and k.mvp = timer and (board is not null or public.mvp_public())
     and k.killed_at > now() - make_interval(days => coalesce((select s.value from public.settings s where s.key = 'mvp_keep_days'), 30)::int)
     and not exists (select 1 from public.banned b where b.user_id = k.user_id)
   order by k.killed_at desc

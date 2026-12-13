@@ -4778,8 +4778,16 @@ t("MVP tracker: the client's rooms, a timer's states, and the share code read ba
 t("MVP tracker: the online board, and the offline timers kept apart", () => {
   const now = Math.floor(Date.now() / 1000) * 1000, m = 6e4, iso = t => new Date(t).toISOString();
   run(`mvpSave(o=>{o.server="skadi";o.cfg.mode="local";o.servers.skadi.t={b_prt_d04:{kt:${now - 100 * m}}};o.servers.skadi.h={}})`);
-  assert.equal(run(`mvpClean({cfg:{mode:"online"}}).cfg.mode`), "online"); assert.equal(run(`mvpClean({cfg:{mode:"x"}}).cfg.mode`), "online");
-  assert.equal(run(`mvpClean({}).cfg.mode`), "online");
+  assert.equal(run(`mvpClean({cfg:{mode:"online"}}).cfg.mode`), "online"); assert.equal(run(`mvpClean({cfg:{mode:"x"}}).cfg.mode`), "");
+  assert.equal(run(`mvpClean({}).cfg.mode`), "");                                   // not picked yet
+  // not picked: Online, unless the public board is off and there's no guild board; picked, as picked
+  run(`mvpSave(o=>{o.cfg.mode="";o.cfg.guilds=[];o.cfg.board=""})`);
+  run(`MVP_PUBLIC=null`); assert.equal(run(`mvpOnline()`), true);
+  run(`MVP_PUBLIC=false`); assert.equal(run(`mvpOnline()`), false);
+  run(`mvpSave(o=>{o.cfg.mode="online"})`); assert.equal(run(`mvpOnline()`), true); assert.equal(run(`mvpCanLog()`), false);   // nowhere to log
+  run(`mvpSave(o=>{o.cfg.mode="";o.cfg.guilds=[{code:"abcdefghijkl0123",name:"G"}]})`); assert.equal(run(`mvpOnline()`), true);
+  run(`mvpFixBoard()`); assert.equal(run(`MVPT.cfg.board`), "abcdefghijkl0123");                           // the guild board picked
+  run(`MVP_PUBLIC=true;mvpSave(o=>{o.cfg.guilds=[];o.cfg.board=""})`);
   assert.equal(run(`mvpClean({}).cfg.view`), "full"); assert.equal(run(`mvpClean({cfg:{view:"list"}}).cfg.view`), "list"); assert.equal(run(`mvpClean({cfg:{view:"x"}}).cfg.view`), "full"); assert.equal(run(`mvpClean({cfg:{mode:"local"}}).cfg.mode`), "local");   // online first; the last pick kept
   // online: the timers come from the database's board, with who logged each; the offline ones stay in storage untouched
   run(`mvpSave(o=>{o.cfg.mode="online"})`);
