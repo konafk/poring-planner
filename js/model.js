@@ -136,9 +136,15 @@ const atkPerSec=()=>{const a=aspdEff();return 1000/((200-a)*20)};
 const pbVct=()=>typeof pbSum==="function"?Math.max(0,1-pbSum("pb_vct")/100):1;
 const vctFactor=()=>{const c=C();const dex=statVal(c,"dex");if(dex==null)return pbVct();return Math.max(0,1-Math.sqrt((2*dex+statVal(c,"int"))/530))*pbVct()};
 // a card ticked in the Cards rows that build mode already has in your gear (its own lines count from there)
-const cardInGear=(c,ids)=>c.mode==="build"&&Object.values((c.build&&c.build.gear)||{}).some(g=>g&&(g.cards||[]).some(id=>ids.includes(+id)));
-// how many copies of these cards build mode's gear holds (every slot, both hands); 0 outside build mode
-const cardsInGear=(c,ids)=>c.mode!=="build"?0:Object.values((c.build&&c.build.gear)||{}).reduce((n,g)=>n+(g?(g.cards||[]).filter(id=>ids.includes(+id)).length:0),0);
+const cardInGear=(c,ids)=>c.mode==="build"&&gearCards(c).some(id=>ids.includes(id));
+// the card ids build mode's gear holds, counted as build.js counts them: only in an item that's worn (a row with no item, or a
+// shield beside a two-handed weapon, holds none; a multi-slot headgear's cards once) and only in that item's own card slots
+const gearCards=c=>{const gear=(c.build&&c.build.gear)||{},w=gear.weapon&&BUILD.item(gear.weapon.id),two=!!w&&BUILD.twoHanded(BUILD.WTYPE[w.type]),heads=[],out=[];
+  BUILD.SLOTS.forEach(s=>{const g=gear[s.k],it=g&&BUILD.item(g.id);if(!it||(s.k==="shield"&&two))return;
+    if(s.k.startsWith("head")){if(heads.includes(it))return;heads.push(it)}
+    (g.cards||[]).slice(0,it.slots||0).forEach(id=>{if(id)out.push(+id)})});return out};
+// how many copies of these cards build mode's gear holds (every worn item, both hands); 0 outside build mode
+const cardsInGear=(c,ids)=>c.mode!=="build"?0:gearCards(c).filter(id=>ids.includes(id)).length;
 // the Cards rows under the attack: in build mode a card counts when it's slotted anywhere in your gear (its tick box follows),
 // in status window mode when it's ticked
 const CD_IDS={vitata:[4053],daSF:[4117],creamy:[4040],phen:[4077],bbfly:[4327],hfOn:[27266],dracOn:[27268],dpOn:[4171]};

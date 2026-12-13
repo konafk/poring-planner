@@ -301,7 +301,7 @@ const BUILD=(()=>{
       weapon:w0&&WTYPE[w0.type]||"Bare hands",today:b.today||null};
     SLOTS.forEach(s=>{const g=gear[s.k];const it=g&&item(g.id);if(!it)return;if(s.k==="shield"&&bothHands){A.unmodelled.push(`${it.name}: not counted, ${w0.name} takes both hands`);return}const r=Math.max(0,+g.refine||0);
       if(s.k.startsWith("head")&&worn.some(w=>w.it===it&&w.slot.startsWith("head")))return; // a multi-slot headgear counts once (two of the same dagger or accessory are two items)
-      worn.push({it,r,slot:s.k,cards:(g.cards||[]).map(item).filter(Boolean)});
+      worn.push({it,r,slot:s.k,cards:(g.cards||[]).slice(0,it.slots||0).map(item).filter(Boolean)}); // only the item's own card slots
       const [ra,rm,rd]=refineAt(it,r);
       if(s.k==="weapon"){wpn=it;weaponAtk=it.atk||0;refAtk+=ra;refMatk+=rm}else{gearAtk+=it.atk||0;refAtk+=ra;refMatk+=rm}
       // a weapon in the Shield row is the left hand (Assassin); its ATK shows on the gear side of the status window like the right one's

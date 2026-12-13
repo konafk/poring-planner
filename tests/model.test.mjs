@@ -1488,16 +1488,16 @@ t("auto-cast cards in your gear: spells, physical skills, Lex Aeterna, Impositio
     hitScale: 1, mobInterval: 1.5, st: {}, skills: {}, a: AUTO });
   const M = 'MOBS.find(x=>x.name==="Orc Warrior")', p0 = run(`procPerUse(${M})`);
   const wear = g => run(`C().mode='build';C().build={gear:${JSON.stringify(g)}}`);
-  wear({ weapon: { id: 1158, cards: [4203, 4203] } });                       // two Mutant Dragonoid: Fire Ball Lv3, 5% each
+  wear({ weapon: { id: 500099, cards: [4203, 4203] } });                       // two Mutant Dragonoid: Fire Ball Lv3, 5% each
   assert.equal(run("cardAcs()[0].n"), 2);
   near(run(`procPerUse(${M})`), p0 + run(`spellDmg(${M},spellAt("Fire Ball",3))`) * (1 - 0.95 ** 2));
   assert.deepEqual(JSON.parse(run(`JSON.stringify(spellAt("Meteor Storm",1))`)), { el: "Fire", lv: 1, pct: 175, hits: 1 });  // (125 + INT)%
-  wear({ weapon: { id: 1158, cards: [4212] } });                             // Bongun (worn here as a test): Bash Lv1 130%, 2%, rolls to hit
+  wear({ weapon: { id: 500099, cards: [4212] } });                             // Bongun (worn here as a test): Bash Lv1 130%, 2%, rolls to hit
   const bash = run(`physAcDmg(${M},cardAcs()[0])`); assert.ok(bash > 0);
   near(run(`procPerUse(${M})`), p0 + bash * 0.02);
-  wear({ acc1: { cards: [4238] } });                                         // Owl Baron: Lex Aeterna 3%, the swing again
+  wear({ acc1: { id: 2607, cards: [4238] } });                                         // Owl Baron: Lex Aeterna 3%, the swing again
   near(run(`procPerUse(${M})`), p0 * 1.03 + 0.03 * run(`perUse(${M})`));
-  wear({ acc1: { cards: [4237] }, acc2: { cards: [4238] } });                // the pair adds Lightning Bolt Lv5 at 2%
+  wear({ acc1: { id: 2607, cards: [4237] }, acc2: { id: 2607, cards: [4238] } });                // the pair adds Lightning Bolt Lv5 at 2%
   assert.deepEqual(JSON.parse(run("JSON.stringify(cardAcs().map(x=>x.name))")), ["Owl Duke & Owl Baron", "Owl Baron", "Owl Duke"]);
   near(run("impoAtk()"), 15 * (1 - 0.997 ** (run("atkPerSec()") * 120)));     // Owl Duke: Impositio Manus Lv3, ATK +15 while up
   run("C().pbuffs={impositio:{on:true}}"); assert.equal(run("impoAtk()"), 0); run("C().pbuffs={}");
@@ -1509,11 +1509,11 @@ t("auto-cast cards in your gear: spells, physical skills, Lex Aeterna, Impositio
 t("cards that give items on kills add to zeny per kill: reported chances, each copy adding, race ones on that race", () => {
   setup("Knight", { st: {}, skills: {} });
   const M = 'MOBS.find(x=>x.name==="Orc Warrior")', z0 = run(`zenyKill(${M})`), w0 = run(`weightKill(${M})`);
-  run("C().mode='build';C().build={gear:{acc1:{cards:[4196]},acc2:{cards:[4196]}}}");     // two Marin: Jellopy 40%, Large Jellopy 0.2%
+  run("C().mode='build';C().build={gear:{acc1:{id:2607,cards:[4196]},acc2:{id:2607,cards:[4196]}}}");     // two Marin: Jellopy 40%, Large Jellopy 0.2%
   assert.deepEqual(JSON.parse(run(`JSON.stringify(cardDrops(${M}))`)), [[909, 40], [7126, 0.2]]);
   near(run(`zenyKill(${M})`), z0 + (3 * 0.4 + 10 * 0.002) * run("ocMul()"));
   near(run(`weightKill(${M})`), w0 + 0.4 + 0.002);
-  run("C().build={gear:{acc1:{cards:[4190]}}}");                               // Wraith: Undead only
+  run("C().build={gear:{acc1:{id:2607,cards:[4190]}}}");                               // Wraith: Undead only
   assert.equal(run(`cardDrops(${M}).length`), 0);
   assert.deepEqual(JSON.parse(run(`JSON.stringify(cardDrops({...${M},race:"Undead"}))`)), [[12027, 1]]);
   near(run(`cardDropZ({...${M},race:"Undead"})`), 0);                          // Giggling Box: no NPC price known, none typed
@@ -1529,7 +1529,7 @@ t("cards that give a skill: Marine Sphere's Magnum Break and Poison Spore's Enve
   assert.equal(run(`presetSkill(JOBS.Knight.p.find(x=>x.card))`), null);                 // your own Magnum Break level doesn't change it
   run("state.recovery.discount=false;state.prices={};state.npcPrices={}");
   const full = run("potCostHr()");
-  run("C().mode='build';C().build={gear:{acc1:{cards:[4073]}}}");                         // Pirate Skeleton: Discount Lv 5, −15%
+  run("C().mode='build';C().build={gear:{acc1:{id:2607,cards:[4073]}}}");                         // Pirate Skeleton: Discount Lv 5, −15%
   near(run("potCostHr()"), full * 0.85);
   run("state.recovery.discount=true"); near(run("discMul()"), 0.76);                     // the account's Lv 10 is higher
   run("C().mode='status';state.recovery.discount=false"); near(run("potCostHr()"), full);
@@ -2359,9 +2359,24 @@ t("damage-taken cards: the ranged cut on ranged monsters only, melee reflect cou
   assert.ok(g(4135).includes('["melee_reflect_percent",null,null,30]')); assert.ok(g(27153).includes('["def_rate_percent",null,null,-90]'));
 });
 
+t("a card counts only in a worn item's own card slots: none in a row with no item, past the item's slots, or beside a two-handed weapon", () => {
+  setup("Knight", { st: {}, skills: {}, cons: [], mode: "build", bx: null });
+  const n = gear => run(`C().build={gear:${JSON.stringify(gear)}};cardsInGear(C(),[27266])`);   // Hunter Fly
+  assert.equal(n({ acc1: { id: 2607, cards: [27266] } }), 1);                          // in a Clip [1]
+  assert.equal(n({ acc1: { cards: [27266] } }), 0);                                    // the row has no item
+  assert.equal(n({ acc1: { id: 2601, cards: [27266] } }), 0);                          // a Ring has no card slot
+  assert.equal(n({ weapon: { id: 1201, cards: [27266, 27266, 27266, 27266] } }), 3);    // a Knife [3]: the fourth is past its slots
+  assert.equal(n({ shield: { id: 2116, cards: [27266] } }), 1);
+  assert.equal(n({ weapon: { id: 620039 }, shield: { id: 2116, cards: [27266] } }), 0); // a Battle Axe takes both hands
+  assert.equal(n({ headTop: { id: 5093, cards: [27266] }, headMid: { id: 5093, cards: [27266] } }), 1);   // a Coif fills two rows, counts once
+  assert.equal(run(`cardInGear(C(),[27266])`), true);
+  const b = gear => run(`BUILD.compute({base:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},gear:${JSON.stringify(gear)}},"Knight",aspdBase).worn.map(w=>w.cards.length).join()`);
+  assert.equal(b({ weapon: { id: 1201, cards: [4040, 4040, 4040, 4040] } }), "3");    // the build counts the same way
+});
+
 t("cards that cast when you're hit: Guard blocks (with a shield), Kyrie Eleison absorbs, Dark Lord's Meteor Storm adds damage", () => {
   setup("Crusader", { st: {}, skills: {}, cons: [], mode: "build", maxHp: 5000, matkTxt: "200+100", intTxt: "50+0",
-    build: { base: { int: 1 }, gear: { armor: { cards: [4299] }, shoes: { cards: [4236] } } }, bx: { taken: { race: {}, size: {}, ele: {}, kind: {} }, shield: false } });
+    build: { base: { int: 1 }, gear: { armor: { id: 450311, cards: [4299] }, shoes: { id: 470011, cards: [4236] } } }, bx: { taken: { race: {}, size: {}, ele: {}, kind: {} }, shield: false } });
   const m = `({...${MOB},range:1})`, h = run(`hitsOnYou(${m})`), d = run(`mobHitDmg(${m})`);
   assert.equal(run(`guardBlock(${m})`), 0);                                       // Guard needs a shield
   run("C().bx.shield=true");
@@ -2565,7 +2580,7 @@ t("cards any job can slot: Side Winder, Hunter Fly, Vitata", () => {
   run("C().hpRegen6=0");
   run("C().a={...C().a,sp:20}");
   near(run(`(()=>{SG_MOB=${MOB};try{return spNeedPerSec()-defSP()}finally{SG_MOB=null}})()`), 20 * 1.25 / run("useSec()"));   // skills cost +25% SP
-  run("C().mode='build';C().build={gear:{acc1:{id:2601,cards:[4053]}}}");    // build mode: the card in your gear already counts its +25%
+  run("C().mode='build';C().build={gear:{acc1:{id:2607,cards:[4053]}}}");    // build mode: the card in your gear already counts its +25%
   assert.equal(run("vitPct()"), 0);
 });
 
@@ -2586,7 +2601,7 @@ t("cards: Hunter Fly and Dracula copies (box or counted in the gear) roll on eve
   near(run("dracSPPerSec()"), (1 - Math.pow(0.9, 2 * n7)) * 20);
   run("CRD().dracOn=false;CRD().dracN=1");
   // build mode counts the copies in the gear, and they count as ticked
-  run("C().mode='build';C().build={gear:{weapon:{id:1158,cards:[27266,27266,27268,0]}}}");
+  run("C().mode='build';C().build={gear:{weapon:{id:500099,cards:[27266,27266,27268,0]}}}");
   assert.equal(run("cardsInGear(C(),[HUNTER_FLY])"), 2); assert.equal(run("hfCards()"), 2); assert.equal(run("dracCards()"), 1);
   const na = run("atkPerSec()") * 5;
   near(run("hfHpPerSec()"), (1 - Math.pow(0.95, 2 * na)) * 100);
@@ -2611,7 +2626,7 @@ t("cards: in build mode every Cards row follows the gear, and its tick boxes don
   assert.equal(run("vctCards()"), 0); assert.equal(run("vitPct()"), 0);
   // the cards slotted, boxes unticked: each one counts
   run(`Object.assign(CRD(),{vitata:false,daSF:false,creamy:false,phen:false,bbfly:false,hfOn:false,dracOn:false,dpOn:false,killSp:[]});
-    C().build={gear:{weapon:{id:1158,cards:[4117,4167,4171,4289]},garment:{cards:[4040]},shoes:{cards:[4077]},acc1:{cards:[4053]},acc2:{cards:[27266]}}}`);
+    C().build={gear:{weapon:{id:500099,cards:[4117,4167,4171,4289]},garment:{id:20864,cards:[4040]},shoes:{id:470011,cards:[4077]},acc1:{id:2607,cards:[4053]},acc2:{id:2607,cards:[27266]}}}`);
   for (const k of ["vitata", "daSF", "creamy", "phen", "dpOn", "hfOn"]) assert.equal(run(`cdOn("${k}")`), true, k);
   assert.equal(run(`cdOn("bbfly")`), false);
   assert.equal(run("JSON.stringify(killSpOn().sort())"), JSON.stringify(["Brute", "Plant"]));
@@ -2806,7 +2821,7 @@ t("HP regen works like SP regen: worked out unless typed, HP Recovery +% gear, I
   run("C().skills={'increase-hp-recovery':10}");                            // Increase HP Recovery Lv 10: 10 × (5 + 0.2% of 5000) per 10 s
   assert.equal(run("ihrPer10()"), 150);
   near(run("hpRegenPerSec()"), 50 / 6 + 15);
-  run("C().mode='build';C().build={base:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},gear:{acc1:{id:2601,cards:[4036]}}};applyBuild()");   // build mode: Muka in a ring
+  run("C().mode='build';C().build={base:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},gear:{acc1:{id:2607,cards:[4036]}}};applyBuild()");   // build mode: Muka in a ring
   assert.equal(run("C().bx.hpRec"), 10);
 });
 
@@ -2835,7 +2850,7 @@ t("hits interrupt casts unless Phen or Bloody Butterfly", () => {
   near(at("castEff()"), 2.6);
   run("CRD().bbfly=false;C().a={...C().a,type:'auto'}");                    // basic attacks have no cast
   near(at("useSec()"), 1 / run("atkPerSec()"));
-  run(`C().a=${JSON.stringify(BOLT)};C().mode='build';C().build={base:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},gear:{acc1:{id:2601,cards:[4077]}}};CRD().phen=true;applyBuild()`);
+  run(`C().a=${JSON.stringify(BOLT)};C().mode='build';C().build={base:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},gear:{acc1:{id:2607,cards:[4077]}}};CRD().phen=true;applyBuild()`);
   assert.equal(run("noBreak()"), true);                                     // build mode: Phen in your gear, its +25% counted from there
   assert.equal(run("vctCards()"), 0);
   near(run("C().vctPct"), -25);
