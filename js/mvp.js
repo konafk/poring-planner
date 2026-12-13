@@ -45,7 +45,7 @@ function mvpClean(o){o=objOr(o);const servers={};
   const hide={};Object.entries(objOr(c.hide)).forEach(([k,v])=>{if(v===true&&MVP_BY_KEY.has(k))hide[k]=true});
   const warn=Math.round(+c.warn);
   return {server:MKT_SERVERS.some(([k])=>k===o.server)?o.server:typeof state!=="undefined"&&state.mktServer||"skadi",servers,
-    cfg:{mode:c.mode==="local"?"local":"online",...mvpGuildsClean(c),zone:["n","z"].includes(c.zone)?c.zone:"",sort:["none","name","level","kill","killOld"].includes(c.sort)?c.sort:"",q:typeof c.q==="string"?c.q.slice(0,40):"",warn:Number.isFinite(warn)&&warn>=0&&warn<=60?warn:5,sound:c.sound!==false,notify:c.notify===true,mute,hide,showHidden:c.showHidden===true,win}}}
+    cfg:{mode:c.mode==="local"?"local":"online",...mvpGuildsClean(c),zone:["n","z"].includes(c.zone)?c.zone:"",sort:["none","name","level","kill","killOld"].includes(c.sort)?c.sort:"",q:typeof c.q==="string"?c.q.slice(0,40):"",warn:Number.isFinite(warn)&&warn>=0&&warn<=60?warn:5,sound:c.sound!==false,notify:c.notify===true,mute,hide,showHidden:c.showHidden===true,win,view:c.view==="list"?"list":"full"}}}
 // the guild boards joined: [{code, name, own: you made it, nick: the name you log under on it}] (up to 20), and board: the one picked ("" the public board)
 const MVP_CODE=/^[a-z0-9]{12,40}$/;
 function mvpGuildsClean(c){const seen=new Set(),guilds=(Array.isArray(c.guilds)?c.guilds:[]).map(objOr)
@@ -218,6 +218,7 @@ function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=MVP_SHOWN
   $("mvpSortWhen").querySelector("span").textContent=c.sort==="none"?" · not logged first":byMvp||byKill?"":" · soonest first";
   $("mvpServer").innerHTML=MKT_SERVERS.map(([k,l])=>`<option value="${k}" ${k===MVPT.server?"selected":""}>${esc(l)}</option>`).join("");
   renderMvpMode();
+  $("mvpView").innerHTML=[["full","Full"],["list","List"]].map(([k,l])=>`<button type="button" role="radio" data-mvpview="${k}" aria-checked="${c.view===k}" title="${k==="full"?"Every detail, the buttons and the timeline":"Just each MVP and when it spawns"}">${l}</button>`).join("");
   $("mvpZone").innerHTML=[["","All"],["n","Normal"],["z","PvP"]].map(([k,l])=>`<button type="button" role="radio" data-mvpzone="${k}" aria-checked="${c.zone===k}">${l}</button>`).join("");
   if(document.activeElement!==$("mvpQ"))$("mvpQ").value=c.q;
   // Show hidden: only when some are hidden, with how many
@@ -239,13 +240,21 @@ function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=MVP_SHOWN
   $("mvpWarn").value=c.warn;$("mvpSound").checked=c.sound;$("mvpNotify").checked=c.notify&&typeof Notification!=="undefined"&&Notification.permission==="granted";
   ["n","z"].forEach(z=>{$(`mvpWin_${z}_a`).value=mvpWin(z)[0];$(`mvpWin_${z}_b`).value=mvpWin(z)[1]});
   mvpTick(now)}
+// List view: each MVP the filters show (not hidden ones) and when it spawns, soonest first; nothing else on the card
+function renderMvpList(now){const el=$("mvpList"),on=MVPT.cfg.view==="list";$("mvpCard").classList.toggle("mvpCompact",on);el.hidden=!on;if(!on)return;
+  const list=MVP_SHOWN().filter(mvpLive).sort((a,b)=>mvpSort(a,b,now));
+  el.innerHTML=list.map(m=>{const st=mvpStat(m,now);
+    const [t,sub]=st.s==="wait"?[`${mvpClock(st.A)}–${mvpClock(st.B)}`,`in ${mvpDur(st.A-now)}`]:st.s==="open"?[`now – ${mvpClock(st.B)}`,`${mvpDur(st.B-now)} left`]
+      :st.s==="up"?["up",`since ${mvpClock(st.from)}`]:st.s==="stale"?["not known",""]:["not logged",""];
+    return `<li class="${st.s==="stale"?"unknown":st.s}"><span class="mvpLiName">${esc(mvpName(m))}${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"><b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}</span></li>`}).join("")
+    ||`<li class="note">No MVP matches.</li>`}
 // once a second while the tab is open: the countdowns and bars, the timeline, and the whole list when a timer changes state
 function mvpTick(now=Date.now()){const list=MVP_SHOWN(),sig=list.map(m=>m.key+mvpStat(m,now).s).sort().join();
   if(sig!==MVP_SIG&&MVP_SIG){MVP_SIG=sig;renderMvp();return}MVP_SIG=sig;
   list.forEach(m=>{const st=mvpStat(m,now),l=mvpLine(m,st,now),t=document.querySelector(`[data-mvpt="${m.key}"]`);if(!t)return;
     t.textContent=l.t;document.querySelector(`[data-mvps="${m.key}"]`).textContent=l.sub;
     document.querySelector(`[data-mvpb="${m.key}"]`).style.width=`${Math.max(0,Math.min(1,l.p))*100}%`});
-  renderMvpNext(now,list.filter(mvpLive));
+  renderMvpNext(now,list.filter(mvpLive));renderMvpList(now);
   const up=list.filter(m=>["open","up"].includes(mvpStat(m,now).s)).length;
   $("mvpCount").textContent=`${list.filter(m=>mvpStat(m,now).s!=="none").length} of ${list.length} logged · ${up} up or in their window now`}
 // the next three hours: a bar for each window, now at the left; an MVP up now gets a bar across the whole span, first
@@ -483,6 +492,7 @@ $("mvpCard").addEventListener("change",async e=>{const t=e.target;
 // the card's heading (Offline / Online, Server) shows in the page's header, outside the card, so these listen on their own
 $("mvpMode").addEventListener("click",e=>{const b=e.target.closest("[data-mvpmode]");if(!b)return;
   mvpSave(o=>{o.cfg.mode=b.dataset.mvpmode});MVP_SIG="";if(mvpOnline())mvpLoad(true);renderMvp()});
+$("mvpView").addEventListener("click",e=>{const b=e.target.closest("[data-mvpview]");if(!b)return;mvpSave(o=>{o.cfg.view=b.dataset.mvpview});renderMvp()});
 $("mvpServer").addEventListener("change",e=>{mvpSave(o=>{o.server=e.target.value});MVP_SIG="";if(mvpOnline())mvpLoad(true);renderMvp()});
 // Enter in the guild board box does what its button does
 $("mvpCard").addEventListener("keydown",e=>{if(e.target.id==="mvpGuildIn"&&e.key==="Enter"){e.preventDefault();$("mvpGuildGo").click()}if(e.target.id==="mvpGuildIn"&&e.key==="Escape"){MVP_GFORM="";renderMvpMode()}});
