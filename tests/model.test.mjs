@@ -4721,4 +4721,141 @@ t("Heal & potions tab: Heal at every level, the Vitata Card's, and every HP / SP
   near(run(`recItem("501").avg`), 45 * 1.25);                          // the farming numbers leave VIT out
 });
 
+t("MVP tracker: the client's rooms, a timer's states, and the share code read back", () => {
+  assert.equal(run(`MVP_LIST.length`), 22);                                // 11 rooms, each with a PvP copy
+  assert.equal(run(`MVP_BY_KEY.get("b_moc_f17_z").id`), 1159);             // Phreeoni's PvP room
+  const now = Math.floor(Date.now() / 1000) * 1000, m = 6e4;              // paste refuses kills still to come
+  run(`mvpSave(o=>{o.server="skadi";o.cfg.mode="local";o.cfg.win={n:[175,185],z:[115,125]};o.servers.skadi.t={b_prt_d04:{kt:${now - 100 * m}},b_moc_f17_z:{kt:${now - 120 * m},x:210,y:230},
+    b_gef_f03:{kt:${now - 190 * m}},b_maz_d03:{kt:${now - 500 * m}},b_pay_d04:{kt:${now - 200 * m}}};o.servers.skadi.h={}})`);
+  const st = k => run(`mvpStat(MVP_BY_KEY.get("${k}"),${now})`);
+  assert.equal(st("b_prt_d04").s, "wait"); assert.equal(st("b_prt_d04").A, now + 75 * m);   // the normal window: 175-185 minutes
+  assert.equal(st("b_moc_f17_z").s, "open"); assert.equal(st("b_moc_f17_z").B, now + 5 * m); // PvP: 115-125
+  assert.equal(st("b_gef_f03").s, "up"); assert.equal(st("b_maz_d03").s, "stale"); assert.equal(st("b_pay_d04").s, "up");
+  assert.equal(st("b_an_d02").s, "none");
+  // the code holds every timer; pasted into an empty tracker it gives them back, and pasted again it changes nothing
+  const code = run(`mvpCode()`);
+  run(`mvpSave(o=>{o.servers.skadi.t={}})`);
+  { const r = run(`mvpPaste("from Discord: "+${JSON.stringify(code)})`); assert.deepEqual([r.n, r.old, r.other, r.chat], [5, 0, null, 0]); }
+  assert.deepEqual(JSON.parse(JSON.stringify(run(`mvpSrv().t.b_moc_f17_z`))), { kt: Math.round((now - 120 * m) / 1000) * 1000, x: 210, y: 230 });
+  assert.equal(run(`mvpSrv().t.b_pay_d04.kt`), now - 200 * m);
+  assert.equal(run(`mvpEntry({up:${now}})`), null);                          // no timer without a kill time
+  assert.equal(run(`mvpPaste(${JSON.stringify(code)}).old`), 5);
+  assert.equal(run(`mvpPaste("no code here")`), null);
+  // one MVP's Copy: its line and a code for it alone
+  { const one = run(`mvpDiscordOne("b_moc_f17_z")`); assert.ok(one.startsWith("**Phreeoni** · PvP · killed <t:")); assert.equal(one.match(/MVP1 skadi (\S+)/)[1].split(":")[0], "b_moc_f17_z"); assert.equal(one.split(" ").filter(x => x.includes(":")).length >= 1, true); }
+  assert.equal(run(`mvpDiscordOne("b_an_d02")`), null);
+  // the list's order: soonest first, or the ones nobody logged first; a hidden row leaves the list (unless Show hidden), the alerts and the Discord copy
+  const order = by => run(`MVP_LIST.filter(m=>["b_prt_d04","b_moc_f17_z","b_an_d02"].includes(m.key)).sort((a,b)=>mvpSort(a,b,${now},"${by}")).map(m=>m.key).join()`);
+  assert.equal(order(""), "b_moc_f17_z,b_prt_d04,b_an_d02");
+  assert.equal(order("none"), "b_an_d02,b_moc_f17_z,b_prt_d04");
+  assert.equal(order("name"), "b_prt_d04,b_an_d02,b_moc_f17_z");          // Golden Thief Bug, Maya, Phreeoni
+  assert.equal(order("kill"), "b_prt_d04,b_moc_f17_z,b_an_d02");          // the last kill, newest first, none logged last
+  assert.equal(order("killOld"), "b_moc_f17_z,b_prt_d04,b_an_d02");
+  { const lv = run(`MVP_LIST.slice().sort((a,b)=>mvpSort(a,b,${now},"level")).map(mvpLv).join()`).split(",").map(Number);   // lowest level first
+    assert.ok(lv.every((x, i) => !i || x >= lv[i - 1]) && lv[0] < lv[lv.length - 1]); }
+  run(`mvpSave(o=>{o.cfg.hide={b_maz_d03:true,b_maz_d03_z:true}})`);
+  assert.equal(run(`MVP_SHOWN().some(m=>m.id===1039)`), false); assert.equal(run(`MVP_SHOWN().length`), 20);
+  run(`mvpSave(o=>{o.cfg.showHidden=true})`); assert.equal(run(`MVP_SHOWN().length`), 22);
+  assert.equal(run(`mvpDiscord().includes("Baphomet")`), false);
+  run(`mvpSave(o=>{o.cfg.hide={};o.cfg.showHidden=false})`);
+});
+t("MVP tracker: the online board, and the offline timers kept apart", () => {
+  const now = Math.floor(Date.now() / 1000) * 1000, m = 6e4, iso = t => new Date(t).toISOString();
+  run(`mvpSave(o=>{o.server="skadi";o.cfg.mode="local";o.servers.skadi.t={b_prt_d04:{kt:${now - 100 * m}}};o.servers.skadi.h={}})`);
+  assert.equal(run(`mvpClean({cfg:{mode:"online"}}).cfg.mode`), "online"); assert.equal(run(`mvpClean({cfg:{mode:"x"}}).cfg.mode`), "online");
+  assert.equal(run(`mvpClean({}).cfg.mode`), "online"); assert.equal(run(`mvpClean({cfg:{mode:"local"}}).cfg.mode`), "local");   // online first; the last pick kept
+  // online: the timers come from the database's board, with who logged each; the offline ones stay in storage untouched
+  run(`mvpSave(o=>{o.cfg.mode="online"})`);
+  assert.equal(run(`mvpOnline()`), true);
+  run(`mvpBoardSet(mvpBoardId(),${JSON.stringify([
+    { id: 7, mvp: "b_moc_f17_z", killed_at: iso(now - 120 * m), x: 210, y: 230, kills: 3, mine: false, by_name: "Player Four" },
+    { id: 8, mvp: "b_pay_d04", killed_at: iso(now - 200 * m), x: null, y: null, kills: 0, mine: true, by_name: "Me" },
+    { id: 9, mvp: "b_nowhere", killed_at: iso(now), kills: 1, mine: false }])})`);
+  assert.equal(run(`mvpStat(MVP_BY_KEY.get("b_moc_f17_z"),${now}).s`), "open");
+  assert.equal(run(`mvpStat(MVP_BY_KEY.get("b_pay_d04"),${now}).s`), "up");
+  assert.equal(run(`mvpStat(MVP_BY_KEY.get("b_prt_d04"),${now}).s`), "none");     // the offline kill isn't on the board
+  assert.deepEqual(JSON.parse(JSON.stringify(run(`mvpSrv().t.b_moc_f17_z`))), { kt: now - 120 * m, x: 210, y: 230, id: 7, mine: false, by: "Player Four" });
+  assert.equal(run(`mvpSrv().n.b_moc_f17_z`), 3); assert.equal(run(`"b_nowhere" in mvpSrv().t`), false);
+  assert.ok(run(`mvpCode()`).includes("b_moc_f17_z:"));                          // Copy for Discord copies the board
+  assert.equal(JSON.parse(run(`localStorage.getItem(MVP_KEY)`)).servers.skadi.t.b_prt_d04.kt, now - 100 * m);
+  // a paste reads the same either way: the codes' timers, then the chat's kills on the server picked
+  const r = JSON.parse(JSON.stringify(run(`mvpPasteRead("MVP1 odin b_an_d02:"+Math.round(${now - 60 * m}/1000).toString(36)+"\\nPlayer One — Today at 9:00 AM\\ngtb pvp",${now})`)));
+  assert.deepEqual(r.items.map(x => x.srv + ":" + x.key), ["odin:b_an_d02", "skadi:b_prt_d04_z"]);
+  run(`mvpSave(o=>{o.cfg.mode="local"})`); assert.equal(run(`mvpStat(MVP_BY_KEY.get("b_prt_d04"),${now}).s`), "wait");
+  // guild boards: codes checked, a board picked only from the list, and each board its own timers
+  const g = JSON.parse(JSON.stringify(run(`mvpClean({cfg:{guilds:[{code:"abcdefghijkl0123",name:" Night Watch "},{code:"BAD"},{code:"abcdefghijkl0123",name:"again"}],board:"abcdefghijkl0123"}}).cfg`)));
+  assert.deepEqual([g.guilds, g.board], [[{ code: "abcdefghijkl0123", name: "Night Watch" }], "abcdefghijkl0123"]);
+  assert.equal(run(`mvpClean({cfg:{guilds:[],board:"abcdefghijkl0123"}}).cfg.board`), "");
+  run(`mvpSave(o=>{o.cfg.mode="online";o.cfg.guilds=[{code:"abcdefghijkl0123",name:"G"}];o.cfg.board="abcdefghijkl0123"})`);
+  assert.equal(run(`mvpBoardId()`), "skadi|abcdefghijkl0123");
+  assert.equal(run(`mvpStat(MVP_BY_KEY.get("b_moc_f17_z"),${now}).s`), "none");            // the public board's kill isn't on the guild's
+  // logging: on the public board only with a login; on a guild board a name set for it is enough
+  run(`AUTH=null`); assert.equal(run(`mvpCanLog()`), false);
+  run(`mvpSave(o=>{o.cfg.guilds[0].nick="  Momo  "})`); assert.equal(run(`mvpGuildCfg().nick`), "Momo"); assert.equal(run(`mvpCanLog()`), true);
+  run(`mvpSave(o=>{o.cfg.board=""})`); assert.equal(run(`mvpCanLog()`), false);
+  // Join a guild board takes an invite link or the bare code
+  assert.equal(run(`mvpCodeIn("https://example.org/planner/#mvp=AbCdEfGhIjKl0123")`), "abcdefghijkl0123");
+  assert.equal(run(`mvpCodeIn("  abcdefghijkl0123 ")`), "abcdefghijkl0123");
+  run(`mvpSave(o=>{o.cfg.mode="local";o.cfg.guilds=[];o.cfg.board=""})`);
+});
+
+t("MVP tracker: kill calls pasted from a guild's Discord channel", () => {
+  const chat = `Player One [ABC],  — Yesterday at 2:05 PM
+gtb norm
+gtb pvp
+PlayerTwo — Yesterday at 2:30 PM
+dopple pvp
+Player Three [DEF],  — Yesterday at 3:02 PM
+Maya normal
+Player Four [GH],  — Yesterday at 4:20 PM
+gtb pvp
+Player Four [GH],  — Yesterday at 4:48 PM
+moonie pvp
+Player One [ABC],  — Yesterday at 5:15 PM
+gtb nortm
+Player One [ABC],  — Yesterday at 5:50 PM
+moonie norm
+Player One [ABC],  — Yesterday at 6:25 PM
+amon ra norm
+Player Four [GH],  — Yesterday at 6:40 PM
+gtb pvp
+Player Four [GH],  — Yesterday at 7:03 PM
+amon ra pvp
+moonie pvp
+Player One [ABC],  — Yesterday at 7:35 PM
+orc hero norm
+Player One [ABC],  — Yesterday at 8:10 PM
+maya norm
+maya pvp
+Player One [ABC],  — Yesterday at 8:45 PM
+gtb norm
+Player Four [GH],  — Yesterday at 9:20 PM
+osiris pvp`;
+  const now = new Date(2026, 11, 13, 10, 0).getTime(), at = (h, mi) => new Date(2026, 11, 12, h, mi).getTime();
+  const r = JSON.parse(JSON.stringify(run(`mvpChat(${JSON.stringify(chat)},${now})`)));
+  assert.equal(r.kills.length, 17); assert.equal(r.timed, true);
+  const k = r.kills.map(x => `${x.key}@${new Date(x.kt).getHours()}:${new Date(x.kt).getMinutes()}`);
+  assert.deepEqual(k.slice(0, 3), ["b_prt_d04@14:5", "b_prt_d04_z@14:5", "b_gef_d01_z@14:30"]);
+  assert.ok(k.includes("b_prt_d04@17:15"));                                  // "gtb nortm": a typo for norm
+  assert.ok(k.includes("b_pry_d06_z@19:3") && k.includes("b_pay_d04_z@19:3")); // two calls under one header
+  assert.ok(k.includes("b_gef_f03@19:35") && k.includes("b_pry_d04_z@21:20"));
+  assert.deepEqual(r.skipped, []);
+  // chat that names an MVP with no room isn't a kill: it's listed as not read
+  assert.deepEqual(JSON.parse(JSON.stringify(run(`mvpChat("Player One — Today at 9:00 AM\\nanyone up for bapho?",${now})`))).skipped, ["anyone up for bapho?"]);
+  // pasted: each timer takes its newest kill, and every kill joins the history
+  run(`mvpSave(o=>{o.server="skadi";o.servers.skadi.t={};o.servers.skadi.h={}})`);
+  const p = JSON.parse(JSON.stringify(run(`mvpPaste(${JSON.stringify(chat)},${now})`)));
+  assert.equal(p.chat, 17); assert.equal(p.n, 11);
+  assert.equal(run(`mvpSrv().t.b_prt_d04.kt`), at(20, 45));
+  assert.equal(run(`mvpSrv().t.b_prt_d04_z.kt`), at(18, 40));
+  assert.equal(run(`mvpSrv().h.b_prt_d04.length`), 3);                        // 14:05, 17:15, 20:45
+  // other ways Discord writes times, and calls with no time at all (logged now)
+  assert.equal(run(`mvpHeadTime("Player Four — Today at 9:14 AM",${now})`), new Date(2026, 11, 13, 9, 14).getTime());
+  assert.equal(run(`mvpHeadTime("Player Four — 13/12/2026 21:05",${now})`), new Date(2026, 11, 13, 21, 5).getTime());
+  assert.equal(run(`mvpHeadTime("back at 3:30",${now})`), null);
+  assert.equal(run(`mvpChat("gtb pvp",${now}).kills[0].kt`), now);
+  assert.equal(run(`mvpChat("[9:14 AM] Player Four: maya pvp",${now}).kills[0].key`), "b_an_d02_z");
+  run(`mvpSave(o=>{o.servers.skadi.t={};o.servers.skadi.h={}})`);
+});
+
 console.log(`${n} tests passed`);

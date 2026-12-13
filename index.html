@@ -31,6 +31,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <button type="button" role="tab" data-tabbtn="char" title="Character"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/></svg><span>Character</span></button>
         <button type="button" role="tab" data-tabbtn="track" title="Session"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Session</span></button>
         <button type="button" role="tab" data-tabbtn="daily" title="Daily quests: every daily, its level and where to go, and the ones you've done today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg><span>Daily quests</span></button>
+        <button type="button" role="tab" data-tabbtn="mvp" title="MVP tracker: when each MVP comes back, alerts, and timers to share with your guild"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M19 3l3 3"/></svg><span>MVP tracker</span></button>
       </div></div>
       <div class="navSec"><button type="button" class="navGrp" aria-expanded="false" aria-haspopup="true" title="Game data tabs"><span>Game data</span><svg class="ic navChev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="navItems" role="group" aria-label="Game data">
         <button type="button" role="tab" data-tabbtn="maps" title="Monsters &amp; maps"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>Monsters &amp; maps</span></button>
@@ -722,6 +723,43 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     <div class="note hint">From the game client: the quest log, its Navigation and the NPCs' dialogue. – in Lv: the dialogue gives no level. Ticks are per character and clear at the reset. Dailies the game doesn't have yet show with Future content on.</div>
   </section>
 
+  <section class="card" id="mvpCard" data-tab="mvp">
+    <div class="bar"><h2 class="grow">MVP tracker</h2><span class="note" id="mvpCount"></span><span id="mvpModeWrap" hidden><span class="seg segSm" role="radiogroup" aria-label="Timers" id="mvpMode"></span></span><label class="bar note">Server <select id="mvpServer" aria-label="Game server"></select></label></div>
+    <div class="bar mvpOnBar" id="mvpOnBar" hidden></div>
+    <div class="note">Press <b>Killed</b> when the kill broadcast shows on screen, not when the MVP falls: the respawn counts from the broadcast. Normal and PvP rooms each have their own MVP and their own timer. Came late? ✎ sets the time from the tomb and where it died.</div>
+    <details class="more mvpHow mt" id="mvpHow"><summary>How to use</summary>
+      <dl class="mvpHowList">
+        <dt>Log a kill</dt><dd>Press <b>Killed</b> the moment the kill broadcast shows, before you loot. The respawn counts from the broadcast, not from the MVP falling: a few seconds late on every kill and the window drifts. Pressed it twice by mistake? It asks first when the MVP was logged less than 20 minutes ago.</dd>
+        <dt>Came late, or logged it late</dt><dd>Press ✎: set the time from the MVP's tomb (it shows when it died) or pick 1 or 5 min ago. Fix a wrong time there rather than pressing Killed again.</dd>
+        <dt>Where it died</dt><dd>In ✎, click the room's map on the tomb's spot. Faint dots are where it died before: over a few kills they show the spots it favours.</dd>
+        <dt>Normal and PvP</dt><dd>The normal portal and the PvP channel's portal lead to two rooms, each with its own MVP on its own clock: two timers. PvP rows carry a red band. Logging a PvP kill on the normal row throws both off, so check the tag before you press.</dd>
+        <dt>Reading a timer</dt><dd><b>in 54m</b>: its window opens then (the times are yours). <b>window open</b>: it can appear any moment until the window ends. <b>up for 15m</b>: the window has passed with no kill logged, so it should be there. <b>not known</b>: up for over 3 hours, so someone most likely killed it without logging it: worth a look. Maintenance takes longer than that, so after it every timer is not known until its next kill: nothing to reset. <b>not logged</b>: nobody logged it yet, so it may well be up. A respawn is a window, never an exact time.</dd>
+        <dt>The order</dt><dd>Open windows first, then the MVPs that are up, then the next windows. Click <b>Comes back</b> to put the ones nobody logged first (again for soonest first), <b>MVP</b> to sort by name, again by level, or <b>Last kill</b> for the newest kill first, again the oldest.</dd>
+        <dt>Only the MVPs you hunt</dt><dd>Press <b>Hide</b> on the rows nobody hunts (Baphomet, say, normal and PvP): they leave the list, the timeline, the alerts and Copy for Discord, and their timers stay. <b>Show hidden</b> at the top shows them again, faded, with <b>Show</b> to bring one back. 🔔 on a row only turns its alerts off.</dd>
+        <dt>Alerts</dt><dd>A toast and a sound a few minutes before a window opens and when it opens, and a desktop notification if you turn them on (Alerts and respawn times, below). They need the planner open in a browser tab; any tab will do.</dd>
+        <dt>With your guild</dt><dd><b>Copy for Discord</b> and post it in your guild's channel: each reader sees the times in their own time zone. <b>Copy</b> on a row gives just that MVP. If your guild calls kills in chat (<i>gtb norm</i>, <i>moonie pvp</i>), select those messages in Discord, copy them with their names and times, and paste them into <b>Paste timers</b>: each call counts at its message's time. It reads a Copy for Discord message too. A timer takes a pasted kill when it's newer than its own.</dd>
+        <dt>Offline or Online</dt><dd>The tracker opens on Online, then on whichever you picked last in this browser. <b>Offline</b> timers are yours alone, kept in this browser: no login, and they work with no connection. <b>Online</b> is one board per server that everyone sees: anyone can look, and you log kills on it once you log in with Discord (the button at the top). Your name shows on your kills to other players logged in. A kill a guildmate already logged is skipped, so pressing Killed together is fine. Logged a wrong time? ✎ fixes or deletes your own. The two keep their own timers.</dd>
+        <dt>Guild boards</dt><dd>Online, <b>Board</b> picks everyone's board on the server or your guild's. <b>New guild board</b> (logged in) makes a board only your guild sees and copies its invite link: post it where only your guild sees it, since anyone with it sees the board. Opening the link joins the board; or press <b>Join a guild board</b> and paste the link or the code. <b>Copy invite link</b> and <b>Copy code</b> copy them again. Kills on a guild board stay off the public one. <b>Your name</b> on a guild board is the name your kills show under; with it you log kills there without a Discord login. The guildmate who made the board can delete any kill on it.</dd>
+        <dt>Server</dt><dd>Timers are per game server (Skadi, Odin, Loki): pick yours at the top. Offline ones stay in this browser, for every account.</dd>
+      </dl>
+    </details>
+    <div class="bar mt"><div class="seg segSm" role="radiogroup" aria-label="Rooms to show" id="mvpZone"></div><input class="w-xl" id="mvpQ" type="search" placeholder="MVP or map" aria-label="Search MVPs and maps"><label class="bar note" id="mvpHidWrap" title="The rows you hid with Hide: show them, faded, to bring one back" hidden><input type="checkbox" class="switch" id="mvpShowHid"> <span>Show hidden (<span id="mvpHidN"></span>)</span></label><span class="grow"></span>
+      <button type="button" id="mvpCopy" title="The timers as a Discord message: each reader sees the times in their own time zone. A code at its end lets guildmates paste them in">Copy for Discord</button>
+      <button type="button" id="mvpPasteBtn" aria-haspopup="dialog" title="Add a guildmate's timers: paste their Copy for Discord message">Paste timers</button></div>
+    <div class="mvpNext mt" id="mvpNext" aria-label="Windows in the next 3 hours"></div>
+    <div class="scroll mt"><table id="mvpTable" class="mvpTable"><thead><tr><th title="Alerts for this one">Alerts</th><th id="mvpSortName"><button type="button" class="thBtn" id="mvpSortNameBtn" title="Sort by name, click again by level, again by when they come back">MVP<span class="note"></span></button></th><th id="mvpSortWhen"><button type="button" class="thBtn" id="mvpSortWhenBtn" title="Click: the ones nobody logged first, or soonest first">Comes back<span class="note"></span></button></th><th id="mvpSortKill"><button type="button" class="thBtn" id="mvpSortKillBtn" title="Sort by the last kill, newest first; click again for oldest first">Last kill<span class="note"></span></button></th><th></th></tr></thead><tbody id="mvpRows"></tbody></table></div>
+    <details class="more mt" id="mvpSet"><summary>Alerts and respawn times</summary>
+      <div class="bar mt"><label class="bar">Warn <input class="w-xs" id="mvpWarn" type="number" min="0" max="60" step="1" aria-label="Minutes before a window to warn"> min before a window opens <span class="note">(0: only when it opens)</span></label></div>
+      <div class="bar"><label class="bar"><input type="checkbox" id="mvpSound"> <span>Sound</span></label><button type="button" class="small" id="mvpTest">Test</button><label class="bar"><input type="checkbox" id="mvpNotify"> <span>Desktop notifications</span></label></div>
+      <div class="note">Alerts come while this page is open in a browser tab (any tab of the planner). 🔔 on a row turns them off for that MVP.</div>
+      <div class="bar mt"><b>Respawn window</b> <span class="note">minutes after the kill broadcast</span></div>
+      <div class="bar"><label class="bar">Normal <input class="w-xs" id="mvpWin_n_a" type="number" min="1" max="1440" step="1" aria-label="Normal rooms: window opens"> to <input class="w-xs" id="mvpWin_n_b" type="number" min="1" max="1440" step="1" aria-label="Normal rooms: window closes"></label>
+        <label class="bar">PvP <input class="w-xs" id="mvpWin_z_a" type="number" min="1" max="1440" step="1" aria-label="PvP rooms: window opens"> to <input class="w-xs" id="mvpWin_z_b" type="number" min="1" max="1440" step="1" aria-label="PvP rooms: window closes"></label><button type="button" class="small" id="mvpWinReset">Reset</button></div>
+      <div class="note">The times players report: 175–185 minutes in the normal rooms, 115–125 in the PvP rooms, for every MVP. They aren't in the game client, so change them if your kills say otherwise: an MVP's ✎ shows the shortest gap between its logged kills.</div>
+    </details>
+    <div class="note hint">Which MVPs there are, their rooms and the way in come from the game client. Offline timers stay in this browser, one set per game server, for every account; Online ones are one board per server for everyone. Copy for Discord and Paste timers share either.</div>
+  </section>
+
   <section class="card" id="starCard" data-tab="star">
     <div class="bar"><h2 class="grow">★ Forging Certificates</h2><span class="pill down" title="Taiwan Zero's costs, which may change on Global. The ★ weapons below are in Global's client already">Not open in game yet</span></div>
     <div class="scroll mt"><table id="starTable"><thead><tr><th>★ weapon</th><th>Made from</th><th>You have</th><th>To go</th><th>Fastest for you</th><th>Certificates / hr</th><th>Time</th></tr></thead><tbody id="starRows"></tbody></table></div>
@@ -1006,6 +1044,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
 <script src="data/news.js"></script>
 <script src="data/updates.js"></script>
 <script src="data/dailies.js"></script>
+<script src="data/mvps.js"></script>
 <script src="data/loot.js"></script>
 <script src="data/items.js"></script>
 <script src="data/weights.js"></script>
@@ -1110,6 +1149,23 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     <div class="probsList" id="probsList"></div>
   </div>
 </dialog>
+<dialog class="jump eqDlg mvpDlg" id="mvpDlg" aria-labelledby="mvpDlgTitle">
+  <div class="eqDlgHead"><div class="grow"><b id="mvpDlgTitle" class="mvpDlgTitle"></b><div class="note" id="mvpDlgSub"></div></div><button type="button" class="dlgBtn" data-mvpclose aria-label="Close" title="Close (Esc)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="eqDlgBody">
+    <label>Died at <span class="bar"><input id="mvpKt" type="datetime-local"><button type="button" class="small" data-mvpago="0">Now</button><button type="button" class="small" data-mvpago="1">1 min ago</button><button type="button" class="small" data-mvpago="5">5 min ago</button></span></label>
+    <div class="note">The time of the kill broadcast, in your time. Came late? Click the MVP's tomb: it shows when it died.</div>
+    <div class="mvpDlgMap"><div class="mvpMap" id="mvpPic" title="Click where it died (its tomb)"></div>
+      <div><div class="bar"><label class="bar">X <input class="w-xs" id="mvpX" type="number" min="0" step="1"></label><label class="bar">Y <input class="w-xs" id="mvpY" type="number" min="0" step="1"></label><button type="button" class="small" id="mvpSpotClear">No spot</button></div>
+        <div class="note">Click the map where it died, or type the cell. Faint dots are where it died before: they show the spots it favours.</div>
+        <div class="mvpHist mt" id="mvpHist"></div></div></div>
+    <div class="bar"><button type="button" class="primary" id="mvpDlgSave">Save</button><button type="button" data-mvpclose>Cancel</button><span class="grow"></span><button type="button" class="danger" id="mvpDlgClear">Clear timer</button></div>
+  </div>
+</dialog>
+<dialog class="jump eqDlg" id="mvpPasteDlg" aria-labelledby="mvpPasteTitle">
+  <div class="eqDlgHead"><div class="grow"><b id="mvpPasteTitle">Paste timers</b><div class="note">Your guild channel's kill calls (<i>gtb norm</i>, <i>moonie pvp</i>), copied from Discord with their names and times, or a Copy for Discord message. A timer takes a kill when it's newer than its own.</div></div><button type="button" class="dlgBtn" data-mvpclose aria-label="Close" title="Close (Esc)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="eqDlgBody"><textarea id="mvpPasteTxt" rows="8" aria-label="Pasted timers"></textarea><div class="mvpPastePrev" id="mvpPastePrev" aria-live="polite"></div><div class="note bad" id="mvpPasteMsg" role="alert"></div>
+    <div class="bar"><button type="button" class="primary" id="mvpPasteGo">Add timers</button><button type="button" data-mvpclose>Cancel</button></div></div>
+</dialog>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <div id="syncAsk" class="syncAsk" role="alertdialog" aria-label="Choose which accounts to keep" hidden></div>
 <!-- app code, split by section; these run in order and share one global scope (plain scripts, so the page still opens from file://) -->
@@ -1131,6 +1187,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
 <script src="js/memorial.js"></script>
 <script src="js/star.js"></script>
 <script src="js/dailies.js"></script>
+<script src="js/mvp.js"></script>
 <script src="js/affixitems.js"></script>
 <script src="js/tamingring.js"></script>
 <script src="js/mskills.js"></script>

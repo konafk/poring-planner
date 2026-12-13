@@ -285,3 +285,193 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.problem_reports() from public;
 grant execute on function public.problem_reports() to authenticated;
+
+-- ---- the MVP tracker's online timers: one board per game server that everyone sees, and only players logged in with Discord log on.
+-- A row is a kill (the kill broadcast's time). mvp is the timer's
+-- key in the page: the room (b_prt_d04), with _z for its PvP copy. Each row is stamped with the player's account and the time; a
+-- banned account can't log, a player logs at most mvp_per_day rows a day, a time can't be to come or older than mvp_max_age_hours,
+-- and a row within mvp_same_minutes of one logged for the same timer is skipped (not an error): two guildmates pressing Killed on
+-- one broadcast log one kill. Players fix or delete their own rows; admins delete any ----
+insert into public.settings (key, value, about) values
+  ('mvp_per_day',       120, 'MVP kills one player can log in a day'),
+  ('mvp_same_minutes',  10,  'an MVP kill this close to one logged for the same timer is the same kill, and skipped'),
+  ('mvp_max_age_hours', 48,  'the oldest an MVP kill can be when it''s logged (a pasted chat from yesterday still goes in)'),
+  ('mvp_keep_days',     30,  'MVP kills older than this many days no longer show')
+on conflict (key) do nothing;
+-- guild boards: a board of its own for a guild, seen only by those who have its code (12 random letters and digits, so it can't be
+-- guessed). Anyone with the code reads it; players logged in log on it, as on the public board. A player logged in makes one (up to
+-- mvp_guilds_per_day a day), names it and deletes it; nobody reads the list of boards
+insert into public.settings (key, value, about) values
+  ('mvp_guilds_per_day', 5, 'MVP guild boards one player can make in a day')
+on conflict (key) do nothing;
+create table if not exists public.mvp_guilds (
+  code text primary key check (code ~ '^[a-z0-9]{12,40}$'),
+  name text not null check (length(btrim(name)) between 1 and 40),
+  owner uuid not null default auth.uid() references auth.users on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.mvp_guilds enable row level security;
+create or replace function public.mvp_guilds_check() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  per_day int := coalesce((select s.value from public.settings s where s.key = 'mvp_guilds_per_day'), 5);
+begin
+  if (select auth.uid()) is null then raise exception 'Log in with Discord to make a guild board'; end if;
+  if exists (select 1 from public.banned b where b.user_id = (select auth.uid())) then raise exception 'This account can''t make guild boards'; end if;
+  new.name := btrim(new.name);
+  if tg_op = 'INSERT' then
+    new.owner := auth.uid();
+    new.created_at := now();
+    if (select count(*) from public.mvp_guilds g where g.owner = new.owner and g.created_at > now() - interval '1 day') >= per_day then
+      raise exception 'You''ve made % guild boards today. Try again tomorrow', per_day;
+    end if;
+  else
+    new.code := old.code; new.owner := old.owner; new.created_at := old.created_at;
+  end if;
+  return new;
+end $$;
+drop trigger if exists mvp_guilds_check on public.mvp_guilds;
+create trigger mvp_guilds_check before insert or update on public.mvp_guilds for each row execute function public.mvp_guilds_check();
+drop policy if exists "make your own boards" on public.mvp_guilds;
+create policy "make your own boards" on public.mvp_guilds for insert to authenticated with check (owner = (select auth.uid()));
+drop policy if exists "rename your own boards" on public.mvp_guilds;
+create policy "rename your own boards" on public.mvp_guilds for update to authenticated using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
+-- a player reads only the boards they made (an update or delete needs it), never the others'
+drop policy if exists "see your own boards" on public.mvp_guilds;
+create policy "see your own boards" on public.mvp_guilds for select to authenticated using (owner = (select auth.uid()) or public.is_admin());
+drop policy if exists "delete your own boards" on public.mvp_guilds;
+create policy "delete your own boards" on public.mvp_guilds for delete to authenticated using (owner = (select auth.uid()) or public.is_admin());
+revoke all on public.mvp_guilds from anon;
+revoke update on public.mvp_guilds from authenticated;
+grant update (name) on public.mvp_guilds to authenticated;
+-- a guild board's name, for whoever has its code (none: no such board); mine: the caller made it
+create or replace function public.mvp_guild(board text)
+returns table (name text, mine boolean)
+language sql stable security definer set search_path = '' as $$
+  select g.name, coalesce(g.owner = (select auth.uid()), false) from public.mvp_guilds g where g.code = board
+$$;
+revoke all on function public.mvp_guild(text) from public;
+grant execute on function public.mvp_guild(text) to anon, authenticated;
+
+create table if not exists public.mvp_kills (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  server text not null check (server in ('skadi', 'odin', 'loki')),
+  mvp text not null check (mvp ~ '^b_[a-z0-9_]{3,30}$'),
+  killed_at timestamptz not null,
+  x smallint check (x between 0 and 999),
+  y smallint check (y between 0 and 999),
+  created_at timestamptz not null default now(),
+  check ((x is null) = (y is null))
+);
+-- guild: the guild board the kill is on (null: the public board); deleting the board deletes its kills
+alter table public.mvp_kills add column if not exists guild text references public.mvp_guilds (code) on delete cascade;
+-- on a guild board a kill can carry the nickname it was logged under, and needs no login: only those with the board's code reach it.
+-- Such a kill has no account (user_id null); the board's maker or an admin deletes it. The public board always needs a login
+alter table public.mvp_kills add column if not exists nick text check (length(btrim(nick)) between 1 and 24);
+alter table public.mvp_kills alter column user_id drop not null;
+insert into public.settings (key, value, about) values
+  ('mvp_guild_nick_per_day', 300, 'MVP kills logged with only a nickname (no login) on one guild board in a day')
+on conflict (key) do nothing;
+drop index if exists public.mvp_kills_board;
+create index if not exists mvp_kills_board2 on public.mvp_kills (server, guild, mvp, killed_at desc);
+create index if not exists mvp_kills_user on public.mvp_kills (user_id, created_at);
+alter table public.mvp_kills enable row level security;
+
+create or replace function public.mvp_kills_check() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  per_day int := coalesce((select s.value from public.settings s where s.key = 'mvp_per_day'), 120);
+  same int := coalesce((select s.value from public.settings s where s.key = 'mvp_same_minutes'), 10);
+  max_age int := coalesce((select s.value from public.settings s where s.key = 'mvp_max_age_hours'), 48);
+  nick_day int := coalesce((select s.value from public.settings s where s.key = 'mvp_guild_nick_per_day'), 300);
+begin
+  new.nick := nullif(btrim(new.nick), '');
+  if new.guild is null then new.nick := null; end if;  -- nicknames are for guild boards
+  if (select auth.uid()) is null then
+    -- no login: only a kill under a nickname on a guild board
+    if tg_op <> 'INSERT' or new.guild is null then raise exception 'Log in with Discord to log MVP kills'; end if;
+    if new.nick is null then raise exception 'Set your name for this guild board, or log in with Discord'; end if;
+    new.user_id := null;
+    new.created_at := now();
+    if (select count(*) from public.mvp_kills k where k.guild = new.guild and k.user_id is null and k.created_at > now() - interval '1 day') >= nick_day then
+      raise exception 'This guild board has % kills logged without a login today. Log in with Discord to log more', nick_day;
+    end if;
+  elsif exists (select 1 from public.banned b where b.user_id = (select auth.uid())) then raise exception 'This account can''t log MVP kills';
+  elsif tg_op = 'INSERT' then
+    new.user_id := auth.uid();
+    new.created_at := now();
+    if (select count(*) from public.mvp_kills k where k.user_id = new.user_id and k.created_at > now() - interval '1 day') >= per_day then
+      raise exception 'You''ve logged % MVP kills today. Try again tomorrow', per_day;
+    end if;
+  else
+    -- a fix changes only the time, the spot and the nickname: the timer, the server and who logged it stay
+    new.user_id := old.user_id; new.server := old.server; new.mvp := old.mvp; new.guild := old.guild; new.created_at := old.created_at;
+  end if;
+  if new.killed_at > now() + interval '1 minute' then raise exception 'That kill time is still to come'; end if;
+  if new.killed_at < now() - make_interval(hours => max_age) then raise exception 'That kill is more than % hours old', max_age; end if;
+  if exists (select 1 from public.mvp_kills k where k.server = new.server and k.guild is not distinct from new.guild and k.mvp = new.mvp and k.id is distinct from new.id
+             and k.killed_at between new.killed_at - make_interval(mins => same) and new.killed_at + make_interval(mins => same)
+             and not exists (select 1 from public.banned b where b.user_id = k.user_id)) then
+    if tg_op = 'INSERT' then return null; end if;
+    raise exception 'A kill within % minutes of that is logged already', same;
+  end if;
+  return new;
+end $$;
+drop trigger if exists mvp_kills_check on public.mvp_kills;
+create trigger mvp_kills_check before insert or update on public.mvp_kills for each row execute function public.mvp_kills_check();
+
+drop policy if exists "log as yourself" on public.mvp_kills;
+create policy "log as yourself" on public.mvp_kills for insert to authenticated with check (user_id = (select auth.uid()));
+drop policy if exists "see your own kills" on public.mvp_kills;
+create policy "see your own kills" on public.mvp_kills for select to authenticated using (user_id = (select auth.uid()) or public.is_admin()
+  or exists (select 1 from public.mvp_guilds g where g.code = guild and g.owner = (select auth.uid())));
+drop policy if exists "fix your own kills" on public.mvp_kills;
+create policy "fix your own kills" on public.mvp_kills for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+drop policy if exists "log on a guild board with a nickname" on public.mvp_kills;
+create policy "log on a guild board with a nickname" on public.mvp_kills for insert to anon with check (guild is not null and user_id is null and nick is not null);
+-- your own kills, any kill on a guild board you made, and any kill for an admin
+drop policy if exists "delete your own kills" on public.mvp_kills;
+create policy "delete your own kills" on public.mvp_kills for delete to authenticated using (user_id = (select auth.uid()) or public.is_admin()
+  or exists (select 1 from public.mvp_guilds g where g.code = guild and g.owner = (select auth.uid())));
+revoke all on public.mvp_kills from anon;
+grant insert (server, mvp, killed_at, x, y, guild, nick) on public.mvp_kills to anon;
+revoke update on public.mvp_kills from authenticated;
+grant update (killed_at, x, y, nick) on public.mvp_kills to authenticated;
+
+-- the board of one server, for anyone (board: a guild board's code, or null for the public one): each timer's latest row from the
+-- last mvp_keep_days, and how many it has. Who logged it: the nickname it was logged under on a guild board (for all who have the
+-- code), else the Discord name, only to players logged in (the public key gets no Discord names); mine marks the caller's own rows
+drop function if exists public.mvp_board(text); -- a guild board's code was added
+create or replace function public.mvp_board(srv text, board text default null)
+returns table (id bigint, mvp text, killed_at timestamptz, x smallint, y smallint, kills integer, mine boolean, by_name text)
+language sql stable security definer set search_path = '' as $$
+  with live as (
+    select k.* from public.mvp_kills k
+    where k.server = srv and k.guild is not distinct from board
+      and k.killed_at > now() - make_interval(days => coalesce((select s.value from public.settings s where s.key = 'mvp_keep_days'), 30)::int)
+      and not exists (select 1 from public.banned b where b.user_id = k.user_id))
+  select l.id, l.mvp, l.killed_at, l.x, l.y, (select count(*)::int from live c where c.mvp = l.mvp), coalesce(l.user_id = (select auth.uid()), false),
+         coalesce(l.nick, case when (select auth.uid()) is not null then coalesce(u.raw_user_meta_data->'custom_claims'->>'global_name', u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name') end)
+  from (select distinct on (l.mvp) l.* from live l order by l.mvp, l.killed_at desc) l
+  left join auth.users u on u.id = l.user_id
+$$;
+revoke all on function public.mvp_board(text, text) from public;
+grant execute on function public.mvp_board(text, text) to anon, authenticated;
+
+-- one timer's kills, newest first (the edit dialog's list): the last 40 from the last mvp_keep_days
+drop function if exists public.mvp_history(text, text); -- a guild board's code was added
+create or replace function public.mvp_history(srv text, timer text, board text default null)
+returns table (id bigint, killed_at timestamptz, x smallint, y smallint, mine boolean, by_name text)
+language sql stable security definer set search_path = '' as $$
+  select k.id, k.killed_at, k.x, k.y, coalesce(k.user_id = (select auth.uid()), false),
+         coalesce(k.nick, case when (select auth.uid()) is not null then coalesce(u.raw_user_meta_data->'custom_claims'->>'global_name', u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name') end)
+  from public.mvp_kills k left join auth.users u on u.id = k.user_id
+  where k.server = srv and k.guild is not distinct from board and k.mvp = timer
+    and k.killed_at > now() - make_interval(days => coalesce((select s.value from public.settings s where s.key = 'mvp_keep_days'), 30)::int)
+    and not exists (select 1 from public.banned b where b.user_id = k.user_id)
+  order by k.killed_at desc
+  limit 40
+$$;
+revoke all on function public.mvp_history(text, text, text) from public;
+grant execute on function public.mvp_history(text, text, text) to anon, authenticated;
