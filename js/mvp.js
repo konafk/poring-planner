@@ -45,7 +45,7 @@ function mvpClean(o){o=objOr(o);const servers={};
   const hide={};Object.entries(objOr(c.hide)).forEach(([k,v])=>{if(v===true&&MVP_BY_KEY.has(k))hide[k]=true});
   const warn=Math.round(+c.warn);
   return {server:MKT_SERVERS.some(([k])=>k===o.server)?o.server:typeof state!=="undefined"&&state.mktServer||"skadi",servers,
-    cfg:{mode:["local","online"].includes(c.mode)?c.mode:"",...mvpGuildsClean(c),zone:["n","z"].includes(c.zone)?c.zone:"",sort:["none","name","level","kill","killOld"].includes(c.sort)?c.sort:"",q:typeof c.q==="string"?c.q.slice(0,40):"",warn:Number.isFinite(warn)&&warn>=0&&warn<=60?warn:5,sound:c.sound!==false,notify:c.notify===true,mute,hide,showHidden:c.showHidden===true,win,view:c.view==="list"?"list":"full"}}}
+    cfg:{mode:["local","online"].includes(c.mode)?c.mode:"",...mvpGuildsClean(c),zone:["n","z"].includes(c.zone)?c.zone:"",sort:["none","name","level","kill","killOld"].includes(c.sort)?c.sort:"",q:typeof c.q==="string"?c.q.slice(0,40):"",warn:Number.isFinite(warn)&&warn>=0&&warn<=60?warn:5,sound:c.sound!==false,notify:c.notify===true,mute,hide,showHidden:c.showHidden===true,win,view:["focus","list"].includes(c.view)?"focus":"full",layout:["cols","grid"].includes(c.layout)?c.layout:"list"}}}
 // the guild boards joined: [{code, name, own: you made it, nick: the name you log under on it}] (up to 20), and board: the one picked ("" the public board)
 const MVP_CODE=/^[a-z0-9]{12,40}$/;
 function mvpGuildsClean(c){const seen=new Set(),guilds=(Array.isArray(c.guilds)?c.guilds:[]).map(objOr)
@@ -141,7 +141,7 @@ const mvpGuildCfg=()=>MVPT.cfg.guilds.find(x=>x.code===MVPT.cfg.board)||null;
 const mvpLoggedIn=()=>typeof AUTH!=="undefined"&&!!AUTH;
 const mvpCanLog=()=>mvpGuildCfg()?mvpLoggedIn()||!!mvpGuildCfg().nick:mvpLoggedIn()&&!mvpPubOff();
 function mvpNeedLogin(){if(mvpCanLog())return false;
-  showToast(!mvpGuild()&&mvpPubOff()?"The public board is off for now: join your guild's board (its invite link), make one, or use Offline.":mvpGuild()?"Set your name for this guild board (at the top of the tracker), or log in with Discord, to log kills."
+  showToast(!mvpGuild()&&mvpPubOff()?"To log kills, join your guild's board (its invite link), make one, or use Offline.":mvpGuild()?"Set your name for this guild board (at the top of the tracker), or log in with Discord, to log kills."
     :"Log in with Discord (at the top of the tracker) to log kills on the public board. Guild boards take just a name; the offline timers need nothing.",7000);
   const n=$("mvpNick");if(n)n.focus();return true}
 // a write to mvp_kills: logged in, it answers with the rows that went in (a repeat of a logged kill is skipped); with only a name
@@ -210,7 +210,7 @@ function renderMvpMode(){const sh=mvpShared(),on=mvpOnline(),el=$("mvpOnBar");
     ${g?`<label class="bar note" title="The name your kills show on this board. With it you log here without a Discord login">Your name <input id="mvpNick" class="w-m" maxlength="24" placeholder="as in game" value="${esc(g.nick||"")}" aria-label="Your name on this guild board"></label><button type="button" class="small" id="mvpGuildInvite" title="A link that opens this board for a guildmate: anyone with it sees the board">Copy invite link</button><button type="button" class="small" id="mvpGuildCopy" title="Just the code, for Join a guild board: anyone with it sees this board">Copy code</button><button type="button" class="small" id="mvpGuildLeave" title="Take this board off your list (it stays for the others)">Leave</button>`:""}
     ${MVP_GFORM?`<span class="bar"><input id="mvpGuildIn" class="w-l" maxlength="${MVP_GFORM==="join"?300:40}" placeholder="${MVP_GFORM==="join"?"The invite link or code a guildmate copied":"The board's name: your guild's"}" aria-label="${MVP_GFORM==="join"?"Guild board code":"Guild board name"}"><button type="button" class="small primary" id="mvpGuildGo">${MVP_GFORM==="join"?"Join":"Make it"}</button><button type="button" class="small" id="mvpGuildX">Cancel</button></span>`
       :`<button type="button" class="small" id="mvpGuildJoin" title="Open your guild's board with the invite link or code a guildmate gave you">Join a guild board</button><button type="button" class="small" id="mvpGuildNew" title="A board only your guild sees: share its code with them">New guild board</button>`}
-    <span class="note">${b.err?`<span class="bad">${esc(b.err)}</span>`:b.ok?g?`Only those with its code see ${esc(g.name)}`:off?"The public board is off for now: join your guild's board with its invite link, or make one":"":"Loading the online timers…"}</span>
+    <span class="note">${b.err?`<span class="bad">${esc(b.err)}</span>`:b.ok?g?"":off?"Join your guild's board with its invite link, or make one":"":"Loading the online timers…"}</span>
     <span class="grow"></span>${who?`<span class="note">${g?`Logging as <b>${esc(g.nick||who)}</b>`:`Logged in as <b>${esc(who)}</b>${off?"":": the public board shows no names"}`}</span>`:g?`<span class="note">${g.nick?`Logging as <b>${esc(g.nick)}</b>, or`:"Log kills here under your name, or"}</span> <button type="button" class="small" id="mvpLogin">Log in with Discord</button>`:off?`<button type="button" class="small" id="mvpLogin" title="Needed to make a guild board">Log in with Discord</button>`:`<button type="button" class="small primary" id="mvpLogin" title="Anyone can look at the board; logging kills on it needs a Discord login">Login with Discord to log</button>`}`;
   const gn=$("mvpGuildIn");if(gn){gn.value=typed;if(focused)gn.focus()}}
 
@@ -227,7 +227,10 @@ function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=MVP_SHOWN
   $("mvpSortWhen").querySelector("span").textContent=c.sort==="none"?" · not logged first":byMvp||byKill?"":" · soonest first";
   $("mvpServer").innerHTML=MKT_SERVERS.map(([k,l])=>`<option value="${k}" ${k===MVPT.server?"selected":""}>${esc(l)}</option>`).join("");
   renderMvpMode();
-  $("mvpView").innerHTML=[["full","Full"],["list","List"]].map(([k,l])=>`<button type="button" role="radio" data-mvpview="${k}" aria-checked="${c.view===k}" title="${k==="full"?"Every detail, the buttons and the timeline":"Just each MVP and when it spawns"}">${l}</button>`).join("");
+  $("mvpView").innerHTML=[["full","Full"],["focus","Focus"]].map(([k,l])=>`<button type="button" role="radio" data-mvpview="${k}" aria-checked="${c.view===k}" title="${k==="full"?"Every detail, the buttons and the timeline":"Just each MVP and when it spawns"}">${l}</button>`).join("");
+  // Focus's layouts: a list, two columns, or a grid of tiles
+  $("mvpLayout").hidden=c.view!=="focus";
+  $("mvpLayout").innerHTML=[["list","List"],["cols","2 columns"],["grid","Grid"]].map(([k,l])=>`<button type="button" role="radio" data-mvplayout="${k}" aria-checked="${c.layout===k}">${l}</button>`).join("");
   $("mvpZone").innerHTML=[["","All"],["n","Normal"],["z","PvP"]].map(([k,l])=>`<button type="button" role="radio" data-mvpzone="${k}" aria-checked="${c.zone===k}">${l}</button>`).join("");
   if(document.activeElement!==$("mvpQ"))$("mvpQ").value=c.q;
   // Show hidden: only when some are hidden, with how many
@@ -249,15 +252,18 @@ function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=MVP_SHOWN
   $("mvpWarn").value=c.warn;$("mvpSound").checked=c.sound;$("mvpNotify").checked=c.notify&&typeof Notification!=="undefined"&&Notification.permission==="granted";
   ["n","z"].forEach(z=>{$(`mvpWin_${z}_a`).value=mvpWin(z)[0];$(`mvpWin_${z}_b`).value=mvpWin(z)[1]});
   mvpTick(now)}
-// List view: each MVP the filters show (not hidden ones) and when it spawns, soonest first; nothing else on the card. Its name
+// Focus view: each MVP the filters show (not hidden ones) and when it spawns, soonest first; nothing else on the card. Its name
 // opens ✎ (the kill time). Drawn again only when the words change, keeping the name focused, so a click or Tab isn't lost
-function renderMvpList(now){const el=$("mvpList"),on=MVPT.cfg.view==="list";$("mvpCard").classList.toggle("mvpCompact",on);el.hidden=!on;if(!on)return;
+function renderMvpList(now){const el=$("mvpList"),on=MVPT.cfg.view==="focus";$("mvpCard").classList.toggle("mvpCompact",on);el.hidden=!on;if(!on)return;
+  el.className=`mvpList mt ${MVPT.cfg.layout}`;
   const list=MVP_SHOWN().filter(mvpLive).sort((a,b)=>mvpSort(a,b,now));
-  const html=list.map(m=>{const st=mvpStat(m,now);
+  let html=list.map(m=>{const st=mvpStat(m,now);
     const [t,sub]=st.s==="wait"?[`${mvpClock(st.A)}–${mvpClock(st.B)}`,`in ${mvpDur(st.A-now)}`]:st.s==="open"?[`now – ${mvpClock(st.B)}`,`${mvpDur(st.B-now)} left`]
       :st.s==="up"?["up",`since ${mvpClock(st.from)}`]:st.s==="stale"?["not known",""]:["not logged",""];
     return `<li class="${st.s==="stale"?"unknown":st.s}">${mobIcon(m.id,1,"mvpPic")}<span class="mvpLiName"><button type="button" data-mvpedit="${m.key}" title="Enter when it died: the tomb's time, or now">${esc(mvpName(m))}</button>${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"><b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}</span></li>`}).join("")
     ||`<li class="note">No MVP matches.</li>`;
+  // Online with the public board off and no guild board: nothing will come, so say why (Focus hides the board bar)
+  if(mvpOnline()&&!mvpGuild()&&mvpPubOff())html=`<li class="note mvpLiOff">Switch to <b>Full</b> to join or make a guild board, or use <b>Offline</b>.</li>`+html;
   if(html===el.dataset.drawn)return;const f=document.activeElement,k=f&&el.contains(f)?f.dataset.mvpedit:null;
   el.innerHTML=html;el.dataset.drawn=html;if(k)el.querySelector(`[data-mvpedit="${k}"]`)?.focus()}
 // the header's countdown to the online board's next update (mvpTimer reloads it once MVP_POLL has passed)
@@ -509,6 +515,7 @@ $("mvpCard").addEventListener("change",async e=>{const t=e.target;
 $("mvpMode").addEventListener("click",e=>{const b=e.target.closest("[data-mvpmode]");if(!b)return;
   mvpSave(o=>{o.cfg.mode=b.dataset.mvpmode});MVP_SIG="";if(mvpOnline())mvpLoad(true);renderMvp()});
 $("mvpView").addEventListener("click",e=>{const b=e.target.closest("[data-mvpview]");if(!b)return;mvpSave(o=>{o.cfg.view=b.dataset.mvpview});renderMvp()});
+$("mvpLayout").addEventListener("click",e=>{const b=e.target.closest("[data-mvplayout]");if(!b)return;mvpSave(o=>{o.cfg.layout=b.dataset.mvplayout});renderMvp()});
 $("mvpServer").addEventListener("change",e=>{mvpSave(o=>{o.server=e.target.value});MVP_SIG="";if(mvpOnline())mvpLoad(true);renderMvp()});
 // Enter in the guild board box does what its button does
 $("mvpCard").addEventListener("keydown",e=>{if(e.target.id==="mvpGuildIn"&&e.key==="Enter"){e.preventDefault();$("mvpGuildGo").click()}if(e.target.id==="mvpGuildIn"&&e.key==="Escape"){MVP_GFORM="";renderMvpMode()}});
