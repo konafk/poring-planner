@@ -1654,8 +1654,9 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 .mvpList .mvpLiTime .note{font-size:14px}
 .mvpList .pill{font-size:12px}
 .mvpList .mvpLiTime .note{margin-left:8px}
-/* List and 2 columns: the picture and name on the first line, when it spawns and the buttons on the second */
-.mvpList:not(.grid) li{flex-wrap:wrap;row-gap:4px}.mvpList:not(.grid) .mvpLiName{flex:1 0 calc(100% - 48px)}
+/* 2 columns: the picture and name on the first line, when it spawns and the buttons on the second. List: all on one line, the
+   buttons going under only where the row is too narrow (a phone) */
+.mvpList:not(.grid) li{flex-wrap:wrap;row-gap:4px}.mvpList.cols .mvpLiName{flex:1 0 calc(100% - 48px)}.mvpList.list .mvpLiName{min-width:120px}
 .mvpList .mvpLiActs{display:flex;gap:4px;flex:none;margin-left:auto}
 .mvpList .mvpLiActs button{font-size:13px}
 .mvpList .mvpLiActs .mvpEmo:not(.mvpSw){font-size:17px;line-height:1;min-width:36px;padding-left:6px;padding-right:6px}
