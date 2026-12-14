@@ -224,12 +224,14 @@ function renderMvpMode(){const sh=mvpShared(),on=mvpOnline(),el=$("mvpOnBar");
   const gn=$("mvpGuildIn");if(gn){gn.value=typed;if(focused)gn.focus()}}
 
 // Start (a stopwatch while the fight goes on), Kill and Broadcast, in a row and in Focus. Broadcast is the main one while a kill waits
-// for its broadcast, Kill otherwise
-function mvpFightBtns(m,now){const k=m.key,s=mvpFighting(k,now),p=mvpPending(k,now),l=esc(mvpLabel(m));
-  return `${s!=null?`<button type="button" class="small mvpSw" data-mvpstart="${k}" data-mvpsw="${s}" aria-label="Fighting ${l}: stop the fight timer" title="Fighting since ${mvpClockS(s)}: press Kill when it falls. Click to stop the timer without a kill">⏱</button>`
-      :`<button type="button" class="small" data-mvpstart="${k}" aria-label="Start fighting ${l}" title="You start on it: times the fight until Kill">Start</button>`}
-    <button type="button" class="small${p?"":" primary"}" data-mvpkill="${k}" aria-label="${l} fell" title="It falls: logs the timer now${s!=null?" and stops the fight timer":""}. Broadcast then moves it to the broadcast">Kill</button>
-    <button type="button" class="small${p?" primary":""}" data-mvpmsg="${k}" aria-label="${l}: the kill broadcast" title="${p?`It fell at ${mvpClockS(p.d)}: press when the kill broadcast shows. The respawn counts from it`:"The kill broadcast shows: logs the timer, which the respawn counts from"}">Broadcast</button>`}
+// for its broadcast, Kill otherwise. Focus (emo) shows them as emoji, the word leading the tooltip
+const MVP_EMO={start:"⚔️",kill:"💀",msg:"📢"};
+function mvpFightBtns(m,now,emo=false){const k=m.key,s=mvpFighting(k,now),p=mvpPending(k,now),l=esc(mvpLabel(m)),e=emo?" mvpEmo":"";
+  const word=(w,key)=>emo?MVP_EMO[key]:w,cap=t=>t[0].toUpperCase()+t.slice(1),tip=(w,t)=>emo?`${w}. ${cap(t)}`:cap(t);
+  return `${s!=null?`<button type="button" class="small mvpSw${e}" data-mvpstart="${k}" data-mvpsw="${s}" aria-label="Fighting ${l}: stop the fight timer" title="Fighting since ${mvpClockS(s)}: press Kill when it falls. Click to stop the timer without a kill">⏱</button>`
+      :`<button type="button" class="small${e}" data-mvpstart="${k}" aria-label="Start fighting ${l}" title="${tip("Start","you start on it: times the fight until Kill")}">${word("Start","start")}</button>`}
+    <button type="button" class="small${e}${p?"":" primary"}" data-mvpkill="${k}" aria-label="${l} fell" title="${tip("Kill",`it falls: logs the timer now${s!=null?" and stops the fight timer":""}. Broadcast then moves it to the broadcast`)}">${word("Kill","kill")}</button>
+    <button type="button" class="small${e}${p?" primary":""}" data-mvpmsg="${k}" aria-label="${l}: the kill broadcast" title="${tip("Broadcast",p?`it fell at ${mvpClockS(p.d)}: press when the kill broadcast shows. The respawn counts from it`:"the kill broadcast shows: logs the timer, which the respawn counts from")}">${word("Broadcast","msg")}</button>`}
 // Hide (Show on a hidden one, with Show hidden on), on a row
 const mvpHideBtn=m=>{const hid=!mvpLive(m);return `<button type="button" class="small mvpHide" data-mvphide="${m.key}" aria-label="${hid?"Show":"Hide"} ${esc(mvpLabel(m))}" title="${hid?"Back on the list, the timeline, the alerts and Copy for Discord":"Nobody hunts it? Off the list, the timeline, the alerts and Copy for Discord. Its timer stays"}">${hid?"Show":"Hide"}</button>`};
 // your last kill of it: the fight's length and how long the broadcast took, or that the broadcast is still to come
@@ -287,7 +289,7 @@ function renderMvpList(now){const el=$("mvpList"),on=MVPT.cfg.view==="focus";$("
   let html=list.map(m=>{const st=mvpStat(m,now);
     const [t,sub]=st.s==="wait"?[`${mvpClock(st.A)}–${mvpClock(st.B)}`,`in ${mvpDur(st.A-now)}`]:st.s==="open"?[`now – ${mvpClock(st.B)}`,`${mvpDur(st.B-now)} left`]
       :st.s==="up"?["up",`since ${mvpClock(st.from)}`]:st.s==="stale"?["not known",""]:["not logged",""];
-    return `<li class="${st.s==="stale"?"unknown":st.s}">${mobIcon(m.id,1,"mvpPic")}<span class="mvpLiName"><button type="button" data-mvpedit="${m.key}" title="Enter the kill broadcast's time, or now">${esc(mvpName(m))}</button>${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"><b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}</span><span class="mvpLiActs">${mvpFightBtns(m,now)}</span></li>`}).join("")
+    return `<li class="${st.s==="stale"?"unknown":st.s}">${mobIcon(m.id,1,"mvpPic")}<span class="mvpLiName"><button type="button" data-mvpedit="${m.key}" title="Enter the kill broadcast's time, or now">${esc(mvpName(m))}</button>${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"><b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}</span><span class="mvpLiActs">${mvpFightBtns(m,now,true)}</span></li>`}).join("")
     ||`<li class="note">No MVP matches.</li>`;
   // Online with the public board off and no guild board: nothing will come, so say why (Focus hides the board bar)
   if(mvpOnline()&&!mvpGuild()&&mvpPubOff())html=`<li class="note mvpLiOff">Switch to <b>Full</b> to join or make a guild board, or use <b>Offline</b>.</li>`+html;
