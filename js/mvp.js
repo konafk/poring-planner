@@ -34,7 +34,7 @@ const mvpCell=v=>{const x=Math.round(+v);return v!==""&&v!=null&&Number.isFinite
 const mvpTime=v=>{const x=Math.round(+v);return Number.isFinite(x)&&x>1e12&&x<1e13?x:null};
 function mvpEntry(e){e=objOr(e);const kt=mvpTime(e.kt);if(kt==null)return null;
   const o={kt},x=mvpCell(e.x),y=mvpCell(e.y);if(x!=null&&y!=null){o.x=x;o.y=y}return o}
-// your own kill of it (my): s when you pressed Start, d when it fell (Kill), m when the kill's system message showed (Sys msg);
+// your own kill of it (my): s when you pressed Start, d when it fell (Kill), m when the kill broadcast showed (Broadcast);
 // a kill has d or m. A fight longer than MVP_FIGHT_H hours is a Start nobody stopped, so its start is dropped
 const MVP_FIGHT_H=3;
 function mvpFight(e){e=objOr(e);const s=mvpTime(e.s),d=mvpTime(e.d),m=mvpTime(e.m);if(d==null&&m==null)return null;
@@ -223,19 +223,19 @@ function renderMvpMode(){const sh=mvpShared(),on=mvpOnline(),el=$("mvpOnBar");
     <span class="grow"></span>${who?`<span class="note">${g?`Logging as <b>${esc(g.nick||who)}</b>`:`Logged in as <b>${esc(who)}</b>${off?"":": the public board shows no names"}`}</span>`:g?`<span class="note">${g.nick?`Logging as <b>${esc(g.nick)}</b>, or`:"Log kills here under your name, or"}</span> <button type="button" class="small" id="mvpLogin">Log in with Discord</button>`:off?`<button type="button" class="small" id="mvpLogin" title="Needed to make a guild board">Log in with Discord</button>`:`<button type="button" class="small primary" id="mvpLogin" title="Anyone can look at the board; logging kills on it needs a Discord login">Login with Discord to log</button>`}`;
   const gn=$("mvpGuildIn");if(gn){gn.value=typed;if(focused)gn.focus()}}
 
-// Start (a stopwatch while the fight goes on), Kill and Sys msg, in a row and in Focus. Sys msg is the main one while a kill waits
-// for its message, Kill otherwise
+// Start (a stopwatch while the fight goes on), Kill and Broadcast, in a row and in Focus. Broadcast is the main one while a kill waits
+// for its broadcast, Kill otherwise
 function mvpFightBtns(m,now){const k=m.key,s=mvpFighting(k,now),p=mvpPending(k,now),l=esc(mvpLabel(m));
   return `${s!=null?`<button type="button" class="small mvpSw" data-mvpstart="${k}" data-mvpsw="${s}" aria-label="Fighting ${l}: stop the fight timer" title="Fighting since ${mvpClockS(s)}: press Kill when it falls. Click to stop the timer without a kill">⏱</button>`
       :`<button type="button" class="small" data-mvpstart="${k}" aria-label="Start fighting ${l}" title="You start on it: times the fight until Kill">Start</button>`}
-    <button type="button" class="small${p?"":" primary"}" data-mvpkill="${k}" aria-label="${l} fell" title="It falls: logs the timer now${s!=null?" and stops the fight timer":""}. Sys msg then moves it to the system message">Kill</button>
-    <button type="button" class="small${p?" primary":""}" data-mvpmsg="${k}" aria-label="${l}: the kill's system message" title="${p?`It fell at ${mvpClockS(p.d)}: press when the kill's system message shows. The respawn counts from it`:"The kill's system message shows: logs the timer, which the respawn counts from"}">Sys msg</button>`}
+    <button type="button" class="small${p?"":" primary"}" data-mvpkill="${k}" aria-label="${l} fell" title="It falls: logs the timer now${s!=null?" and stops the fight timer":""}. Broadcast then moves it to the broadcast">Kill</button>
+    <button type="button" class="small${p?" primary":""}" data-mvpmsg="${k}" aria-label="${l}: the kill broadcast" title="${p?`It fell at ${mvpClockS(p.d)}: press when the kill broadcast shows. The respawn counts from it`:"The kill broadcast shows: logs the timer, which the respawn counts from"}">Broadcast</button>`}
 // Hide (Show on a hidden one, with Show hidden on), on a row
 const mvpHideBtn=m=>{const hid=!mvpLive(m);return `<button type="button" class="small mvpHide" data-mvphide="${m.key}" aria-label="${hid?"Show":"Hide"} ${esc(mvpLabel(m))}" title="${hid?"Back on the list, the timeline, the alerts and Copy for Discord":"Nobody hunts it? Off the list, the timeline, the alerts and Copy for Discord. Its timer stays"}">${hid?"Show":"Hide"}</button>`};
-// your last kill of it: the fight's length and how long the system message took, or that the message is still to come
+// your last kill of it: the fight's length and how long the broadcast took, or that the broadcast is still to come
 function mvpMyLine(key,now){const x=(mvpLocal().my[key]||[])[0];if(!x)return "";
-  if(mvpPending(key,now))return `<div class="mvpMy">fell ${esc(mvpClockS(x.d))}${x.s!=null?` · fight ${esc(mvpDur(x.d-x.s))}`:""} · waiting for the system message</div>`;
-  const bits=[x.s!=null&&x.d!=null?`fight ${mvpDur(x.d-x.s)}`:"",x.d!=null&&x.m!=null?`message ${mvpDur(x.m-x.d)} after`:""].filter(Boolean);
+  if(mvpPending(key,now))return `<div class="mvpMy">fell ${esc(mvpClockS(x.d))}${x.s!=null?` · fight ${esc(mvpDur(x.d-x.s))}`:""} · waiting for the broadcast</div>`;
+  const bits=[x.s!=null&&x.d!=null?`fight ${mvpDur(x.d-x.s)}`:"",x.d!=null&&x.m!=null?`broadcast ${mvpDur(x.m-x.d)} after`:""].filter(Boolean);
   return bits.length?`<div class="mvpMy" title="Your last kill of it, ${esc(mvpWhen(mvpFightAt(x)))}">you: ${esc(bits.join(" · "))}</div>`:""}
 // the stopwatches on the Start buttons, every second
 const mvpSwTick=now=>document.querySelectorAll("#mvpCard [data-mvpsw]").forEach(b=>{b.textContent=`⏱ ${mvpDur(now-+b.dataset.mvpsw)}`});
@@ -279,7 +279,7 @@ function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=MVP_SHOWN
   ["n","z"].forEach(z=>{$(`mvpWin_${z}_a`).value=mvpWin(z)[0];$(`mvpWin_${z}_b`).value=mvpWin(z)[1]});
   mvpTick(now)}
 // Focus view: each MVP the filters show (not hidden ones) and when it spawns, soonest first, under the timeline. Its name opens ✎
-// (the kill time); Start, Kill and Sys msg beside it. Drawn again only when the words change,
+// (the kill time); Start, Kill and Broadcast beside it. Drawn again only when the words change,
 // keeping the button focused, so a click or Tab isn't lost
 function renderMvpList(now){const el=$("mvpList"),on=MVPT.cfg.view==="focus";$("mvpCard").classList.toggle("mvpCompact",on);el.hidden=!on;if(!on)return;
   el.className=`mvpList mt ${MVPT.cfg.layout}`;
@@ -291,7 +291,7 @@ function renderMvpList(now){const el=$("mvpList"),on=MVPT.cfg.view==="focus";$("
     ||`<li class="note">No MVP matches.</li>`;
   // Online with the public board off and no guild board: nothing will come, so say why (Focus hides the board bar)
   if(mvpOnline()&&!mvpGuild()&&mvpPubOff())html=`<li class="note mvpLiOff">Switch to <b>Full</b> to join or make a guild board, or use <b>Offline</b>.</li>`+html;
-  // the button focused (a name, Start, Kill or Sys msg) keeps the focus when the list is drawn again
+  // the button focused (a name, Start, Kill or Broadcast) keeps the focus when the list is drawn again
   if(html===el.dataset.drawn)return;const f=document.activeElement,k=f&&el.contains(f)?["mvpedit","mvpstart","mvpkill","mvpmsg"].find(a=>f.dataset[a]):null,kv=k&&f.dataset[k];
   el.innerHTML=html;el.dataset.drawn=html;if(k)el.querySelector(`[data-${k}="${kv}"]`)?.focus()}
 // the header's countdown to the online board's next update (mvpTimer reloads it once MVP_POLL has passed)
@@ -332,7 +332,7 @@ function renderMvpNext(now,list){const el=$("mvpNext");el.hidden=!MVPT.cfg.timel
 // a kill at kt: the timer, and the kill's history (a time within a minute of a logged kill replaces it rather than adding one)
 function mvpLog(key,kt,x,y){mvpSave(o=>{const s=mvpSrv(o),h=(s.h[key]||[]).filter(k=>Math.abs(k.kt-kt)>6e4),e={kt};if(x!=null&&y!=null){e.x=x;e.y=y}
   s.t[key]=e;s.h[key]=[e,...h].sort((a,b)=>b.kt-a.kt).slice(0,MVP_HIST)})}
-// the timer from a kill at now (Sys msg, or Kill when no message came yet): false when it wasn't logged (cancelled, or no login online)
+// the timer from a kill at now (Broadcast, or Kill when no broadcast came yet): false when it wasn't logged (cancelled, or no login online)
 const mvpBack=(m,t)=>`back between ${mvpClock(t+mvpWin(m.zone)[0]*6e4)} and ${mvpClock(t+mvpWin(m.zone)[1]*6e4)}`;
 function mvpKill(key,now=Date.now(),msg=null,ask=true){const m=MVP_BY_KEY.get(key),st=mvpStat(m,now);
   if(ask&&st.s==="wait"&&now-st.e.kt<20*6e4&&!confirm(`${mvpLabel(m)} was logged killed ${mvpDur(now-st.e.kt)} ago. Log another kill now?`))return false;
@@ -341,15 +341,15 @@ function mvpKill(key,now=Date.now(),msg=null,ask=true){const m=MVP_BY_KEY.get(ke
     mvpSend([{mvp:key,killed_at:new Date(now).toISOString()}],n=>showToast(n?msg:`Someone logged this kill already: it's on the board.`,6000));return true}
   mvpLog(key,now);renderMvp();showToast(msg,6000);return true}
 
-// ---- your own fight: Start when you begin on it, Kill when it falls, Sys msg when the kill's system message shows. The respawn
-// counts from the message, so the timer takes the message's time; Kill logs the timer at once from when it fell, and Sys msg moves
-// it on. The fight's length and the gap to the message are this browser's, Online too (the board keeps only the kill) ----
+// ---- your own fight: Start when you begin on it, Kill when it falls, Broadcast when the kill broadcast shows. The respawn
+// counts from the broadcast, so the timer takes the broadcast's time; Kill logs the timer at once from when it fell, and Broadcast moves
+// it on. The fight's length and the gap to the broadcast are this browser's, Online too (the board keeps only the kill) ----
 const MVP_MSG_MIN=10;
 const mvpLocal=(o=MVPT)=>o.servers[o.server];
 const mvpClockS=t=>new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
 // when you pressed Start on it, while that fight goes on
 const mvpFighting=(key,now=Date.now())=>{const s=mvpLocal().f[key];return s!=null&&now-s<MVP_FIGHT_H*36e5&&s<=now+6e4?s:null};
-// the kill you pressed Kill on whose system message hasn't come yet (within MVP_MSG_MIN minutes)
+// the kill you pressed Kill on whose broadcast hasn't come yet (within MVP_MSG_MIN minutes)
 const mvpPending=(key,now=Date.now())=>{const x=(mvpLocal().my[key]||[])[0];return x&&x.d!=null&&x.m==null&&now-x.d<MVP_MSG_MIN*6e4?x:null};
 function mvpStart(key){const m=MVP_BY_KEY.get(key),s=mvpFighting(key);
   if(s!=null){if(!confirm(`Stop ${mvpLabel(m)}'s fight timer (${mvpDur(Date.now()-s)}) without a kill?`))return;mvpSave(o=>{delete mvpLocal(o).f[key]});renderMvp();return}
@@ -358,21 +358,21 @@ function mvpDie(key){const m=MVP_BY_KEY.get(key),now=Date.now(),s=mvpFighting(ke
   // a fight you timed is a new kill; without one, a second press soon after a kill asks first
   if(s==null&&st.s==="wait"&&now-st.e.kt<20*6e4&&!confirm(`${mvpLabel(m)} was logged killed ${mvpDur(now-st.e.kt)} ago. Log another kill now?`))return;
   mvpSave(o=>{const L=mvpLocal(o);delete L.f[key];L.my[key]=[{...(s!=null?{s}:{}),d:now},...(L.my[key]||[])].slice(0,MVP_HIST)});
-  const msg=`${mvpLabel(m)} fell at ${mvpClockS(now)}${s!=null?` after a ${mvpDur(now-s)} fight`:""}. Press Sys msg when the kill's system message shows: the respawn counts from it.`;
+  const msg=`${mvpLabel(m)} fell at ${mvpClockS(now)}${s!=null?` after a ${mvpDur(now-s)} fight`:""}. Press Broadcast when the kill broadcast shows: the respawn counts from it.`;
   if(!mvpKill(key,now,msg,false))renderMvp()}
 function mvpMsg(key){const m=MVP_BY_KEY.get(key),now=Date.now(),p=mvpPending(key,now),s=mvpFighting(key,now);
-  if(!p){// no Kill pressed: the message is the kill, as Killed was
+  if(!p){// no Kill pressed: the broadcast is the kill, as Killed was
     if(!mvpKill(key,now))return;mvpSave(o=>{const L=mvpLocal(o);delete L.f[key];L.my[key]=[{...(s!=null?{s}:{}),m:now},...(L.my[key]||[])].slice(0,MVP_HIST)});renderMvp();return}
   mvpSave(o=>{const x=(mvpLocal(o).my[key]||[])[0];if(x&&x.d===p.d)x.m=now});
-  const gap=mvpDur(now-p.d),msg=`${mvpLabel(m)}: the system message came ${gap} after it fell. Timer from ${mvpClockS(now)}: ${mvpBack(m,now)}.`;
+  const gap=mvpDur(now-p.d),msg=`${mvpLabel(m)}: the broadcast came ${gap} after it fell. Timer from ${mvpClockS(now)}: ${mvpBack(m,now)}.`;
   if(mvpOnline()){const e=mvpSrv().t[key];
-    // your own kill on the board, from Kill: moved to the message's time
+    // your own kill on the board, from Kill: moved to the broadcast's time
     if(e&&e.mine&&e.id&&Math.abs(e.kt-p.d)<6e4){sb(`/rest/v1/mvp_kills?id=eq.${+e.id}`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({killed_at:new Date(now).toISOString()})})
-      .then(()=>{showToast(msg,6000);return mvpLoad(true)}).catch(err=>showToast("Couldn't move the kill to the message's time: "+mvpErr(err),6000));renderMvp();return}
-    // nothing on the board near it (Kill wasn't logged there): the message logs it
+      .then(()=>{showToast(msg,6000);return mvpLoad(true)}).catch(err=>showToast("Couldn't move the kill to the broadcast's time: "+mvpErr(err),6000));renderMvp();return}
+    // nothing on the board near it (Kill wasn't logged there): the broadcast logs it
     if(!e||Math.abs(e.kt-p.d)>MVP_MSG_MIN*6e4){if(!mvpKill(key,now,msg,false))renderMvp();return}
-    renderMvp();showToast(`${mvpLabel(m)}: the system message came ${gap} after it fell. The board keeps the kill as logged${mvpLoggedIn()?"":" (log in with Discord to move your kills to the message's time)"}.`,7000);return}
-  // offline: the timer Kill logged moves to the message's time, keeping its spot
+    renderMvp();showToast(`${mvpLabel(m)}: the broadcast came ${gap} after it fell. The board keeps the kill as logged${mvpLoggedIn()?"":" (log in with Discord to move your kills to the broadcast's time)"}.`,7000);return}
+  // offline: the timer Kill logged moves to the broadcast's time, keeping its spot
   const e=mvpSrv().t[key],own=e&&e.kt===p.d;
   mvpSave(o=>{const S=mvpSrv(o);S.h[key]=(S.h[key]||[]).filter(k=>k.kt!==p.d)});
   mvpLog(key,now,own?e.x:null,own?e.y:null);renderMvp();showToast(msg,6000)}
@@ -401,13 +401,13 @@ function renderMvpDlg(){const m=MVP_BY_KEY.get(MVP_ED.key),h=mvpSrv().h[m.key]||
     ${short!=null?`<div class="note ${short<a*6e4-6e4?"bad":""}">Shortest gap ${esc(mvpDur(short))}${short<a*6e4-6e4?`: shorter than the ${a} minutes the window opens at, so the respawn may be quicker than set (or a kill time is off)`:""}.</div>`:""}`
     :`<div class="note">No kills logged yet.</div>`;
   $("mvpHist").insertAdjacentHTML("beforeend",mvpMyHist(m.key))}
-// your own kills of it (Start, Kill, Sys msg): when, how long the fight took and how long after it fell the message came, with the
+// your own kills of it (Start, Kill, Broadcast): when, how long the fight took and how long after it fell the broadcast came, with the
 // quickest fight and the usual wait for the message
 function mvpMyHist(key){const my=mvpLocal().my[key]||[];if(!my.length)return "";
   const fights=my.filter(x=>x.s!=null&&x.d!=null).map(x=>x.d-x.s),gaps=my.filter(x=>x.d!=null&&x.m!=null).map(x=>x.m-x.d);
-  const avg=a=>a.reduce((s,x)=>s+x,0)/a.length,sum=[fights.length?`quickest fight ${mvpDur(Math.min(...fights))}, average ${mvpDur(avg(fights))}`:"",gaps.length?`the system message ${mvpDur(avg(gaps))} after it fell, on average`:""].filter(Boolean);
-  return `<div class="mt"><b>Your kills</b> <span class="note">(Start, Kill and Sys msg, in this browser)</span></div>
-    <table class="mvpHistT"><thead><tr><th>Started</th><th>Fell</th><th>Fight</th><th title="How long after it fell the kill's system message showed">Sys msg</th></tr></thead><tbody>${my.map(x=>`<tr><td>${x.s!=null?esc(mvpWhen(x.s)):"–"}</td><td>${x.d!=null?esc(mvpClockS(x.d)):"–"}</td><td class="mono">${x.s!=null&&x.d!=null?esc(mvpDur(x.d-x.s)):"–"}</td><td class="mono">${x.m!=null?esc(x.d!=null?`+${mvpDur(x.m-x.d)}`:mvpClockS(x.m)):"–"}</td></tr>`).join("")}</tbody></table>
+  const avg=a=>a.reduce((s,x)=>s+x,0)/a.length,sum=[fights.length?`quickest fight ${mvpDur(Math.min(...fights))}, average ${mvpDur(avg(fights))}`:"",gaps.length?`the broadcast ${mvpDur(avg(gaps))} after it fell, on average`:""].filter(Boolean);
+  return `<div class="mt"><b>Your kills</b> <span class="note">(Start, Kill and Broadcast, in this browser)</span></div>
+    <table class="mvpHistT"><thead><tr><th>Started</th><th>Fell</th><th>Fight</th><th title="How long after it fell the kill broadcast showed">Broadcast</th></tr></thead><tbody>${my.map(x=>`<tr><td>${x.s!=null?esc(mvpWhen(x.s)):"–"}</td><td>${x.d!=null?esc(mvpClockS(x.d)):"–"}</td><td class="mono">${x.s!=null&&x.d!=null?esc(mvpDur(x.d-x.s)):"–"}</td><td class="mono">${x.m!=null?esc(x.d!=null?`+${mvpDur(x.m-x.d)}`:mvpClockS(x.m)):"–"}</td></tr>`).join("")}</tbody></table>
     ${sum.length?`<div class="note">${esc(sum.join("; "))}.</div>`:""}`}
 function mvpDlgSave(){const kt=Date.parse($("mvpKt").value);if(!Number.isFinite(kt)){showToast("Pick the time it died.");return}
   if(kt>Date.now()+6e4){showToast("That time is still to come.");return}
