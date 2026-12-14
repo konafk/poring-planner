@@ -1636,11 +1636,11 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 .mvpLaneName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mvpTrack{position:relative;height:14px;border-radius:calc(4px*var(--sq));background:var(--grid)}
 .mvpTrack>i{position:absolute;top:0;bottom:0;border-radius:inherit;background:var(--accent)}.mvpTrack>i.open{background:var(--warn)}.mvpTrack>i.up{background:var(--good)}
-/* List view: only each MVP and when it spawns */
-#mvpCard.mvpCompact :is(.mvpFull,#mvpHow,#mvpNext,#mvpSet,#mvpOnBar){display:none!important}
-/* …but Paste timers stays, over the list */
+/* Focus: each MVP and when it spawns, under the timeline */
+#mvpCard.mvpCompact :is(.mvpFull,#mvpHow,#mvpSet,#mvpOnBar){display:none!important}
+/* …but Paste timers and the timeline's switch stay, over the list */
 #mvpCard.mvpCompact #mvpTools.mvpFull{display:flex!important;margin-top:0}
-#mvpCard.mvpCompact #mvpTools>:not(#mvpPasteBtn,.grow,#mvpNow){display:none!important}
+#mvpCard.mvpCompact #mvpTools>:not(#mvpPasteBtn,#mvpTlWrap,.grow,#mvpNow){display:none!important}
 /* the time now, in Focus only, to read the windows against */
 .mvpNow{display:none;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:17px}
 #mvpCard.mvpCompact .mvpNow{display:inline}
@@ -1654,10 +1654,12 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 .mvpList .mvpLiTime .note{font-size:14px}
 .mvpList .pill{font-size:12px}
 .mvpList .mvpLiTime .note{margin-left:8px}
-/* the buttons go under the name and time when the row is too narrow for them */
-.mvpList:not(.grid) li{flex-wrap:wrap}.mvpList:not(.grid) .mvpLiName{min-width:120px}
+/* 2 columns: the picture and name on the first line, when it spawns and the buttons on the second. List: all on one line, the
+   buttons going under only where the row is too narrow (a phone) */
+.mvpList:not(.grid) li{flex-wrap:wrap;row-gap:4px}.mvpList.cols .mvpLiName{flex:1 0 calc(100% - 48px)}.mvpList.list .mvpLiName{min-width:120px}
 .mvpList .mvpLiActs{display:flex;gap:4px;flex:none;margin-left:auto}
 .mvpList .mvpLiActs button{font-size:13px}
+.mvpList .mvpLiActs .mvpEmo:not(.mvpSw){font-size:17px;line-height:1;min-width:36px;padding-left:6px;padding-right:6px}
 .mvpList li.open .mvpLiTime b{color:var(--warn)}.mvpList li.up .mvpLiTime b{color:var(--good)}
 .mvpList li.none,.mvpList li.unknown{opacity:.6}
 #mvpList li.mvpLiOff{display:block;grid-column:1/-1;padding:4px 2px 8px;border:0;text-align:left;font-size:14px}

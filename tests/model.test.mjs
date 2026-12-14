@@ -4773,9 +4773,12 @@ t("MVP tracker: the client's rooms, a timer's states, and the share code read ba
   assert.equal(run(`MVP_SHOWN().some(m=>m.id===1039)`), false); assert.equal(run(`MVP_SHOWN().length`), 20);
   run(`mvpSave(o=>{o.cfg.showHidden=true})`); assert.equal(run(`MVP_SHOWN().length`), 22);
   assert.equal(run(`mvpDiscord().includes("Baphomet")`), false);
+  assert.match(run(`mvpHideBtn(MVP_BY_KEY.get("b_maz_d03"))`), />Show</); assert.match(run(`mvpHideBtn(MVP_BY_KEY.get("b_prt_d04"))`), />Hide</);   // Full's rows
   run(`mvpSave(o=>{o.cfg.hide={};o.cfg.showHidden=false})`);
+  // the timeline: on unless switched off, and kept off
+  assert.equal(run(`mvpClean({}).cfg.timeline`), true); assert.equal(run(`mvpClean({cfg:{timeline:false}}).cfg.timeline`), false);
 });
-t("MVP tracker: Start, Kill and Sys msg time the fight, and the timer counts from the system message", () => {
+t("MVP tracker: Start, Kill and Broadcast time the fight, and the timer counts from the broadcast", () => {
   const T = Math.floor(Date.now() / 1000) * 1000 - 3600e3, m = 6e4, at = t => run(`Date.now=()=>${t}`);
   run(`var MVP_REAL_NOW=Date.now;confirm=()=>true`);
   run(`mvpSave(o=>{o.server="skadi";o.cfg.mode="local";o.cfg.win={n:[175,185],z:[115,125]};o.servers.skadi={t:{},h:{},f:{},my:{}}})`);
@@ -4785,14 +4788,14 @@ t("MVP tracker: Start, Kill and Sys msg time the fight, and the timer counts fro
   assert.equal(run(`mvpFighting("b_prt_d04")`), null);
   assert.equal(run(`mvpSrv().t.b_prt_d04.kt`), T + 4 * m);
   assert.deepEqual(JSON.parse(JSON.stringify(run(`mvpPending("b_prt_d04")`))), { s: T, d: T + 4 * m });
-  assert.match(run(`mvpMyLine("b_prt_d04",Date.now())`), /waiting for the system message/);
-  at(T + 4 * m + 8000); run(`mvpMsg("b_prt_d04")`);                        // the message: the timer moves to it, the fall leaves the history
+  assert.match(run(`mvpMyLine("b_prt_d04",Date.now())`), /waiting for the broadcast/);
+  at(T + 4 * m + 8000); run(`mvpMsg("b_prt_d04")`);                        // the broadcast: the timer moves to it, the fall leaves the history
   assert.equal(run(`mvpSrv().t.b_prt_d04.kt`), T + 4 * m + 8000);
   assert.deepEqual(run(`mvpSrv().h.b_prt_d04.map(k=>k.kt).join()`), String(T + 4 * m + 8000));
   assert.equal(run(`mvpPending("b_prt_d04")`), null);
-  assert.equal(run(`mvpMyLine("b_prt_d04",Date.now())`).includes("you: fight 4m 00s · message 0m 08s after"), true);
+  assert.equal(run(`mvpMyLine("b_prt_d04",Date.now())`).includes("you: fight 4m 00s · broadcast 0m 08s after"), true);
   assert.match(run(`mvpMyHist("b_prt_d04")`), /quickest fight 4m 00s/);
-  // Sys msg alone logs the kill, as Killed did; a Kill with no message stays the timer
+  // Broadcast alone logs the kill, as Killed did; a Kill with no broadcast stays the timer
   at(T + 10 * m); run(`mvpMsg("b_an_d02")`);
   assert.equal(run(`mvpSrv().t.b_an_d02.kt`), T + 10 * m); assert.equal(run(`JSON.stringify(mvpLocal().my.b_an_d02)`), JSON.stringify([{ m: T + 10 * m }]));
   at(T + 11 * m); run(`mvpDie("b_moc_f17_z")`); at(T + 30 * m);
