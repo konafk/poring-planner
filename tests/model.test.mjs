@@ -4775,6 +4775,33 @@ t("MVP tracker: the client's rooms, a timer's states, and the share code read ba
   assert.equal(run(`mvpDiscord().includes("Baphomet")`), false);
   run(`mvpSave(o=>{o.cfg.hide={};o.cfg.showHidden=false})`);
 });
+t("MVP tracker: Start, Kill and Sys msg time the fight, and the timer counts from the system message", () => {
+  const T = Math.floor(Date.now() / 1000) * 1000 - 3600e3, m = 6e4, at = t => run(`Date.now=()=>${t}`);
+  run(`var MVP_REAL_NOW=Date.now;confirm=()=>true`);
+  run(`mvpSave(o=>{o.server="skadi";o.cfg.mode="local";o.cfg.win={n:[175,185],z:[115,125]};o.servers.skadi={t:{},h:{},f:{},my:{}}})`);
+  at(T); run(`mvpStart("b_prt_d04")`);
+  assert.equal(run(`mvpFighting("b_prt_d04")`), T);
+  at(T + 4 * m); run(`mvpDie("b_prt_d04")`);                                 // it falls: the timer from now, the fight stopped
+  assert.equal(run(`mvpFighting("b_prt_d04")`), null);
+  assert.equal(run(`mvpSrv().t.b_prt_d04.kt`), T + 4 * m);
+  assert.deepEqual(JSON.parse(JSON.stringify(run(`mvpPending("b_prt_d04")`))), { s: T, d: T + 4 * m });
+  assert.match(run(`mvpMyLine("b_prt_d04",Date.now())`), /waiting for the system message/);
+  at(T + 4 * m + 8000); run(`mvpMsg("b_prt_d04")`);                        // the message: the timer moves to it, the fall leaves the history
+  assert.equal(run(`mvpSrv().t.b_prt_d04.kt`), T + 4 * m + 8000);
+  assert.deepEqual(run(`mvpSrv().h.b_prt_d04.map(k=>k.kt).join()`), String(T + 4 * m + 8000));
+  assert.equal(run(`mvpPending("b_prt_d04")`), null);
+  assert.equal(run(`mvpMyLine("b_prt_d04",Date.now())`).includes("you: fight 4m 00s · message 0m 08s after"), true);
+  assert.match(run(`mvpMyHist("b_prt_d04")`), /quickest fight 4m 00s/);
+  // Sys msg alone logs the kill, as Killed did; a Kill with no message stays the timer
+  at(T + 10 * m); run(`mvpMsg("b_an_d02")`);
+  assert.equal(run(`mvpSrv().t.b_an_d02.kt`), T + 10 * m); assert.equal(run(`JSON.stringify(mvpLocal().my.b_an_d02)`), JSON.stringify([{ m: T + 10 * m }]));
+  at(T + 11 * m); run(`mvpDie("b_moc_f17_z")`); at(T + 30 * m);
+  assert.equal(run(`mvpSrv().t.b_moc_f17_z.kt`), T + 11 * m); assert.equal(run(`mvpPending("b_moc_f17_z")`), null);   // 10 minutes on, no longer waiting
+  // storage: a fight with no kill time, a start after the kill or over 3 hours before it, and a bad running start are dropped
+  const c = JSON.parse(JSON.stringify(run(`mvpClean({servers:{skadi:{f:{b_prt_d04:"x",b_an_d02:${T}},my:{b_prt_d04:[{s:${T}},{s:${T + m},d:${T}},{s:${T - 4 * 3600e3},d:${T},m:${T + 5000}}]}}}}).servers.skadi`)));
+  assert.deepEqual([c.f, c.my], [{ b_an_d02: T }, { b_prt_d04: [{ d: T, m: T + 5000 }, { d: T }] }]);
+  run(`Date.now=MVP_REAL_NOW;mvpSave(o=>{o.servers.skadi={t:{},h:{},f:{},my:{}}})`);
+});
 t("MVP tracker: the online board, and the offline timers kept apart", () => {
   const now = Math.floor(Date.now() / 1000) * 1000, m = 6e4, iso = t => new Date(t).toISOString();
   run(`mvpSave(o=>{o.server="skadi";o.cfg.mode="local";o.servers.skadi.t={b_prt_d04:{kt:${now - 100 * m}}};o.servers.skadi.h={}})`);
