@@ -1636,11 +1636,11 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 .mvpLaneName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mvpTrack{position:relative;height:14px;border-radius:calc(4px*var(--sq));background:var(--grid)}
 .mvpTrack>i{position:absolute;top:0;bottom:0;border-radius:inherit;background:var(--accent)}.mvpTrack>i.open{background:var(--warn)}.mvpTrack>i.up{background:var(--good)}
-/* List view: only each MVP and when it spawns */
-#mvpCard.mvpCompact :is(.mvpFull,#mvpHow,#mvpNext,#mvpSet,#mvpOnBar){display:none!important}
-/* …but Paste timers stays, over the list */
+/* Focus: each MVP and when it spawns, under the timeline */
+#mvpCard.mvpCompact :is(.mvpFull,#mvpHow,#mvpSet,#mvpOnBar){display:none!important}
+/* …but Paste timers, Show hidden and the timeline's switch stay, over the list */
 #mvpCard.mvpCompact #mvpTools.mvpFull{display:flex!important;margin-top:0}
-#mvpCard.mvpCompact #mvpTools>:not(#mvpPasteBtn,.grow,#mvpNow){display:none!important}
+#mvpCard.mvpCompact #mvpTools>:not(#mvpPasteBtn,#mvpHidWrap,#mvpTlWrap,.grow,#mvpNow){display:none!important}
 /* the time now, in Focus only, to read the windows against */
 .mvpNow{display:none;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:17px}
 #mvpCard.mvpCompact .mvpNow{display:inline}
@@ -1659,7 +1659,7 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 .mvpList .mvpLiActs{display:flex;gap:4px;flex:none;margin-left:auto}
 .mvpList .mvpLiActs button{font-size:13px}
 .mvpList li.open .mvpLiTime b{color:var(--warn)}.mvpList li.up .mvpLiTime b{color:var(--good)}
-.mvpList li.none,.mvpList li.unknown{opacity:.6}
+.mvpList li.none,.mvpList li.unknown{opacity:.6}.mvpList li.hid{opacity:.45}.mvpList li.hid:hover{opacity:1}
 #mvpList li.mvpLiOff{display:block;grid-column:1/-1;padding:4px 2px 8px;border:0;text-align:left;font-size:14px}
 /* Focus: two columns (one on a phone) */
 .mvpList.cols{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
