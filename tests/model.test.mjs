@@ -4773,7 +4773,7 @@ t("MVP tracker: the client's rooms, a timer's states, and the share code read ba
   assert.equal(run(`MVP_SHOWN().some(m=>m.id===1039)`), false); assert.equal(run(`MVP_SHOWN().length`), 20);
   run(`mvpSave(o=>{o.cfg.showHidden=true})`); assert.equal(run(`MVP_SHOWN().length`), 22);
   assert.equal(run(`mvpDiscord().includes("Baphomet")`), false);
-  assert.match(run(`mvpHideBtn(MVP_BY_KEY.get("b_maz_d03"))`), />Show</); assert.match(run(`mvpHideBtn(MVP_BY_KEY.get("b_prt_d04"))`), />Hide</);   // Focus and Full share it
+  assert.match(run(`mvpHideBtn(MVP_BY_KEY.get("b_maz_d03"))`), />Show</); assert.match(run(`mvpHideBtn(MVP_BY_KEY.get("b_prt_d04"))`), />Hide</);   // Full's rows
   run(`mvpSave(o=>{o.cfg.hide={};o.cfg.showHidden=false})`);
   // the timeline: on unless switched off, and kept off
   assert.equal(run(`mvpClean({}).cfg.timeline`), true); assert.equal(run(`mvpClean({cfg:{timeline:false}}).cfg.timeline`), false);

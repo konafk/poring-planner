@@ -230,7 +230,7 @@ function mvpFightBtns(m,now){const k=m.key,s=mvpFighting(k,now),p=mvpPending(k,n
       :`<button type="button" class="small" data-mvpstart="${k}" aria-label="Start fighting ${l}" title="You start on it: times the fight until Kill">Start</button>`}
     <button type="button" class="small${p?"":" primary"}" data-mvpkill="${k}" aria-label="${l} fell" title="It falls: logs the timer now${s!=null?" and stops the fight timer":""}. Sys msg then moves it to the system message">Kill</button>
     <button type="button" class="small${p?" primary":""}" data-mvpmsg="${k}" aria-label="${l}: the kill's system message" title="${p?`It fell at ${mvpClockS(p.d)}: press when the kill's system message shows. The respawn counts from it`:"The kill's system message shows: logs the timer, which the respawn counts from"}">Sys msg</button>`}
-// Hide (Show on a hidden one, with Show hidden on), in a row and in Focus
+// Hide (Show on a hidden one, with Show hidden on), on a row
 const mvpHideBtn=m=>{const hid=!mvpLive(m);return `<button type="button" class="small mvpHide" data-mvphide="${m.key}" aria-label="${hid?"Show":"Hide"} ${esc(mvpLabel(m))}" title="${hid?"Back on the list, the timeline, the alerts and Copy for Discord":"Nobody hunts it? Off the list, the timeline, the alerts and Copy for Discord. Its timer stays"}">${hid?"Show":"Hide"}</button>`};
 // your last kill of it: the fight's length and how long the system message took, or that the message is still to come
 function mvpMyLine(key,now){const x=(mvpLocal().my[key]||[])[0];if(!x)return "";
@@ -278,21 +278,21 @@ function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=MVP_SHOWN
   $("mvpWarn").value=c.warn;$("mvpSound").checked=c.sound;$("mvpNotify").checked=c.notify&&typeof Notification!=="undefined"&&Notification.permission==="granted";
   ["n","z"].forEach(z=>{$(`mvpWin_${z}_a`).value=mvpWin(z)[0];$(`mvpWin_${z}_b`).value=mvpWin(z)[1]});
   mvpTick(now)}
-// Focus view: each MVP the filters show (hidden ones only with Show hidden, faded) and when it spawns, soonest first, under the
-// timeline. Its name opens ✎ (the kill time); Start, Kill, Sys msg and Hide beside it. Drawn again only when the words change,
+// Focus view: each MVP the filters show (not hidden ones) and when it spawns, soonest first, under the timeline. Its name opens ✎
+// (the kill time); Start, Kill and Sys msg beside it. Drawn again only when the words change,
 // keeping the button focused, so a click or Tab isn't lost
 function renderMvpList(now){const el=$("mvpList"),on=MVPT.cfg.view==="focus";$("mvpCard").classList.toggle("mvpCompact",on);el.hidden=!on;if(!on)return;
   el.className=`mvpList mt ${MVPT.cfg.layout}`;
-  const list=MVP_SHOWN().sort((a,b)=>mvpSort(a,b,now));
+  const list=MVP_SHOWN().filter(mvpLive).sort((a,b)=>mvpSort(a,b,now));
   let html=list.map(m=>{const st=mvpStat(m,now);
     const [t,sub]=st.s==="wait"?[`${mvpClock(st.A)}–${mvpClock(st.B)}`,`in ${mvpDur(st.A-now)}`]:st.s==="open"?[`now – ${mvpClock(st.B)}`,`${mvpDur(st.B-now)} left`]
       :st.s==="up"?["up",`since ${mvpClock(st.from)}`]:st.s==="stale"?["not known",""]:["not logged",""];
-    return `<li class="${st.s==="stale"?"unknown":st.s}${mvpLive(m)?"":" hid"}">${mobIcon(m.id,1,"mvpPic")}<span class="mvpLiName"><button type="button" data-mvpedit="${m.key}" title="Enter the kill broadcast's time, or now">${esc(mvpName(m))}</button>${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"><b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}</span><span class="mvpLiActs">${mvpFightBtns(m,now)}${mvpHideBtn(m)}</span></li>`}).join("")
+    return `<li class="${st.s==="stale"?"unknown":st.s}">${mobIcon(m.id,1,"mvpPic")}<span class="mvpLiName"><button type="button" data-mvpedit="${m.key}" title="Enter the kill broadcast's time, or now">${esc(mvpName(m))}</button>${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"><b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}</span><span class="mvpLiActs">${mvpFightBtns(m,now)}</span></li>`}).join("")
     ||`<li class="note">No MVP matches.</li>`;
   // Online with the public board off and no guild board: nothing will come, so say why (Focus hides the board bar)
   if(mvpOnline()&&!mvpGuild()&&mvpPubOff())html=`<li class="note mvpLiOff">Switch to <b>Full</b> to join or make a guild board, or use <b>Offline</b>.</li>`+html;
-  // the button focused (a name, Start, Kill, Sys msg or Hide) keeps the focus when the list is drawn again
-  if(html===el.dataset.drawn)return;const f=document.activeElement,k=f&&el.contains(f)?["mvpedit","mvpstart","mvpkill","mvpmsg","mvphide"].find(a=>f.dataset[a]):null,kv=k&&f.dataset[k];
+  // the button focused (a name, Start, Kill or Sys msg) keeps the focus when the list is drawn again
+  if(html===el.dataset.drawn)return;const f=document.activeElement,k=f&&el.contains(f)?["mvpedit","mvpstart","mvpkill","mvpmsg"].find(a=>f.dataset[a]):null,kv=k&&f.dataset[k];
   el.innerHTML=html;el.dataset.drawn=html;if(k)el.querySelector(`[data-${k}="${kv}"]`)?.focus()}
 // the header's countdown to the online board's next update (mvpTimer reloads it once MVP_POLL has passed)
 function mvpSyncTxt(){const el=$("mvpSync");if(el.hidden)return;const b=mvpBoard();
