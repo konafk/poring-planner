@@ -224,13 +224,13 @@ function renderMvpMode(){const sh=mvpShared(),on=mvpOnline(),el=$("mvpOnBar");
   const gn=$("mvpGuildIn");if(gn){gn.value=typed;if(focused)gn.focus()}}
 
 // Start (a stopwatch while the fight goes on), Kill and Broadcast, in a row and in Focus. Broadcast is the main one while a kill waits
-// for its broadcast, Kill otherwise. Focus (emo) shows them as emoji, the word leading the tooltip
+// for its broadcast, Kill otherwise (in a row only: Focus's 💀 keeps the plain look). Focus (emo) shows them as emoji, the word leading the tooltip
 const MVP_EMO={start:"⚔️",kill:"💀",msg:"📢"};
 function mvpFightBtns(m,now,emo=false){const k=m.key,s=mvpFighting(k,now),p=mvpPending(k,now),l=esc(mvpLabel(m)),e=emo?" mvpEmo":"";
   const word=(w,key)=>emo?MVP_EMO[key]:w,cap=t=>t[0].toUpperCase()+t.slice(1),tip=(w,t)=>emo?`${w}. ${cap(t)}`:cap(t);
   return `${s!=null?`<button type="button" class="small mvpSw${e}" data-mvpstart="${k}" data-mvpsw="${s}" aria-label="Fighting ${l}: stop the fight timer" title="Fighting since ${mvpClockS(s)}: press Kill when it falls. Click to stop the timer without a kill">⏱</button>`
       :`<button type="button" class="small${e}" data-mvpstart="${k}" aria-label="Start fighting ${l}" title="${tip("Start","you start on it: times the fight until Kill")}">${word("Start","start")}</button>`}
-    <button type="button" class="small${e}${p?"":" primary"}" data-mvpkill="${k}" aria-label="${l} fell" title="${tip("Kill",`it falls: logs the timer now${s!=null?" and stops the fight timer":""}. Broadcast then moves it to the broadcast`)}">${word("Kill","kill")}</button>
+    <button type="button" class="small${e}${p||emo?"":" primary"}" data-mvpkill="${k}" aria-label="${l} fell" title="${tip("Kill",`it falls: logs the timer now${s!=null?" and stops the fight timer":""}. Broadcast then moves it to the broadcast`)}">${word("Kill","kill")}</button>
     <button type="button" class="small${e}${p?" primary":""}" data-mvpmsg="${k}" aria-label="${l}: the kill broadcast" title="${tip("Broadcast",p?`it fell at ${mvpClockS(p.d)}: press when the kill broadcast shows. The respawn counts from it`:"the kill broadcast shows: logs the timer, which the respawn counts from")}">${word("Broadcast","msg")}</button>`}
 // Hide (Show on a hidden one, with Show hidden on), on a row
 const mvpHideBtn=m=>{const hid=!mvpLive(m);return `<button type="button" class="small mvpHide" data-mvphide="${m.key}" aria-label="${hid?"Show":"Hide"} ${esc(mvpLabel(m))}" title="${hid?"Back on the list, the timeline, the alerts and Copy for Discord":"Nobody hunts it? Off the list, the timeline, the alerts and Copy for Discord. Its timer stays"}">${hid?"Show":"Hide"}</button>`};
