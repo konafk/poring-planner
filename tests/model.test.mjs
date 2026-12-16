@@ -154,6 +154,48 @@ t("ATK %: not in the status window's ATK; build mode and consumables pass it on 
   assert.equal(r.b.atkPct, 19);
 });
 
+t("Formulas tab, Skill damage: each skill's formula read with your stats, damage % by level", () => {
+  // the formula reader: + − × /, brackets, floor; a name it isn't given, or anything else, is null
+  assert.equal(run(`skfVal("100 + slv * 30",{slv:3})`), 190);
+  assert.equal(run(`skfVal("floor((230 * slv + agi * 3) * base_level / 100)",{slv:10,agi:90,base_level:75})`), 1927);
+  assert.equal(run(`skfVal("150 + cart_weight / 80",{cart_weight:4000})`), 200);
+  assert.equal(run(`skfVal("100 + str",{slv:1})`), null);
+  assert.equal(run(`skfVal("alert(1)",{alert:1})`), null);
+  assert.equal(run(`skfVal("100 +",{})`), null);
+  assert.equal(run(`skfTxt("floor((230 * slv + agi * 3) * base_level / 100)")`), "floor((230 × Lv + AGI × 3) × BaseLv / 100)");
+  run(`state.job="Knight";state.chars={};C().mode='build';C().baseLv=60;C().build={base:{str:50,agi:1,vit:1,int:1,dex:1,luk:1},gear:{}};C().cons={};C().skills={pierce:10,"bash":3};
+    SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+  const rows = run(`skfRows("Knight").map(s=>s.slug)`);
+  assert.ok(rows.includes("pierce") && rows.includes("bash") && rows.includes("magnum-break"), rows);   // the 1st-job skills too
+  assert.ok(!rows.includes("two-hand-quicken"));                                                      // no damage %
+  assert.equal(run(`skfYours(C(),skOf("Knight").pierce)`), 100 + 100 + 2 * run(`statVal(C(),"str")`));
+  assert.equal(run(`skfYours(C(),skOf("Knight").bash)`), 190);
+  assert.equal(run(`skfYours(C(),skOf("Knight")["magnum-break"])`), null);                            // not learned
+  run("renderSkillFormulas()");
+  const h = run(`skfHtml(C(),"Knight")`);
+  assert.match(h, /100 \+ Lv × 10 \+ STR × 2%/);
+  assert.match(h, /<b>200<\/b>/);                                                                     // Pierce Lv 10 in bold
+  // another job: its skills, no Yours; all jobs: each job's own skills under its name, Yours only for the skills your job has
+  const wiz = run(`skfHtml(C(),"Wizard")`);
+  assert.match(wiz, /Storm Gust/); assert.match(wiz, /Fire Ball/); assert.doesNotMatch(wiz, /not learned|\(Lv \d+\)/);
+  const all = run(`skfHtml(C(),"all")`), heads = [...all.matchAll(/<tr class="grp"><td colspan="6">([^<]+)</g)].map(x => x[1]);
+  assert.ok(heads.includes("Swordsman") && heads.includes("Knight") && heads.includes("Rogue") && !heads.includes("Novice"), heads);
+  assert.equal(all.match(/>Storm Gust</g).length, 1);                                                  // once, under Wizard
+  assert.match(all, /190% <span class="muted">\(Lv 3\)/);                                             // your Bash
+  run(`state.refSkillJob="Nobody"`); assert.equal(run("skfPick()"), ""); run(`delete state.refSkillJob`);
+  run(`renderSkillFormulas();renderSkillFormulas("skfCard")`);                                          // both tables draw
+  // Expected: ATK or MATK × Yours × hits, from the skill's own text
+  assert.equal(run(`skfKind(skOf("Wizard")["cold-bolt"])`), "matk"); assert.equal(run(`skfKind(skOf("Knight").bash)`), "atk");
+  assert.equal(run(`skfKind(skOf("Crusader")["grand-cross"])`), null);
+  const ex = run(`JSON.stringify(skfExp(skOf("Knight").bash,190,3))`), atk = run(`sumStat(cf("atkTxt"))`);
+  assert.equal(ex, JSON.stringify({ k: "atk", base: atk, per: Math.floor(atk * 1.9), h: 1, all: Math.floor(atk * 1.9) }));
+  assert.equal(run(`skfExp(skOf("Archer")["double-strafe"],190,10).h`), 2);
+  assert.match(run(`skfHtml(C(),"Knight")`), /<td class="exp">[\d,]+ <span class="muted">\(ATK /);
+  // the Skills card's window: saved as {on, x, y}, shut at first
+  assert.equal(run("JSON.stringify(state.skfWin)"), JSON.stringify({ on: false, x: null, y: null }));
+  run("state.skfWin.on=true;skfWinApply();state.skfWin.on=false;skfWinApply()");
+});
+
 t("Assassin left weapon slows base ASPD by a quarter of its delay", () => {
   run(`state.job="Assassin";state.chars={}`);
   assert.equal(run(`aspdBaseOf({weapon:"Dagger",lw:""})`), 154);

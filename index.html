@@ -369,11 +369,19 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
   </section>
 
   <section class="card" id="skillCard">
-    <div class="bar"><h2 class="grow">Skills</h2><button type="button" class="small danger" id="skReset">Reset</button></div>
+    <div class="bar"><h2 class="grow">Skills</h2><button type="button" class="small" id="skfBtn" aria-pressed="false" title="Each skill's damage formula and damage % by level, in a window over the page">Skill damage</button><button type="button" class="small danger" id="skReset">Reset</button></div>
     <div class="note hint">Leave empty for max-level presets.</div>
     <div id="skillTrees" class="trees"></div>
     <div class="sktip" id="skTip" role="tooltip" hidden></div>
     <div class="note bad" id="skillNote"></div>
+  </section>
+
+  <section class="card floating" id="skfCard" hidden aria-label="Skill damage">
+    <div class="bar"><b class="grow">Skill damage</b><label>Job<select id="skfCardPick"></select></label>
+      <button type="button" class="dlgBtn" id="skfClose" aria-label="Close" title="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="scroll" id="skfCardWrap"><table id="skfCardTable" class="formulas skfTable"><thead></thead><tbody></tbody></table></div>
+    <div class="note hint" id="skfCardNone" hidden>No skill of this job deals damage.</div>
+    <div class="note hint">Lv = skill level. Damage % by level leaves stats and BaseLv out; your learned level is in bold. Yours works out the formula at your learned level with your stats and BaseLv. Expected = your ATK (physical skills) or MATK (magic skills) × Yours × hits, before the monster's DEF or MDEF, element and size and your damage bonuses. Also on the Formulas tab.</div>
   </section>
 
   <section class="card" id="consPanel">
@@ -1018,6 +1026,13 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     <div class="bar"><h2 class="grow">Game formulas</h2><span class="note hint">"Set 1–3" = your other gear sets</span></div>
     <div class="scroll"><table id="refFormulas" class="formulas"><thead><tr><th>Value</th><th>Formula</th><th>Yours</th></tr></thead><tbody></tbody></table></div>
     <div class="note hint">floor(…) = round down.</div>
+  </section>
+  <section class="card" data-tab="ref">
+    <div class="bar"><h2 class="grow">Skill damage</h2>
+      <label>Job<select id="refSkillPick"></select></label></div>
+    <div class="scroll" id="refSkillWrap"><table id="refSkillTable" class="formulas skfTable"><thead><tr><th>Skill</th><th>Element</th><th>Formula</th><th>Damage % by level</th><th>Yours</th></tr></thead><tbody></tbody></table></div>
+    <div class="note hint" id="refSkillNone" hidden>No skill of this job deals damage.</div>
+    <div class="note hint">Lv = skill level. Damage % by level is the skill data's value at each level, with stats and BaseLv left out; your learned level is in bold. Yours works out the formula at your learned level with your stats and BaseLv. Expected = your ATK (physical skills) or MATK (magic skills) × Yours × hits, before the monster's DEF or MDEF, element and size and your damage bonuses. All jobs lists each job's own skills under its name. – = the skill data names no element. Learn skills in the Skills card (Character tab).</div>
   </section>
   <section class="card" data-tab="ref">
     <div class="bar"><h2 class="grow">Element table</h2>

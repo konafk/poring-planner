@@ -205,7 +205,54 @@ function renderExp(){const c=C(),m=calcMob(),blv=num(c.baseLv),jl=num(c.jobLv),p
   $("refJobTable").tBodies[0].innerHTML=t.map((e,i)=>{const row=`<tr${mine&&i+1===jl?' class="sel"':""}><td>${i+1}</td><td>${i+1<t.length?fmtN(e):"max"}</td><td>${i+1<t.length?expPct(e,t[i-1]):"–"}</td><td>${fmtN(tot)}</td>${m?`<td>${i+1<t.length?kills(e,jper):"–"}</td>`:""}</tr>`;tot+=e;return row}).join("");
   renderPartyTable(m);
 }
-function renderRef(){const c=C(),m=calcMob();
+// ---- Skill damage: the skills with a damage % in the skill data, the formula where the data has one, the damage % at each level, and
+// yours: the formula at your learned level with your stats (BaseLv, cart weight), else that level's damage %. The picker (state.refSkillJob):
+// "" your job (its 1st-job tree included), a job (the same), or "all": every job, each with its own tree's skills under its name
+const SKF_VARS={slv:"Lv",str:"STR",agi:"AGI",vit:"VIT",int:"INT",dex:"DEX",luk:"LUK",base_level:"BaseLv",cart_weight:"cart weight"};
+const skfTxt=f=>String(f).replace(/[a-z_]+/g,w=>SKF_VARS[w]||w).replace(/\*/g,"×");
+// the formula worked out with v {slv, str, …} (numbers, + − × /, brackets and floor(…), read here, never run as code);
+// null when it names a value v doesn't have or doesn't read
+function skfVal(f,v){const t=String(f).match(/\d+(?:\.\d+)?|[a-z_]+|[-+*/()]|\S/g)||[];let i=0;const no=()=>{throw 0},
+    atom=()=>{const x=t[i++];if(x==="-")return -atom();if(x==="("){const r=sum();if(t[i++]!==")")no();return r}
+      if(/^\d/.test(x||""))return +x;if(x==="floor"&&t[i]==="("){i++;const r=sum();if(t[i++]!==")")no();return Math.floor(r)}
+      if(/^[a-z_]+$/.test(x||"")&&v[x]!=null&&isFinite(v[x]))return +v[x];no()},
+    prod=()=>{let r=atom();while(t[i]==="*"||t[i]==="/")r=t[i++]==="*"?r*atom():r/atom();return r},
+    sum=()=>{let r=prod();while(t[i]==="+"||t[i]==="-")r=t[i++]==="+"?r+prod():r-prod();return r};
+  try{const x=sum();return i===t.length&&isFinite(x)?Math.round(x*10)/10:null}catch(err){return null}}
+const skfHit=s=>s.f||(s.lv||[]).some(r=>r[1]!=null);
+const skfRows=job=>Object.values(skOf(job)).filter(skfHit);
+const skfOwn=job=>(SKILLS[job]||[]).filter(t=>t.job===job).flatMap(t=>t.skills).filter(skfHit);
+const skfPick=()=>{const p=state.refSkillJob;return p==="all"||(p&&SKILLS[p])?p:""};
+// Yours shows for your job and all jobs (there for the skills your job has)
+const skfYou=pick=>pick===""||pick==="all"||pick===state.job;
+function skfYours(c,s,job=state.job){const lv=skLv(c,s.slug,job);if(!lv)return null;const v={slv:lv,base_level:num(c.baseLv),cart_weight:Math.min(8000,Math.max(0,num(c.cartW)))};
+  ["str","agi","vit","int","dex","luk"].forEach(k=>v[k]=statVal(c,k));return s.f?skfVal(s.f,v):skRow(s,lv)[1]}
+// physical (ATK) or magic (MATK), from the skill's own text: its level line first ("MATK 150%", "ATK 130%"), then its description;
+// null when it uses both (Grand Cross)
+function skfKind(s){const l=String(((s.lv||[])[0]||[])[7]||""),d=String(s.desc||"");if(/ATK,\s*MATK|ATK\/MATK|both ATK and MATK/i.test(l+" "+d))return null;
+  return /\bMATK\b/.test(l)?"matk":/\bATK\b/.test(l)?"atk":/MATK|Magical Damage/i.test(d)?"matk":"atk"}
+// expected damage of one use: your ATK (status window, both parts) or MATK (with MATK %) × your damage % × the data's hits; before the
+// monster's DEF / MDEF, element and size, and your damage bonuses
+function skfExp(s,y,lv){const k=skfKind(s);if(k==null||y==null)return null;const base=k==="matk"?matkOf():sumStat(cf("atkTxt"));if(!(base>0))return null;
+  const per=Math.floor(base*y/100),h=skRow(s,lv)[2]||1;return {k,base,per,h,all:per*h}}
+function skfRow(c,s,you){const mine=you&&skOf(state.job)[s.slug],lv=mine?skLv(c,s.slug):0,y=lv?skfYours(c,s):null,el=s.el?s.el[0].toUpperCase()+s.el.slice(1):"";
+  const by=(s.lv||[]).map((r,i)=>r[1]==null?"–":i+1===lv?`<b>${r[1]}</b>`:r[1]).join(" · ");
+  return `<tr><td class="name">${iconHtml("skill",s.slug)}${esc(s.name)}</td><td>${el?`<span class="el ${el}">${el}</span>`:'<span class="muted">–</span>'}</td>`+
+    `<td class="f">${s.f?esc(skfTxt(s.f))+"%":'<span class="muted">per level</span>'}</td><td class="by">${by}</td>`+
+    (you?`<td>${!mine?"":lv?`${y==null?"–":y+"%"} <span class="muted">(Lv ${lv})</span>`:'<span class="muted">not learned</span>'}</td>`+`<td class="exp">${skfExpTxt(s,y,lv)}</td>`:"")+"</tr>"}
+function skfExpTxt(s,y,lv){if(!lv)return "";const e=skfExp(s,y,lv);if(!e)return skfKind(s)==null?'<span class="muted" title="Uses ATK and MATK">–</span>':"–";
+  const K=e.k==="matk"?"MATK":"ATK";return `${fmtN(e.all)} <span class="muted">(${K} ${fmtN(e.base)}${e.h>1?`; ${fmtN(e.per)} × ${e.h} hits`:""})</span>`}
+function skfHtml(c,pick=skfPick()){const you=skfYou(pick);
+  if(pick!=="all")return skfRows(pick||state.job).map(s=>skfRow(c,s,you)).join("");
+  return Object.keys(SKILLS).map(j=>{const r=skfOwn(j);return r.length?`<tr class="grp"><td colspan="${you?6:4}">${esc(j)}</td></tr>`+r.map(s=>skfRow(c,s,you)).join(""):""}).join("")}
+// p: the ids' start, refSkill (Formulas tab) or skfCard (the Skills card's Skill damage window); both share the Job picked
+function renderSkillFormulas(p="refSkill"){const c=C(),pick=skfPick(),you=skfYou(pick),h=skfHtml(c,pick);
+  $(p+"Pick").innerHTML=`<option value="">Your job (${esc(state.job)})</option><option value="all">All jobs</option>`+
+    Object.keys(SKILLS).filter(j=>skfRows(j).length).map(j=>`<option value="${esc(j)}">${esc(j)}</option>`).join("");$(p+"Pick").value=pick;
+  $(p+"Wrap").hidden=!h;$(p+"None").hidden=!!h;
+  $(p+"Table").tHead.innerHTML=`<tr><th>Skill</th><th>Element</th><th>Formula</th><th>Damage % by level</th>${you?"<th>Yours</th><th>Expected</th>":""}</tr>`;
+  $(p+"Table").tBodies[0].innerHTML=h}
+function renderRef(){const c=C(),m=calcMob();renderSkillFormulas();renderSkillFormulas("skfCard");
   // other gear sets (Build from gear): worked out only while this tab shows, since each runs the model again
   const sets=refShown()?altList(c).map(i=>({i,x:altChar(c,i)})):[],av=sets.map(s=>withSnap(s.x,()=>refFormulas().vals));
   $("refFormulas").tHead.innerHTML=`<tr><th>Value</th><th>Formula</th><th>Yours</th>${sets.map(s=>`<th>${esc(altName(c,s.i))}</th>`).join("")}</tr>`;
@@ -221,3 +268,22 @@ ROOTQ("[data-reftier]").forEach(b=>b.addEventListener("click",()=>{state.refTier
 $("expVer").addEventListener("change",e=>{state.expVer=e.target.value;save();renderExp();expScroll()});
 $("expCmp").addEventListener("change",e=>{state.expCmp=e.target.value;save();renderExp();expScroll()});
 $("refElv").addEventListener("change",e=>{state.refElv=+e.target.value;save();renderRef()});
+["refSkill","skfCard"].forEach(p=>$(p+"Pick").addEventListener("change",e=>{state.refSkillJob=e.target.value;save();renderSkillFormulas();renderSkillFormulas("skfCard")}));
+// the Skills card's Skill damage button: the table in a window over the page (state.skfWin), dragged by its title row, as Compare gear
+// floats (a phone shows it along the bottom, CSS), kept open while you change stats and skills; ✕ or the button again closes it
+function skfWinApply(){const el=$("skfCard"),f=state.skfWin,b=$("skfBtn");if(!el||!el.classList||!b)return;
+  el.hidden=!f.on;b.setAttribute("aria-pressed",String(!!f.on));if(!f.on)return;
+  const de=document.documentElement,w=de&&de.clientWidth||1200,h=de&&de.clientHeight||800,r=el.getBoundingClientRect(),ew=Math.min(r.width||640,w),eh=Math.min(r.height||300,h);
+  const x=f.x==null?24:f.x,y=f.y==null?h-eh-96:f.y; // at first bottom left, clear of Compare gear's bottom right
+  el.style.left=Math.round(Math.max(8,Math.min(x,w-ew-8)))+"px";el.style.top=Math.round(Math.max(8,Math.min(y,h-eh-8)))+"px"}
+{const el=$("skfCard"),hd=el&&el.querySelector(":scope>.bar");
+  if(el&&hd){const set=on=>{state.skfWin.on=on;save();if(on)renderSkillFormulas("skfCard");skfWinApply()};
+    $("skfBtn").addEventListener("click",e=>{e.stopPropagation();set(!state.skfWin.on)});
+    $("skfClose").addEventListener("click",e=>{e.stopPropagation();set(false)});
+    let drag=null;
+    hd.addEventListener("pointerdown",e=>{if(e.button!==0||e.target.closest("button,select,label"))return;const r=el.getBoundingClientRect();
+      drag={x:e.clientX-r.left,y:e.clientY-r.top,sx:e.clientX,sy:e.clientY,moved:false};hd.setPointerCapture(e.pointerId)});
+    hd.addEventListener("pointermove",e=>{if(!drag)return;if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4)return;drag.moved=true;
+      state.skfWin.x=e.clientX-drag.x;state.skfWin.y=e.clientY-drag.y;skfWinApply()});
+    hd.addEventListener("pointerup",()=>{if(!drag)return;const m=drag.moved;drag=null;if(m)save()});
+    if(typeof window!=="undefined"&&window.addEventListener)window.addEventListener("resize",()=>skfWinApply());skfWinApply()}}
