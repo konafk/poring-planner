@@ -114,6 +114,6 @@ $("enchCard").addEventListener("change",e=>{if(e.target.id==="enchGear"||e.targe
 (function setupFuture(){const btn=$("futureBtn");
   const set=v=>{SHOW_FUTURE=v;document.documentElement.classList.toggle("future",v);btn.setAttribute("aria-pressed",String(v));btn.querySelector("span").textContent=`Future content: ${v?"shown":"hidden"}`};
   set(SHOW_FUTURE);
-  btn.addEventListener("click",()=>{const v=btn.getAttribute("aria-pressed")!=="true";set(v);try{v?localStorage.setItem(KEY_FUTURE,"1"):localStorage.removeItem(KEY_FUTURE)}catch(e){}renderJello();if(typeof pageNav==="function")pageNav(state.tab)})})();
+  btn.addEventListener("click",()=>{const v=btn.getAttribute("aria-pressed")!=="true";set(v);try{v?localStorage.setItem(KEY_FUTURE,"1"):localStorage.removeItem(KEY_FUTURE)}catch(e){}renderJello();if(typeof renderRefCalc==="function")renderRefCalc();if(typeof pageNav==="function")pageNav(state.tab)})})();
 // keep the craft countdown current while the tab is open
 (function jelloLoop(){if(!$("jelloCard").hidden&&jello().craft)renderJello();setTimeout(jelloLoop,30000)})();

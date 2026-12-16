@@ -1520,9 +1520,10 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 #mskQ{min-width:180px}
 .mskOneT td,.mskOneT th{vertical-align:top;text-align:left}.mskOneT td[rowspan]{min-width:150px}.mskOneT td[rowspan] .pill{display:inline-block;margin-top:4px;white-space:nowrap}
 /* Refine calculator: price boxes wide enough for millions, the tries before your refine (only after a break) faded */
-#rcPx input{width:118px}
+#rcPx{align-items:flex-end;gap:10px 14px}#rcPx input{width:112px}
 #rcTable td,#rcTable th{vertical-align:middle}#rcTable select{font-family:inherit}
 #rcTable tr.muted td{opacity:.55}
+#rcTable .rcPick{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}#rcPx label>span{display:inline-flex;align-items:center}.rcPxBox{display:flex;flex-direction:column;gap:5px}.rcPxIn{display:flex;align-items:center;gap:5px}.rcUnit{font-size:12px;color:var(--muted);min-width:1.5em}.rcSeg button{padding:3px 8px;font-size:12px}.rcPxBreak{flex-basis:100%;height:0}.rcPxHead{display:flex;align-items:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}#rcItems td.l{white-space:normal;min-width:7em}#rcItems td:first-child{white-space:nowrap}
 
 /* Report a problem (sidebar) and the admins' Problem reports (Settings): js/report.js */
 .reportDlg{width:min(560px,calc(100vw - 32px))}
