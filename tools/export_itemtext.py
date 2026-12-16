@@ -9,7 +9,8 @@ The client's English item descriptions are in System\\iteminfo_enUS.lub (compile
 identifiedDescriptionName, one string per line, with ^RRGGBB colour codes). Items are the ones data/clientitems.js lists as
 Consumable, Pet Egg and Taming Item (the Taming Ring tab's pets: each taming item's text names the monster it tames, and the
 Lv.1 / Lv.2 egg enchants say what they give), plus the Lv.1–10 Cookbooks (ETC items the Cooking tab links to), USED (items you use
-that it files elsewhere) and the Taming Ring. The colour codes, the blank spacer line (^FFFFFF_) and the ---- rules are left out; the lines are joined with newlines; the
+that it files elsewhere), REFINE (the Refine calculator's ores and the Blacksmith Blessing, ETC items whose text says what they refine
+and what a failure does) and the Taming Ring. The colour codes, the blank spacer line (^FFFFFF_) and the ---- rules are left out; the lines are joined with newlines; the
 character the client's text can't decode (a dash in its other encoding) is written as a dash.
 Consumables the client has no text for are left out and counted at the end.
 """
@@ -22,6 +23,9 @@ ITEMINFO = os.path.join("System", "iteminfo_enUS.lub")
 COOKBOOKS = list(range(7472, 7482))  # Lv.1 Cookbook … Lv.10 Cookbook
 # items used like a consumable that the catalog files elsewhere: Nordfeld Beer (Collectible; +10% damage to Boulder Dwarves for 30 minutes)
 USED = [107452]
+# the refine items the client files as ETC: Phracon, Emveretarcon, Oridecon, Elunium, Enriched Oridecon, Enriched Elunium, Carnium,
+# Bradium and the Blacksmith Blessing (the HD ores, the Blessing Powder and Zelstar are Consumables already)
+REFINE = [1010, 1011, 984, 985, 7620, 7619, 6223, 6224, 6635]
 TAMING_RING = 24966
 CATS = ("Consumable", "Pet Egg", "Taming Item")
 
@@ -52,7 +56,7 @@ def main():
     info = lua_data(open(os.path.join(client, ITEMINFO), "rb").read(), "utf-8")["tbl_string"]
     text, missing = {}, 0
     nc = sorted(i for i in card_ids() if i not in info)
-    for i in consumables() + COOKBOOKS + USED + [TAMING_RING]:
+    for i in consumables() + COOKBOOKS + USED + REFINE + [TAMING_RING]:
         d = (info.get(i) or {}).get("identifiedDescriptionName") or {}
         t = clean(d[k] for k in sorted(d))
         if t:
