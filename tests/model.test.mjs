@@ -4782,8 +4782,14 @@ t("MVP tracker: Start, Kill and Broadcast time the fight, and the timer counts f
   const T = Math.floor(Date.now() / 1000) * 1000 - 3600e3, m = 6e4, at = t => run(`Date.now=()=>${t}`);
   run(`var MVP_REAL_NOW=Date.now;confirm=()=>true`);
   run(`mvpSave(o=>{o.server="skadi";o.cfg.mode="local";o.cfg.win={n:[175,185],z:[115,125]};o.servers.skadi={t:{},h:{},f:{},my:{}}})`);
+  run(`mvpSave(o=>{o.cfg.pin={}})`);
   at(T); run(`mvpStart("b_prt_d04")`);
   assert.equal(run(`mvpFighting("b_prt_d04")`), T);
+  // Start pins it: on top of the list whatever the order picked, until unpinned
+  assert.equal(run(`MVPT.cfg.pin.b_prt_d04`), true);
+  for (const by of ["", "name", "kill"]) assert.equal(run(`mvpOrder(MVP_LIST.slice(),Date.now(),"${by}")[0].key`), "b_prt_d04");
+  assert.match(run(`mvpPinBtn(MVP_BY_KEY.get("b_prt_d04"))`), /aria-pressed="true"/); assert.match(run(`mvpPinBtn(MVP_BY_KEY.get("b_an_d02"))`), /aria-pressed="false"/);
+  assert.deepEqual(JSON.parse(JSON.stringify(run(`mvpClean({cfg:{pin:{b_prt_d04:true,nope:true,b_an_d02:1}}}).cfg.pin`))), { b_prt_d04: true });
   at(T + 4 * m); run(`mvpDie("b_prt_d04")`);                                 // it falls: the timer from now, the fight stopped
   assert.equal(run(`mvpFighting("b_prt_d04")`), null);
   assert.equal(run(`mvpSrv().t.b_prt_d04.kt`), T + 4 * m);
@@ -4803,7 +4809,8 @@ t("MVP tracker: Start, Kill and Broadcast time the fight, and the timer counts f
   // storage: a fight with no kill time, a start after the kill or over 3 hours before it, and a bad running start are dropped
   const c = JSON.parse(JSON.stringify(run(`mvpClean({servers:{skadi:{f:{b_prt_d04:"x",b_an_d02:${T}},my:{b_prt_d04:[{s:${T}},{s:${T + m},d:${T}},{s:${T - 4 * 3600e3},d:${T},m:${T + 5000}}]}}}}).servers.skadi`)));
   assert.deepEqual([c.f, c.my], [{ b_an_d02: T }, { b_prt_d04: [{ d: T, m: T + 5000 }, { d: T }] }]);
-  run(`Date.now=MVP_REAL_NOW;mvpSave(o=>{o.servers.skadi={t:{},h:{},f:{},my:{}}})`);
+  assert.equal(run(`MVPT.cfg.pin.b_prt_d04`), true);                          // still pinned after the kill
+  run(`Date.now=MVP_REAL_NOW;mvpSave(o=>{o.servers.skadi={t:{},h:{},f:{},my:{}};o.cfg.pin={}})`);
 });
 t("MVP tracker: the online board, and the offline timers kept apart", () => {
   const now = Math.floor(Date.now() / 1000) * 1000, m = 6e4, iso = t => new Date(t).toISOString();
