@@ -186,11 +186,29 @@ t("Formulas tab, Skill damage: each skill's formula read with your stats, damage
   run(`renderSkillFormulas();renderSkillFormulas("skfCard")`);                                          // both tables draw
   // Expected: ATK or MATK × Yours × hits, from the skill's own text
   assert.equal(run(`skfKind(skOf("Wizard")["cold-bolt"])`), "matk"); assert.equal(run(`skfKind(skOf("Knight").bash)`), "atk");
-  assert.equal(run(`skfKind(skOf("Crusader")["grand-cross"])`), null);
+  assert.equal(run(`skfKind(skOf("Crusader")["grand-cross"])`), "both");
   const ex = run(`JSON.stringify(skfExp(skOf("Knight").bash,190,3))`), atk = run(`sumStat(cf("atkTxt"))`);
   assert.equal(ex, JSON.stringify({ k: "atk", base: atk, per: Math.floor(atk * 1.9), h: 1, all: Math.floor(atk * 1.9) }));
   assert.equal(run(`skfExp(skOf("Archer")["double-strafe"],190,10).h`), 2);
+  // Grand Cross: (ATK + MATK) × Yours × 3 hits
+  const gc = JSON.parse(run(`JSON.stringify(skfExp(skOf("Crusader")["grand-cross"],500,10))`)), mk = run("matkOf()");
+  assert.equal(gc.k, "both"); assert.equal(gc.atk, atk); assert.equal(gc.matk, mk); assert.equal(gc.h, 3);
+  assert.equal(gc.all, Math.floor((atk + mk) * 5) * 3);
+  assert.match(run(`skfExpTxt(skOf("Crusader")["grand-cross"],500,10)`), /\(ATK [\d,]+ \+ MATK [\d,]+; [\d,]+ × 3 hits\)/);
   assert.match(run(`skfHtml(C(),"Knight")`), /<td class="exp">[\d,]+ <span class="muted">\(ATK /);
+  // Rogue Shadow Spell: its own row (Spell Lv by level), then each magic skill it can cast at your Spell Lv, with its MATK + added
+  assert.equal(run(`JSON.stringify(skfSS(skOf("Rogue")["shadow-spell"],10))`), JSON.stringify({ sl: 7, matk: 50, ch: 30 }));
+  run(`state.job="Rogue";C().skills={"shadow-spell":10,plagiarism:10};SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+  assert.ok(run(`skfRows("Rogue").map(s=>s.slug)`).includes("shadow-spell"));
+  const rg = run(`skfHtml(C(),"")`), mk2 = run("matkOf()");
+  assert.match(rg, /Spell Lv 7, MATK \+50, 30%/);
+  assert.match(rg, /↳ .*Cold Bolt/); assert.match(rg, /↳ .*Earth Spike/);
+  assert.match(rg, /\(Spell Lv 5\)/);                                                               // Earth Spike stops at its Lv 5
+  const cb = run(`skfAt(C(),skfAny("cold-bolt"),7)`), cbh = run(`skRow(skfAny("cold-bolt"),7)[2]`);
+  assert.ok(rg.includes(`${run(`fmtN(${Math.floor((mk2 + 50) * cb / 100) * cbh})`)} <span class="muted">(MATK ${run(`fmtN(${mk2})`)} + 50`), "Cold Bolt Lv 7 Expected");
+  run(`C().buffs={"shadow-spell":true}`);                                                             // switched on: its MATK + is already in your MATK
+  assert.doesNotMatch(run(`skfHtml(C(),"")`), /\(MATK [\d,]+ \+ 50/);
+  run(`state.job="Knight";C().buffs={};C().skills={pierce:10,"bash":3}`);
   // the Skills card's window: saved as {on, x, y}, shut at first
   assert.equal(run("JSON.stringify(state.skfWin)"), JSON.stringify({ on: false, x: null, y: null }));
   run("state.skfWin.on=true;skfWinApply();state.skfWin.on=false;skfWinApply()");
