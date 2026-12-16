@@ -219,7 +219,7 @@ function skfVal(f,v){const t=String(f).match(/\d+(?:\.\d+)?|[a-z_]+|[-+*/()]|\S/
     prod=()=>{let r=atom();while(t[i]==="*"||t[i]==="/")r=t[i++]==="*"?r*atom():r/atom();return r},
     sum=()=>{let r=prod();while(t[i]==="+"||t[i]==="-")r=t[i++]==="+"?r+prod():r-prod();return r};
   try{const x=sum();return i===t.length&&isFinite(x)?Math.round(x*10)/10:null}catch(err){return null}}
-const skfHit=s=>s.f||s.slug==="shadow-spell"||(s.lv||[]).some(r=>r[1]!=null);
+const skfHit=s=>s.f||s.slug==="shadow-spell"||s.slug==="hindsight"||(s.lv||[]).some(r=>r[1]!=null);
 // Rogue Shadow Spell: the copied magic skills its basic attacks can cast (single-target, as the Rogue's attack presets), at its Spell Lv
 const SKF_SPELLS=["fire-bolt","cold-bolt","lightning-bolt","jupitel-thunder","fire-ball","frost-diver","soul-strike","napalm-beat","earth-spike"];
 const skfAny=slug=>{for(const j in SKILLS){const s=skOf(j)[slug];if(s)return s}return null};
@@ -244,7 +244,7 @@ function skfKind(s){const l=String(((s.lv||[])[0]||[])[7]||""),d=String(s.desc||
 function skfExp(s,y,lv){const k=skfKind(s);if(y==null)return null;const pos=v=>v>0?v:0,atk=pos(sumStat(cf("atkTxt"))),matk=pos(matkOf());
   const base=k==="both"?atk+matk:k==="matk"?matk:atk;if(!(base>0))return null;
   const per=Math.floor(base*y/100),h=skRow(s,lv)[2]||1;return k==="both"?{k,base,atk,matk,per,h,all:per*h}:{k,base,per,h,all:per*h}}
-function skfRow(c,s,you){if(s.slug==="shadow-spell")return skfSSRows(c,s,you);if(s.slug==="spell-fist")return skfSFRows(c,s,you);const mine=you&&skOf(state.job)[s.slug],lv=mine?skLv(c,s.slug):0,y=lv?skfYours(c,s):null,el=s.el?s.el[0].toUpperCase()+s.el.slice(1):"";
+function skfRow(c,s,you){if(s.slug==="shadow-spell")return skfSSRows(c,s,you);if(s.slug==="spell-fist")return skfSFRows(c,s,you);if(s.slug==="hindsight")return skfHSRows(c,s,you);const mine=you&&skOf(state.job)[s.slug],lv=mine?skLv(c,s.slug):0,y=lv?skfYours(c,s):null,el=s.el?s.el[0].toUpperCase()+s.el.slice(1):"";
   const by=(s.lv||[]).map((r,i)=>r[1]==null?"–":i+1===lv?`<b>${r[1]}</b>`:r[1]).join(" · ");
   return `<tr><td class="name">${iconHtml("skill",s.slug)}${esc(s.name)}</td><td>${el?`<span class="el ${el}">${el}</span>`:'<span class="muted">–</span>'}</td>`+
     `<td class="f">${s.f?esc(skfTxt(s.f))+"%":'<span class="muted">per level</span>'}</td><td class="by">${by}</td>`+
@@ -256,15 +256,32 @@ function skfSSRows(c,s,you){const mine=you&&skOf(state.job)[s.slug],lv=mine?skLv
   let h=`<tr><td class="name">${iconHtml("skill",s.slug)}${esc(s.name)}</td><td><span class="muted">–</span></td>`+
     `<td class="f"><span class="muted">casts a copied magic skill</span></td><td class="by">${by}</td>`+
     (you?`<td>${!mine?"":lv?`Spell Lv ${ss.sl}, MATK +${ss.matk}, ${ss.ch}% <span class="muted">(Lv ${lv})</span>`:'<span class="muted">not learned</span>'}</td><td class="exp"></td>`:"")+"</tr>";
-  const on=!!(c.buffs||{})[s.slug],add=ss&&!on?ss.matk:0,mk=matkOf(),base=(mk>0?mk:0)+add;
-  SKF_SPELLS.map(skfAny).filter(Boolean).forEach(x=>{const el=x.el?x.el[0].toUpperCase()+x.el.slice(1):"",sl=ss?Math.min(ss.sl,x.max):0,y=sl?skfAt(c,x,sl):null;
-    const bx=(x.lv||[]).map((r,i)=>r[1]==null?"–":i+1===sl?`<b>${r[1]}</b>`:r[1]).join(" · ");let ex="";
-    if(sl&&y!=null&&base>0){const per=Math.floor(base*y/100),hh=skRow(x,sl)[2]||1;
-      ex=`${fmtN(per*hh)} <span class="muted">(MATK ${fmtN(base-add)}${add?` + ${fmtN(add)}`:""}${hh>1?`; ${fmtN(per)} × ${hh} hits`:""})</span>`}
-    else if(sl)ex="–";
-    h+=`<tr class="sub"><td class="name">↳ ${iconHtml("skill",x.slug)}${esc(x.name)}</td><td>${el?`<span class="el ${el}">${el}</span>`:'<span class="muted">–</span>'}</td>`+
-      `<td class="f">${x.f?esc(skfTxt(x.f))+"%":'<span class="muted">per level</span>'}</td><td class="by">${bx}</td>`+
-      (you?`<td>${!mine?"":sl?`${y==null?"–":y+"%"} <span class="muted">(Spell Lv ${sl})</span>`:""}</td><td class="exp">${ex}</td>`:"")+"</tr>"});
+  const on=!!(c.buffs||{})[s.slug],add=ss&&!on?ss.matk:0;
+  SKF_SPELLS.map(skfAny).filter(Boolean).forEach(x=>{h+=skfCastRow(c,x,ss?Math.min(ss.sl,x.max):0,"Spell Lv","",add,you,mine)});
+  return h}
+// one skill another skill casts for you (Shadow Spell, Hindsight), at cast level sl (0: none, with note in Yours instead): its damage %
+// there with your stats, and Expected = (your MATK + add) × that × its hits
+function skfCastRow(c,x,sl,tag,note,add,you,mine){const el=x.el?x.el[0].toUpperCase()+x.el.slice(1):"",y=sl?skfAt(c,x,sl):null,mk=matkOf(),base=(mk>0?mk:0)+add;
+  const bx=(x.lv||[]).map((r,i)=>r[1]==null?"–":i+1===sl?`<b>${r[1]}</b>`:r[1]).join(" · ");let ex="";
+  if(sl&&y!=null&&base>0){const per=Math.floor(base*y/100),hh=skRow(x,sl)[2]||1;
+    ex=`${fmtN(per*hh)} <span class="muted">(MATK ${fmtN(base-add)}${add?` + ${fmtN(add)}`:""}${hh>1?`; ${fmtN(per)} × ${hh} hits`:""})</span>`}
+  else if(sl)ex="–";
+  return `<tr class="sub"><td class="name">↳ ${iconHtml("skill",x.slug)}${esc(x.name)}</td><td>${el?`<span class="el ${el}">${el}</span>`:'<span class="muted">–</span>'}</td>`+
+    `<td class="f">${x.f?esc(skfTxt(x.f))+"%":'<span class="muted">per level</span>'}</td><td class="by">${bx}</td>`+
+    (you?`<td>${!mine?"":sl?`${y==null?"–":y+"%"} <span class="muted">(${tag} ${sl})</span>`:note?`<span class="muted">${esc(note)}</span>`:""}</td><td class="exp">${ex}</td>`:"")+"</tr>"}
+// Sage Hindsight: basic attacks have Lv × 2% to cast a skill you learned, at half its level (rounded down, as the Sage's Hindsight attack
+// works it out); its level lines say which skills each level adds ("Adds Fire/Cold/Lightning Bolt", "Adds Soul Strike/Fire Ball")
+const skfName=n=>{const k=String(n).replace(/[’']/g,"").toLowerCase();for(const j in SKILLS)for(const s of Object.values(skOf(j)))if(s.name.replace(/[’']/g,"").toLowerCase()===k)return s;return null};
+function skfHSList(s){const out=[];(s.lv||[]).forEach((r,i)=>{const m=String(r[7]||"").match(/Adds\s+([^,]+)/i);if(!m)return;
+  const p=m[1].trim().split("/").map(x=>x.trim()),last=p[p.length-1].split(" ").slice(1).join(" ");
+  p.forEach(n=>{const x=skfName(/\s/.test(n)||!last?n:n+" "+last);if(x)out.push({x,at:i+1})})});return out}
+function skfHSRows(c,s,you){const mine=you&&skOf(state.job)[s.slug],lv=mine?skLv(c,s.slug):0,cl=n=>Math.floor(n/2),ch=n=>2*n;
+  const by="Cast Lv "+(s.lv||[]).map((r,i)=>i+1===lv?`<b>${cl(i+1)}</b>`:cl(i+1)).join(" · ");
+  let h=`<tr><td class="name">${iconHtml("skill",s.slug)}${esc(s.name)}</td><td><span class="muted">–</span></td>`+
+    `<td class="f"><span class="muted">casts a learned skill at half its Lv</span></td><td class="by">${by}</td>`+
+    (you?`<td>${!mine?"":lv?`Cast Lv ${cl(lv)}, ${ch(lv)}% a basic attack <span class="muted">(Lv ${lv})</span>`:'<span class="muted">not learned</span>'}</td><td class="exp"></td>`:"")+"</tr>";
+  skfHSList(s).forEach(({x,at})=>{const own=mine?skLv(c,x.slug):0,sl=lv>=at&&own?Math.min(cl(lv),x.max):0;
+    h+=skfCastRow(c,x,sl,"Cast Lv",!lv?"":lv<at?`needs Hindsight Lv ${at}`:!own?"not learned":cl(lv)<1?"Cast Lv 0 at Hindsight Lv 1":"",0,you,mine)});
   return h}
 // Sage Spell Fist: its row, then one row for each bolt it can hold. A proc is one hit of 100 × bolt Lv + 100 × Spell Fist Lv % MATK in the
 // bolt's element (as the Sage's Spell Fist attack works it out); at your learned bolt Lv, or Lv 10 for another job

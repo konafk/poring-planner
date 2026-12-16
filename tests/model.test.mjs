@@ -218,6 +218,15 @@ t("Formulas tab, Skill damage: each skill's formula read with your stats, damage
   assert.match(sg, /↳ .*Lightning Bolt.*bolt not learned/);
   assert.match(run(`skfHtml(C(),"Sage")`), /bolt Lv 5/);                                            // your job picked by name: the same
   assert.match(run(`skfHtml(C(),"all")`), /Spell Fist/);
+  // Sage Hindsight: each skill its level lines add, cast at half its level, at your MATK; a skill you haven't learned or a later level adds
+  assert.equal(run(`skfHSList(skOf("Sage").hindsight).map(o=>o.x.slug+"@"+o.at).join()`),
+    "fire-bolt@1,cold-bolt@1,lightning-bolt@1,soul-strike@4,fire-ball@4,frost-diver@7,earth-spike@7,thunder-storm@10,heavens-drive@10");
+  run(`C().skills={...C().skills,hindsight:7,"free-cast":4,"soul-strike":10,"earth-spike":5}`);
+  const hs = run(`skfHtml(C(),"")`), fb = run(`skfAt(C(),skfAny("fire-bolt"),3)`);
+  assert.match(hs, /Cast Lv 3, 14% a basic attack/);
+  assert.ok(hs.includes(`${run(`fmtN(${Math.floor(mk3 * fb / 100) * 3})`)} <span class="muted">(MATK ${run(`fmtN(${mk3})`)}; `), "Hindsight Fire Bolt Lv 3 Expected");
+  assert.match(hs, /needs Hindsight Lv 10/); assert.match(hs, /\(Cast Lv 3\)/);
+  assert.match(hs, /Frost Diver.*?not learned/);
   run(`state.job="Knight";C().buffs={};C().skills={pierce:10,"bash":3}`);
   // the Skills card's window: saved as {on, x, y}, shut at first
   assert.equal(run("JSON.stringify(state.skfWin)"), JSON.stringify({ on: false, x: null, y: null }));
