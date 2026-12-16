@@ -2,6 +2,11 @@
 // log button opens it, and it pops up once on Home when there's a day newer than the last one you saw (js/updates.js).
 // Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
 const SITE_UPDATES=[
+  {date:"2026-12-16",items:[
+    "Refine calculator up to +20: the official rates for +11 to +20, Carnium and Bradium (a failure takes 3 off or breaks the piece), HD Carnium and HD Bradium, and Blacksmith Blessings on the tries to +8 … +14",
+    "Refine calculator: HD ore now has Enriched ore's rate, as the game's Refine window shows",
+    "Refine calculator: price ores in KP (the KP shop's prices are filled in) or zeny, with a KP total, and a Refine items table of every ore and where to get it",
+    "Refine calculator: Cheapest with lowest risk, the chance to reach your refine with the items you have, a destroyed item replaced at your starting refine, and the success rate and refinement effect tables"]},
   {date:"2026-12-13",items:[
     "MVP tracker, a new tab: a respawn timer for each MVP room and its PvP copy, with a timeline of what's up and coming, alerts, and kill calls pasted from Discord",
     "MVP tracker online: one shared board per server that anyone can see, or a private board for your guild, joined with an invite link",

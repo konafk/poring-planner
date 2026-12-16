@@ -4582,35 +4582,136 @@ t("monster skills: each skill with the monsters that use it, its kind, and the f
 });
 
 t("refine calculator: the official rates, the chain's tries and pieces destroyed, HD ore and the cheapest plan", () => {
-  // the tables: 10 rates per gear and ore, Enriched never below normal
-  assert.ok(run("Object.values(REFINE_RATES).every(r=>r.n.length===10&&r.e.length===10&&r.e.every((v,i)=>v>=r.n[i]))"));
+  // plain Carnium and Bradium are future content: with it hidden (the default) the tries above +10 only have HD Carnium / HD Bradium, and a
+  // plan's Carnium becomes HD (Blessings kept); the rest of this test has Future content on
+  assert.equal(run("rcOpts('armor',11).join()+' '+rcOpts('weapon_lv3',15).join()"), "h,hb h");
+  assert.equal(run(`Object.values(rcPlan({...state.refcalc,type:"armor",from:10,to:15,plan:"nb",steps:{}})).slice(10,15).join()`), "hb,hb,hb,hb,h");
+  assert.equal(run(`rcEntries({...state.refcalc,type:"armor",from:10,to:12,plan:"n",steps:{}}).map(e=>e[1]).includes("Carnium")`), false);
+  // from +10, HD Carnium can drop it to +9: the +10 ores get price boxes; from +11 with Carnium hidden nothing goes below +10
+  assert.equal(run(`rcEntries({...state.refcalc,type:"armor",from:10,to:12,plan:"h",steps:{}}).map(e=>e[1]).join()`), "Elunium,Enriched Elunium,HD Elunium,HD Carnium");
+  assert.equal(run(`rcEntries({...state.refcalc,type:"armor",from:11,to:12,plan:"h",steps:{}}).map(e=>e[1]).join()`), "HD Carnium");
+  run("SHOW_FUTURE=true");
+  // the tables: 20 normal rates per gear, 10 Enriched (it can't go above +10), Enriched never below normal
+  assert.ok(run("Object.values(REFINE_RATES).every(r=>r.n.length===20&&r.e.length===10&&r.e.every((v,i)=>v>=r.n[i]))"));
   const calc = o => JSON.parse(run(`JSON.stringify((r=>({tries:r.tries,broke:r.broke,chance:r.chance,fees:r.fees,ore:r.oreZ,pieces:r.pieceZ,unpriced:r.unpriced,plan:Object.values(r.plan).join("")}))(rcCalc({...state.refcalc,px:{},base:null,slot:"",${JSON.stringify(o).slice(1, -1)}})))`));
   // armor +0 → +10 with Elunium: 22,731 tries and 4,960 pieces destroyed (as roz.prontera.info's calculator has it)
   const a = calc({ type: "armor", from: 0, to: 10, plan: "n" });
   assert.equal(Math.round(a.tries), 22731);
   assert.equal(Math.round(a.broke), 4960);
-  near(a.fees, a.tries * 10000);
+  near(a.fees / (a.tries * 10000), 1);
   assert.deepEqual(a.unpriced, ["Elunium"]);                                     // no price known: none typed, no Market price
   // from +9: the try to +10 comes 1 / its rate times, the piece makes it at that rate, and the rest is new pieces climbing from +0
   const one = calc({ type: "armor", from: 9, to: 10, plan: "n" });
   near(run(`rcCalc({...state.refcalc,type:"armor",from:9,to:10,plan:"n",px:{},base:null,slot:""}).steps[9].tries`), 1 / 0.09);
   near(one.chance, 0.09);
   // HD ore: only from +7 (the tries to +8, +9, +10), on armor and Lv 3–4 weapons; a failure goes down 1, so nothing breaks above +7
-  assert.equal(run("rcOpts('armor',7).join()+' '+rcOpts('armor',8).join()+' '+rcOpts('weapon_lv1',9).join()"), "n,e n,e,h n,e");
+  assert.equal(run("rcOpts('armor',7).join()+' '+rcOres('armor',8).join()+' '+rcOres('weapon_lv1',9).join()"), "n,e n,e,h n,e");
+  // HD ore has Enriched ore's rate to +10 (the Refine window: 20% for HD Elunium on +9 armor), and the normal one above
+  assert.equal(run("[rcRate('armor','h',10),rcRate('armor','n',10),rcRate('armor','hb',9),rcRate('armor','h',11)].join()"), "0.2,0.09,0.4,0.08");
   const hd = calc({ type: "weapon_lv4", from: 9, to: 10, plan: "nh" });
-  assert.equal(hd.plan.slice(7), "hhh");
+  assert.equal(hd.plan.slice(7, 10), "hhh");
   assert.ok(hd.broke > 0 && hd.broke < calc({ type: "weapon_lv4", from: 9, to: 10, plan: "n" }).broke);   // only below +7, after falling back
   // Phracon and Emveretarcon have an NPC price; a price typed wins over it
   assert.equal(calc({ type: "weapon_lv1", from: 0, to: 1, plan: "n" }).ore, 200 / 0.9);
   assert.equal(JSON.parse(run(`JSON.stringify(rcCalc({...state.refcalc,type:"weapon_lv1",from:0,to:1,plan:"n",px:{Phracon:100},base:null,slot:""}).oreZ)`)), 100 / 0.9);
+  // HD ores are items of their own (the client's 10-ore boxes hold them), so an empty box takes your Market price for them
+  assert.equal(run(`(()=>{const k=[1001206,1001209,1001210],old=k.map(i=>state.prices[i]);k.forEach((i,n)=>state.prices[i]=1000*(n+1));
+    const r=[rcPrice('armor','h',8,{...state.refcalc,px:{}}),rcPrice('armor','h',12,{...state.refcalc,px:{}}),rcPrice('weapon_lv1','h',12,{...state.refcalc,px:{}})].join();
+    k.forEach((i,n)=>{if(old[n]==null)delete state.prices[i];else state.prices[i]=old[n]});return r})()`), "1000,2000,3000");
+  // KP: an ore with a KP price and no zeny price is bought with KP; its KP isn't in the zeny; Cheapest weighs it only with a zeny per KP.
+  // The normal ores are never bought with KP. A Blacksmith Blessing is Yakt's exchange (30 Blacksmith Blessing Powder, 10 Zelstar): its KP
+  // price is the 10 Zelstar's (175 KP each), and with Market prices for both items its zeny price is theirs
+  const kpc = o => JSON.parse(run(`JSON.stringify((r=>({oreZ:r.oreZ,oreKp:r.oreKp,unpriced:r.unpriced,plan:Object.values(r.plan).slice(6,10).join("")}))(rcCalc({...state.refcalc,slot:"",base:null,bless:false,type:"armor",from:7,to:10,${JSON.stringify(o).slice(1, -1)}})))`));
+  const hdKp = kpc({ plan: "nh", px: { Elunium: 5000 }, kp: {}, kpx: {} });
+  assert.ok(hdKp.oreKp > 0 && hdKp.unpriced.length === 0);
+  assert.equal(kpc({ plan: "nh", px: { Elunium: 5000 }, kp: { "HD Elunium": false }, kpx: {} }).oreKp, 0);   // switched to zeny: unpriced
+  // Cheapest spends the fewest KP first: KP ores only where they save KP, never for zeny (normal Elunium costs no KP)
+  assert.equal(kpc({ plan: "best", px: { Elunium: 5000 }, kp: {}, kpx: {} }).plan.slice(1), "nnn");
+  assert.equal(run(`rcPaysKp(REFINE_ORE.armor.n,{...state.refcalc,px:{},kp:{Elunium:true},kpx:{}})`), false);
+  assert.equal(run(`rcKpDef(REFINE_BLESS)+" "+rcPaysKp(REFINE_BLESS,{...state.refcalc,px:{},kp:{},kpx:{}})`), "1750 true");
+  assert.equal(run(`(()=>{const k=[1002357,25399,6635],old=k.map(i=>state.prices[i]);delete state.prices[6635];state.prices[1002357]=100000;state.prices[25399]=200000;
+    const rc={...state.refcalc,px:{},kp:{},kpx:{}},r=[rcPaysKp(REFINE_BLESS,rc),rcPx(REFINE_BLESS,rc)].join();
+    k.forEach((i,n)=>{if(old[n]==null)delete state.prices[i];else state.prices[i]=old[n]});return r})()`), "false,5000000");
+  // Cheapest with lowest risk: no item destroyed where a safe pick exists (Lv 3 weapon +9 → +15 never risks it; Cheapest does), and an old
+  // saved Cheapest becomes it
+  const safeRun = plan => JSON.parse(run(`JSON.stringify((r=>({b:r.broke,p:Object.values(r.plan).slice(7,15).join()}))(rcCalc({...state.refcalc,slot:"",type:"weapon_lv3",from:9,to:15,plan:"${plan}",steps:{},px:{Oridecon:20000,Bradium:100000},kp:{},kpx:{},base:20000000})))`));
+  assert.equal(safeRun("safe").b, 0);
+  assert.ok(safeRun("best").b > 0);
+  assert.equal(safeRun("safe").p, "eb,h,h,nb,nb,nb,nb,h");
+  assert.equal(load({ refcalc: { plan: "best" } })("state.refcalc.plan"), "safe");
+  // armor +9 → +12 with HD ore: a failure drops it below +9, where a break means an item bought at +9 (not the climb back from below
+  // again). Each item either gets there or is destroyed, so the pieces destroyed are (1 − chance) / chance; HD Carnium 1/8% + 12.5/8%
+  const hd9 = JSON.parse(run("JSON.stringify((c=>({tries:c.tries,broke:c.broke,chance:c.chance,carn:c.ore.find(o=>o.name==='HD Carnium').n}))(rcCalc({...state.refcalc,type:'armor',from:9,to:12,plan:'h',px:{},kp:{},kpx:{},base:0})))"));
+  assert.ok(Math.abs(hd9.broke / ((1 - hd9.chance) / hd9.chance) - 1) < 1e-9);
+  near(hd9.carn, 168.75);
+  // with Carnium shown, a −3 from +12 lands on +9, so the +10 ores stay in the price boxes up to From +12
+  assert.equal(run(`rcEntries({...state.refcalc,type:"armor",from:12,to:13,plan:"n",steps:{}}).map(e=>e[1]).includes("Elunium")`), true);
+  assert.equal(run(`rcEntries({...state.refcalc,type:"armor",from:13,to:14,plan:"n",steps:{}}).map(e=>e[1]).includes("Elunium")`), false);
+  // Cheapest above From weighs the exact way back from below it: from +9 to +10 on armor with prices, the same plan as its own total says
+  {
+    const tot = p => Number(run(`rcCalc({...state.refcalc,type:'armor',from:9,to:12,plan:'custom',steps:${JSON.stringify(p)},px:{Elunium:20000,'Enriched Elunium':200000,'HD Elunium':300000,'HD Carnium':400000},kp:{'Enriched Elunium':false,'HD Elunium':false,'HD Carnium':false},kpx:{},base:5000000}).total`));
+    const best = JSON.parse(run(`JSON.stringify(rcPlan({...state.refcalc,type:'armor',from:9,to:12,plan:'best',px:{Elunium:20000,'Enriched Elunium':200000,'HD Elunium':300000,'HD Carnium':400000},kp:{'Enriched Elunium':false,'HD Elunium':false,'HD Carnium':false},kpx:{},base:5000000}))`));
+    for (const o of ["n", "e", "h"]) { const p = { ...best, 10: o }; assert.ok(tot(best) <= tot(p) * (1 + 1e-9), o) }
+  }
+  // Avg. items broken, of the items you have: of 2 items with a 50% chance each, the first breaks half the time, the second a quarter
+  near(Number(run("rcHaveBroke(0.5,2)")), 0.75);
+  assert.equal(run("rcHaveBroke(1.000000000000003,5)"), 0);                          // nothing breaks: 0, not -0
+  assert.equal(run("rcCalc({...state.refcalc,type:'armor',from:9,to:12,plan:'hb',px:{},kp:{},kpx:{},base:0}).chance"), 1);
+  assert.ok(Math.abs(hd9.tries - 2807.653846153846) < 1e-6);
+  for (const [type, from, to, plan] of [["weapon_lv4", 8, 12, "h"], ["armor", 5, 10, "nb"], ["weapon_lv3", 9, 15, "safe"], ["weapon_lv1", 3, 9, "e"]]) {
+    const q = JSON.parse(run(`JSON.stringify((c=>({broke:c.broke,chance:c.chance}))(rcCalc({...state.refcalc,type:'${type}',from:${from},to:${to},plan:'${plan}',px:{},kp:{},kpx:{},base:0})))`));
+    assert.ok(Math.abs(q.broke - (1 - q.chance) / q.chance) < 1e-6 * Math.max(1, q.broke), `${type} ${from}→${to} ${plan}: ${q.broke} ${q.chance}`);
+  }
+  // HD ore: HD from +7, normal ore below; a saved "Normal, then HD ore" loads as it
+  assert.equal(load({ refcalc: { plan: "nh" } })("state.refcalc.plan"), "h");
+  assert.equal(run("JSON.stringify(rcPlan({...state.refcalc,type:'armor',to:9,plan:'h'}))"), run("JSON.stringify(rcPlan({...state.refcalc,type:'armor',to:9,plan:'nh'}))"));
+  assert.equal(run("Object.values(rcPlan({...state.refcalc,type:'armor',to:9,plan:'h'})).slice(0,9).join('')"), "nnnnnnnhh");
+  assert.equal(run("Object.values(rcPlan({...state.refcalc,type:'armor',to:12,plan:'hb'})).slice(0,12).join()"), "n,n,n,n,n,n,n,hb,hb,hb,hb,hb");
+  assert.equal(load({ refcalc: { plan: "hb" } })("state.refcalc.plan"), "hb");
+  // Blessings bought with KP: the tile shows the exchange's Powder and Zelstar for the whole Blessings (3 → 90 and 30)
+  assert.equal(run("rcBlessMats({id:REFINE_BLESS[0],px:null,kp:1750,n:2.4},2.4).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').trim()"), "90 × Blacksmith Blessing Powder 30 × Zelstar");
+  assert.equal(run("rcBlessMats({id:REFINE_BLESS[0],px:5000000,kp:null,n:2.4},2.4)"), "");
+  // a try with no safe pick (armor +4 → +5 to +6 → +7: Enriched below 100%, no Blessings or HD yet) takes the lowest risk, Enriched ore,
+  // so it can still break
+  assert.equal(run(`Object.values(rcPlan({...state.refcalc,type:"armor",from:0,to:7,plan:"safe",steps:{},px:{Elunium:1},kp:{},kpx:{},base:0})).slice(0,7).join("")`), "eeeeeee");
+  assert.ok(JSON.parse(run(`JSON.stringify(rcCalc({...state.refcalc,slot:"",type:"armor",from:0,to:7,plan:"safe",steps:{},px:{Elunium:20000},kp:{},kpx:{},base:0}).broke)`)) > 0);
   // Cheapest: never dearer than a fixed plan at the same prices, and a piece's price counts for each one destroyed
   const px = '{"Oridecon":5000,"Enriched Oridecon":50000,"HD Oridecon":100000}';
   const total = plan => run(`rcCalc({...state.refcalc,type:"weapon_lv3",from:0,to:10,plan:"${plan}",px:${px},base:1000000,slot:""}).total`);
   for (const plan of ["n", "e", "nh", "eh"]) assert.ok(total("best") <= total(plan) + 1e-6, plan);
   near(run(`(r=>r.pieceZ-r.broke*1000000)(rcCalc({...state.refcalc,type:"weapon_lv3",from:0,to:10,plan:"n",px:${px},base:1000000,slot:""}))`), 0);
+  // above +10: Carnium / Bradium and their HD ores, no Enriched; a Carnium failure takes 3 off or breaks, so a range from always 3 off
+  // (nothing breaks from +10) to always broken; HD Carnium takes 1 off; no fee known, so the fees are left out
+  assert.equal(run("rcOpts('armor',11).join()+' '+rcOre('armor','n',11)[1]+' '+rcOre('weapon_lv1','h',20)[1]+' '+rcOpts('armor',15).join()"), "n,h,nb,hb Carnium HD Bradium n,h");
+  const hiCalc = (o, brk) => JSON.parse(run(`JSON.stringify((r=>({tries:r.tries,broke:r.broke,chance:r.chance,fees:r.fees,nofee:r.nofee,ranged:r.ranged,unpriced:r.unpriced}))(rcCalc({...state.refcalc,px:{},base:null,slot:"",bless:false,${JSON.stringify(o).slice(1, -1)}},undefined,${brk})))`));
+  const up3 = hiCalc({ type: "armor", from: 10, to: 11, plan: "n" }, 0), broken = hiCalc({ type: "armor", from: 10, to: 11, plan: "n" }, 1);
+  // always 3 off: back to +7, then Elunium to +8, +9, +10, where a break means an item bought at +10: per failure 1 + 0.2 + 0.04 tries
+  // and 1 − 0.2 × 0.2 × 0.09 broken, so 12.5 + 11.5 × 1.24 tries and 11.5 × 0.9964 broken. Always broken: an item bought at +10 each time,
+  // so just the Carnium tries, and no fee known for them
+  assert.ok(Math.abs(up3.tries - 26.76) < 1e-9 && Math.abs(up3.broke - 11.4586) < 1e-9 && up3.chance > broken.chance && up3.ranged && up3.nofee);
+  near(broken.chance, 0.08);
+  near(broken.tries, 1 / 0.08);
+  assert.equal(broken.fees, 0);
+  assert.equal(run("JSON.stringify(rcMove('weapon_lv1','h',11,1))"), JSON.stringify({ p: 0.18, stay: 0, down: 0.8200000000000001, to: 9, brk: 0 }));   // HD Bradium: +10 → +9
+  const hdHi = hiCalc({ type: "weapon_lv1", from: 10, to: 11, plan: "nh" }, 1);
+  assert.ok(!hdHi.ranged && hdHi.chance > 0.18 && hdHi.chance < 1);              // back at +9 it's Phracon again, which can break it
+  // +0 → +20: the last try comes exactly 1 / 5% times, however huge the rest (quadrillions of tries)
+  for (const b of [0, 1]) near(+run(`rcCalc({...state.refcalc,type:"armor",from:0,to:20,plan:"n",px:{},base:null,slot:"",bless:false},undefined,${b}).steps[19].tries`) / 20, 1);
+  // Blacksmith Blessings (tries to +8 … +14): a failure keeps the refine, so +13 → +14 takes 1 / 8% tries and 22 Blessings each
+  const bl = JSON.parse(run(`JSON.stringify((r=>({tries:r.tries,broke:r.broke,ore:r.ore}))(rcCalc({...state.refcalc,type:"armor",from:13,to:14,plan:"nb",px:{},base:null,slot:""})))`));
+  near(bl.tries, 1 / 0.08);
+  assert.equal(bl.broke, 0);
+  near(bl.ore.find(o => o.name === "Blacksmith Blessing").n / (22 / 0.08), 1);
+  assert.equal(run(`rcPlan({...state.refcalc,type:"armor",from:5,to:20,plan:"nb"})[15]`), "n");   // none past +14
+  // Cheapest above +10 too: never dearer than a fixed plan at the same prices (a Carnium failure counted as a break)
+  const hpx = '{"Elunium":5000,"Enriched Elunium":40000,"HD Elunium":90000,"Carnium":50000,"HD Carnium":200000,"Blacksmith Blessing":30000}';
+  const htot = plan => run(`rcCalc({...state.refcalc,type:"armor",from:9,to:13,plan:"${plan}",px:${hpx},base:3000000,slot:"",bless:false}).total`);
+  for (const plan of ["n", "e", "nh", "eh"]) assert.ok(htot("best") <= htot(plan) + 1e-6 * htot(plan), plan);
   // saved settings: anything odd goes back to the defaults, and the target stays above the current refine
-  const fresh = load({ refcalc: { type: "weapon_lv9", from: 9, to: 3, plan: "x", steps: { 8: "h", 11: "h", 9: "q" }, px: { Oridecon: -1, Elunium: 7000.4 }, base: "5" } });
-  assert.equal(fresh("JSON.stringify(state.refcalc)"), JSON.stringify({ slot: "", type: "armor", from: 9, to: 10, plan: "n", steps: { 8: "h" }, px: { Elunium: 7000 }, base: null }));
+  const fresh = load({ refcalc: { type: "weapon_lv9", from: 19, to: 3, plan: "x", steps: { 8: "h", 11: "h", 21: "n", 9: "q", 12: "nb" }, px: { Oridecon: -1, Elunium: 7000.4 }, base: "5", bless: "yes" } });
+  assert.equal(load({ refcalc: { plan: "e", bless: true } })("state.refcalc.plan"), "eb");   // the old Blessing switch becomes the plan's + Blessings
+  assert.equal(fresh("JSON.stringify(state.refcalc)"), JSON.stringify({ slot: "", type: "armor", from: 19, to: 20, plan: "n", steps: { 8: "h", 11: "h", 12: "nb" }, px: { Elunium: 7000 }, base: null, kp: {}, kpx: {}, have: 1 }));
+  run("SHOW_FUTURE=false");
 });
 
 t("a monster's world map opens on the world with the most of its spawns", () => {
