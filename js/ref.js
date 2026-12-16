@@ -244,7 +244,7 @@ function skfKind(s){const l=String(((s.lv||[])[0]||[])[7]||""),d=String(s.desc||
 function skfExp(s,y,lv){const k=skfKind(s);if(y==null)return null;const pos=v=>v>0?v:0,atk=pos(sumStat(cf("atkTxt"))),matk=pos(matkOf());
   const base=k==="both"?atk+matk:k==="matk"?matk:atk;if(!(base>0))return null;
   const per=Math.floor(base*y/100),h=skRow(s,lv)[2]||1;return k==="both"?{k,base,atk,matk,per,h,all:per*h}:{k,base,per,h,all:per*h}}
-function skfRow(c,s,you){if(s.slug==="shadow-spell")return skfSSRows(c,s,you);const mine=you&&skOf(state.job)[s.slug],lv=mine?skLv(c,s.slug):0,y=lv?skfYours(c,s):null,el=s.el?s.el[0].toUpperCase()+s.el.slice(1):"";
+function skfRow(c,s,you){if(s.slug==="shadow-spell")return skfSSRows(c,s,you);if(s.slug==="spell-fist")return skfSFRows(c,s,you);const mine=you&&skOf(state.job)[s.slug],lv=mine?skLv(c,s.slug):0,y=lv?skfYours(c,s):null,el=s.el?s.el[0].toUpperCase()+s.el.slice(1):"";
   const by=(s.lv||[]).map((r,i)=>r[1]==null?"–":i+1===lv?`<b>${r[1]}</b>`:r[1]).join(" · ");
   return `<tr><td class="name">${iconHtml("skill",s.slug)}${esc(s.name)}</td><td>${el?`<span class="el ${el}">${el}</span>`:'<span class="muted">–</span>'}</td>`+
     `<td class="f">${s.f?esc(skfTxt(s.f))+"%":'<span class="muted">per level</span>'}</td><td class="by">${by}</td>`+
@@ -265,6 +265,22 @@ function skfSSRows(c,s,you){const mine=you&&skOf(state.job)[s.slug],lv=mine?skLv
     h+=`<tr class="sub"><td class="name">↳ ${iconHtml("skill",x.slug)}${esc(x.name)}</td><td>${el?`<span class="el ${el}">${el}</span>`:'<span class="muted">–</span>'}</td>`+
       `<td class="f">${x.f?esc(skfTxt(x.f))+"%":'<span class="muted">per level</span>'}</td><td class="by">${bx}</td>`+
       (you?`<td>${!mine?"":sl?`${y==null?"–":y+"%"} <span class="muted">(Spell Lv ${sl})</span>`:""}</td><td class="exp">${ex}</td>`:"")+"</tr>"});
+  return h}
+// Sage Spell Fist: its row, then one row for each bolt it can hold. A proc is one hit of 100 × bolt Lv + 100 × Spell Fist Lv % MATK in the
+// bolt's element (as the Sage's Spell Fist attack works it out); at your learned bolt Lv, or Lv 10 for another job
+const SKF_BOLTS=["fire-bolt","cold-bolt","lightning-bolt"];
+function skfSFRows(c,s,you){const mine=you&&skOf(state.job)[s.slug],lv=mine?skLv(c,s.slug):0,ch=n=>{const m=String(((s.lv||[])[n-1]||[])[7]||"").match(/Chance\s*(\d+)%/i);return m?+m[1]:0};
+  const by=(s.lv||[]).map((r,i)=>i+1===lv?`<b>${100*(i+1)}</b>`:100*(i+1)).join(" · ");
+  let h=`<tr><td class="name">${iconHtml("skill",s.slug)}${esc(s.name)}</td><td><span class="muted">bolt's</span></td>`+
+    `<td class="f">100 × bolt Lv + 100 × Lv%</td><td class="by"><span class="muted">+ 100 × bolt Lv:</span> ${by}</td>`+
+    (you?`<td>${!mine?"":lv?`${ch(lv)}% a basic attack <span class="muted">(Lv ${lv})</span>`:'<span class="muted">not learned</span>'}</td><td class="exp"></td>`:"")+"</tr>";
+  const mk=matkOf(),base=mk>0?mk:0;
+  SKF_BOLTS.map(skfAny).filter(Boolean).forEach(x=>{const el=x.el?x.el[0].toUpperCase()+x.el.slice(1):"",bl=mine?skLv(c,x.slug):10;
+    const bx=bl?(s.lv||[]).map((r,i)=>{const v=100*bl+100*(i+1);return i+1===lv?`<b>${v}</b>`:v}).join(" · "):"–",y=lv&&bl?100*bl+100*lv:null;
+    const ex=!lv?"":y==null?"–":base>0?`${fmtN(Math.floor(base*y/100))} <span class="muted">(MATK ${fmtN(base)})</span>`:"–";
+    h+=`<tr class="sub"><td class="name">↳ ${iconHtml("skill",x.slug)}${esc(x.name)}</td><td>${el?`<span class="el ${el}">${el}</span>`:'<span class="muted">–</span>'}</td>`+
+      `<td class="f">${bl?`<span class="muted">bolt Lv ${bl}</span>`:'<span class="muted">bolt not learned</span>'}</td><td class="by">${bx}</td>`+
+      (you?`<td>${!mine||!lv?"":y==null?'<span class="muted">bolt not learned</span>':`${y}% <span class="muted">(bolt Lv ${bl}, Lv ${lv})</span>`}</td><td class="exp">${ex}</td>`:"")+"</tr>"});
   return h}
 function skfExpTxt(s,y,lv){if(!lv)return "";const e=skfExp(s,y,lv);if(!e)return "–";
   const b=e.k==="both"?`ATK ${fmtN(e.atk)} + MATK ${fmtN(e.matk)}`:`${e.k==="matk"?"MATK":"ATK"} ${fmtN(e.base)}`;

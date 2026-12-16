@@ -208,6 +208,16 @@ t("Formulas tab, Skill damage: each skill's formula read with your stats, damage
   assert.ok(rg.includes(`${run(`fmtN(${Math.floor((mk2 + 50) * cb / 100) * cbh})`)} <span class="muted">(MATK ${run(`fmtN(${mk2})`)} + 50`), "Cold Bolt Lv 7 Expected");
   run(`C().buffs={"shadow-spell":true}`);                                                             // switched on: its MATK + is already in your MATK
   assert.doesNotMatch(run(`skfHtml(C(),"")`), /\(MATK [\d,]+ \+ 50/);
+  // Sage Spell Fist: one row per bolt, 100 × bolt Lv + 100 × Spell Fist Lv %, one hit at your MATK
+  run(`state.job="Sage";C().buffs={};C().skills={"spell-fist":10,"fire-bolt":10,"cold-bolt":5};SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+  const sg = run(`skfHtml(C(),"")`), mk3 = run("matkOf()");
+  assert.match(sg, /100 × bolt Lv \+ 100 × Lv%/); assert.match(sg, /50% a basic attack/);
+  assert.match(sg, /2000% <span class="muted">\(bolt Lv 10, Lv 10\)/);                           // Fire Bolt 10
+  assert.match(sg, /1500% <span class="muted">\(bolt Lv 5, Lv 10\)/);                            // Cold Bolt 5
+  assert.ok(sg.includes(`${run(`fmtN(${Math.floor(mk3 * 20)})`)} <span class="muted">(MATK ${run(`fmtN(${mk3})`)})`), "Fire Bolt Spell Fist Expected");
+  assert.match(sg, /↳ .*Lightning Bolt.*bolt not learned/);
+  assert.match(run(`skfHtml(C(),"Sage")`), /bolt Lv 5/);                                            // your job picked by name: the same
+  assert.match(run(`skfHtml(C(),"all")`), /Spell Fist/);
   run(`state.job="Knight";C().buffs={};C().skills={pierce:10,"bash":3}`);
   // the Skills card's window: saved as {on, x, y}, shut at first
   assert.equal(run("JSON.stringify(state.skfWin)"), JSON.stringify({ on: false, x: null, y: null }));
