@@ -587,6 +587,9 @@ table.cmptab tbody tr{cursor:default}
 /* EXP tables and Formulas tabs: reference tables, rows aren't clickable */
 #refBaseTable tbody tr,#refJobTable tbody tr,#refFormulas tbody tr,#refElemTable tbody tr,#refSizeTable tbody tr,#refPartyTable tbody tr{cursor:default}
 #refFormulas td.f{white-space:normal;text-align:left;font-size:12.5px;min-width:260px}
+table.skfTable tbody tr{cursor:default}table.skfTable tr.grp td{font-family:var(--display);font-weight:500;color:var(--muted);font-size:12px;padding-top:16px;text-align:left;background:none}table.skfTable td.name{white-space:nowrap}table.skfTable td.f{white-space:normal;text-align:left;font-size:12.5px;min-width:180px}
+table.skfTable td.exp{white-space:nowrap}table.skfTable td.by{white-space:normal;text-align:left;font-size:12.5px;min-width:200px}
+table.skfTable tr.sub td.name{padding-left:18px;font-size:12.5px}
 #refFormulas th:nth-child(2){text-align:left}
 /* with the other gear set's column, the two value columns wrap so the table fits */
 #refFormulas.withalt td:nth-child(n+3){white-space:normal;min-width:90px;max-width:200px}#refFormulas.withalt td.f{min-width:200px}
@@ -654,6 +657,9 @@ table.formulas td.chg{background:var(--accent-soft)}
 #gearCmpCard.floating{position:fixed;z-index:31;transition:none;width:min(560px,calc(100vw - 32px));max-height:min(70vh,640px);overflow:auto;margin:0;padding-top:0;box-shadow:var(--shadow-pop);border-color:var(--line-strong)}
 #gearCmpCard.floating>.bar{cursor:move;touch-action:none;user-select:none;position:sticky;top:0;z-index:1;background:var(--surface);padding-top:14px}
 @media (max-width:700px){#gearCmpCard.floating{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:60vh}#gearCmpCard.floating>.bar{cursor:default}}
+#skfCard.floating{position:fixed;z-index:31;transition:none;width:min(760px,calc(100vw - 32px));max-height:min(70vh,640px);overflow:auto;margin:0;padding-top:0;box-shadow:var(--shadow-pop);border-color:var(--line-strong)}
+#skfCard.floating>.bar{cursor:move;touch-action:none;user-select:none;position:sticky;top:0;z-index:1;background:var(--surface);padding-top:14px;align-items:center}#skfCard[hidden]{display:none}
+@media (max-width:700px){#skfCard.floating{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:60vh}#skfCard.floating>.bar{cursor:default}}
 /* floating: over the page, dragged by its title; a sheet along the bottom on phones */
 .sumCard.floating{position:fixed;z-index:32;transition:none;width:min(440px,calc(100vw - 32px));max-height:min(78vh,760px);overflow:auto;box-shadow:var(--shadow-pop);border-color:var(--line-strong)}
 .sumCard.floating .numHead{cursor:move;touch-action:none;user-select:none;position:sticky;top:-10px;z-index:1;background:var(--surface);margin:-10px -10px 0;padding:10px 14px 8px}

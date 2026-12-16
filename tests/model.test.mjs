@@ -154,6 +154,85 @@ t("ATK %: not in the status window's ATK; build mode and consumables pass it on 
   assert.equal(r.b.atkPct, 19);
 });
 
+t("Formulas tab, Skill damage: each skill's formula read with your stats, damage % by level", () => {
+  // the formula reader: + − × /, brackets, floor; a name it isn't given, or anything else, is null
+  assert.equal(run(`skfVal("100 + slv * 30",{slv:3})`), 190);
+  assert.equal(run(`skfVal("floor((230 * slv + agi * 3) * base_level / 100)",{slv:10,agi:90,base_level:75})`), 1927);
+  assert.equal(run(`skfVal("150 + cart_weight / 80",{cart_weight:4000})`), 200);
+  assert.equal(run(`skfVal("100 + str",{slv:1})`), null);
+  assert.equal(run(`skfVal("alert(1)",{alert:1})`), null);
+  assert.equal(run(`skfVal("100 +",{})`), null);
+  assert.equal(run(`skfTxt("floor((230 * slv + agi * 3) * base_level / 100)")`), "floor((230 × Lv + AGI × 3) × BaseLv / 100)");
+  run(`state.job="Knight";state.chars={};C().mode='build';C().baseLv=60;C().build={base:{str:50,agi:1,vit:1,int:1,dex:1,luk:1},gear:{}};C().cons={};C().skills={pierce:10,"bash":3};
+    SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+  const rows = run(`skfRows("Knight").map(s=>s.slug)`);
+  assert.ok(rows.includes("pierce") && rows.includes("bash") && rows.includes("magnum-break"), rows);   // the 1st-job skills too
+  assert.ok(!rows.includes("two-hand-quicken"));                                                      // no damage %
+  assert.equal(run(`skfYours(C(),skOf("Knight").pierce)`), 100 + 100 + 2 * run(`statVal(C(),"str")`));
+  assert.equal(run(`skfYours(C(),skOf("Knight").bash)`), 190);
+  assert.equal(run(`skfYours(C(),skOf("Knight")["magnum-break"])`), null);                            // not learned
+  run("renderSkillFormulas()");
+  const h = run(`skfHtml(C(),"Knight")`);
+  assert.match(h, /100 \+ Lv × 10 \+ STR × 2%/);
+  assert.match(h, /<b>200<\/b>/);                                                                     // Pierce Lv 10 in bold
+  // another job: its skills, no Yours; all jobs: each job's own skills under its name, Yours only for the skills your job has
+  const wiz = run(`skfHtml(C(),"Wizard")`);
+  assert.match(wiz, /Storm Gust/); assert.match(wiz, /Fire Ball/); assert.doesNotMatch(wiz, /not learned|\(Lv \d+\)/);
+  const all = run(`skfHtml(C(),"all")`), heads = [...all.matchAll(/<tr class="grp"><td colspan="6">([^<]+)</g)].map(x => x[1]);
+  assert.ok(heads.includes("Swordsman") && heads.includes("Knight") && heads.includes("Rogue") && !heads.includes("Novice"), heads);
+  assert.equal(all.match(/>Storm Gust</g).length, 1);                                                  // once, under Wizard
+  assert.match(all, /190% <span class="muted">\(Lv 3\)/);                                             // your Bash
+  run(`state.refSkillJob="Nobody"`); assert.equal(run("skfPick()"), ""); run(`delete state.refSkillJob`);
+  run(`renderSkillFormulas();renderSkillFormulas("skfCard")`);                                          // both tables draw
+  // Expected: ATK or MATK × Yours × hits, from the skill's own text
+  assert.equal(run(`skfKind(skOf("Wizard")["cold-bolt"])`), "matk"); assert.equal(run(`skfKind(skOf("Knight").bash)`), "atk");
+  assert.equal(run(`skfKind(skOf("Crusader")["grand-cross"])`), "both");
+  const ex = run(`JSON.stringify(skfExp(skOf("Knight").bash,190,3))`), atk = run(`sumStat(cf("atkTxt"))`);
+  assert.equal(ex, JSON.stringify({ k: "atk", base: atk, per: Math.floor(atk * 1.9), h: 1, all: Math.floor(atk * 1.9) }));
+  assert.equal(run(`skfExp(skOf("Archer")["double-strafe"],190,10).h`), 2);
+  // Grand Cross: (ATK + MATK) × Yours × 3 hits
+  const gc = JSON.parse(run(`JSON.stringify(skfExp(skOf("Crusader")["grand-cross"],500,10))`)), mk = run("matkOf()");
+  assert.equal(gc.k, "both"); assert.equal(gc.atk, atk); assert.equal(gc.matk, mk); assert.equal(gc.h, 3);
+  assert.equal(gc.all, Math.floor((atk + mk) * 5) * 3);
+  assert.match(run(`skfExpTxt(skOf("Crusader")["grand-cross"],500,10)`), /\(ATK [\d,]+ \+ MATK [\d,]+; [\d,]+ × 3 hits\)/);
+  assert.match(run(`skfHtml(C(),"Knight")`), /<td class="exp">[\d,]+ <span class="muted">\(ATK /);
+  // Rogue Shadow Spell: its own row (Spell Lv by level), then each magic skill it can cast at your Spell Lv, with its MATK + added
+  assert.equal(run(`JSON.stringify(skfSS(skOf("Rogue")["shadow-spell"],10))`), JSON.stringify({ sl: 7, matk: 50, ch: 30 }));
+  run(`state.job="Rogue";C().skills={"shadow-spell":10,plagiarism:10};SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+  assert.ok(run(`skfRows("Rogue").map(s=>s.slug)`).includes("shadow-spell"));
+  const rg = run(`skfHtml(C(),"")`), mk2 = run("matkOf()");
+  assert.match(rg, /Spell Lv 7, MATK \+50, 30%/);
+  assert.match(rg, /↳ .*Cold Bolt/); assert.match(rg, /↳ .*Earth Spike/);
+  assert.match(rg, /\(Spell Lv 5\)/);                                                               // Earth Spike stops at its Lv 5
+  const cb = run(`skfAt(C(),skfAny("cold-bolt"),7)`), cbh = run(`skRow(skfAny("cold-bolt"),7)[2]`);
+  assert.ok(rg.includes(`${run(`fmtN(${Math.floor((mk2 + 50) * cb / 100) * cbh})`)} <span class="muted">(MATK ${run(`fmtN(${mk2})`)} + 50`), "Cold Bolt Lv 7 Expected");
+  run(`C().buffs={"shadow-spell":true}`);                                                             // switched on: its MATK + is already in your MATK
+  assert.doesNotMatch(run(`skfHtml(C(),"")`), /\(MATK [\d,]+ \+ 50/);
+  // Sage Spell Fist: one row per bolt, 100 × bolt Lv + 100 × Spell Fist Lv %, one hit at your MATK
+  run(`state.job="Sage";C().buffs={};C().skills={"spell-fist":10,"fire-bolt":10,"cold-bolt":5};SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+  const sg = run(`skfHtml(C(),"")`), mk3 = run("matkOf()");
+  assert.match(sg, /100 × bolt Lv \+ 100 × Lv%/); assert.match(sg, /50% a basic attack/);
+  assert.match(sg, /2000% <span class="muted">\(bolt Lv 10, Lv 10\)/);                           // Fire Bolt 10
+  assert.match(sg, /1500% <span class="muted">\(bolt Lv 5, Lv 10\)/);                            // Cold Bolt 5
+  assert.ok(sg.includes(`${run(`fmtN(${Math.floor(mk3 * 20)})`)} <span class="muted">(MATK ${run(`fmtN(${mk3})`)})`), "Fire Bolt Spell Fist Expected");
+  assert.match(sg, /↳ .*Lightning Bolt.*bolt not learned/);
+  assert.match(run(`skfHtml(C(),"Sage")`), /bolt Lv 5/);                                            // your job picked by name: the same
+  assert.match(run(`skfHtml(C(),"all")`), /Spell Fist/);
+  // Sage Hindsight: each skill its level lines add, cast at half its level, at your MATK; a skill you haven't learned or a later level adds
+  assert.equal(run(`skfHSList(skOf("Sage").hindsight).map(o=>o.x.slug+"@"+o.at).join()`),
+    "fire-bolt@1,cold-bolt@1,lightning-bolt@1,soul-strike@4,fire-ball@4,frost-diver@7,earth-spike@7,thunder-storm@10,heavens-drive@10");
+  run(`C().skills={...C().skills,hindsight:7,"free-cast":4,"soul-strike":10,"earth-spike":5}`);
+  const hs = run(`skfHtml(C(),"")`), fb = run(`skfAt(C(),skfAny("fire-bolt"),3)`);
+  assert.match(hs, /Cast Lv 3, 14% a basic attack/);
+  assert.ok(hs.includes(`${run(`fmtN(${Math.floor(mk3 * fb / 100) * 3})`)} <span class="muted">(MATK ${run(`fmtN(${mk3})`)}; `), "Hindsight Fire Bolt Lv 3 Expected");
+  assert.match(hs, /needs Hindsight Lv 10/); assert.match(hs, /\(Cast Lv 3\)/);
+  assert.match(hs, /Frost Diver.*?not learned/);
+  run(`state.job="Knight";C().buffs={};C().skills={pierce:10,"bash":3}`);
+  // the Skills card's window: saved as {on, x, y}, shut at first
+  assert.equal(run("JSON.stringify(state.skfWin)"), JSON.stringify({ on: false, x: null, y: null }));
+  run("state.skfWin.on=true;skfWinApply();state.skfWin.on=false;skfWinApply()");
+});
+
 t("Assassin left weapon slows base ASPD by a quarter of its delay", () => {
   run(`state.job="Assassin";state.chars={}`);
   assert.equal(run(`aspdBaseOf({weapon:"Dagger",lw:""})`), 154);

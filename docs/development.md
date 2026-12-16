@@ -35,7 +35,7 @@ Plain scripts that `index.html` loads in this order. They share one global scope
 | `events.js` | Input handlers, stats, the log form, accounts, sessions, backups, the share link and the column picker. |
 | `skills.js` | Skill trees, passives and buffs. |
 | `build-ui.js` | Build mode, consumables and the equipment stats rows. |
-| `ref.js` | The EXP tables and Formulas tabs, and the Character tab's Compare gear. |
+| `ref.js` | The EXP tables and Formulas tabs (Skill damage included), and the Character tab's Compare gear. |
 | `working.js` | Show the working: the info buttons (ⓘ, `wkHow`) and the popup that lists how a number was reached. The maths in `model.js` writes its own steps while `WK` is set (`wk`, `wkRun`; `wkM` keeps a nested call's steps out), and `build.js` / `applyConsumables` keep ASPD's parts (`aspdWk`), so the working is the same code path as the number. When you change a formula, change its `wk` steps with it; `model.test.mjs` checks every number's working ends on the number shown. |
 | `gear-db.js` | The Equipment and Cards tabs (filters, effects text) and the Equip dialog that puts gear or a card in a gear set. |
 | `storage.js` | The Character tab's Storage: pieces and gear sets kept for every character of the account (`state.storage`, cleaned in `state.js`), the Store button on each gear row, Put on into the gear the table is editing, and the floating window (`state.storeFloat`: Float, drag, Close, Open storage). |

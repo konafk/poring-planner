@@ -172,13 +172,13 @@ function renderSkills(){const c=C(),L=learned(c),S=skOf(state.job);
   $("selfBuffs").innerHTML=mine.map(k=>{const lv=skLv(c,k);return `<div class="eqrow"><label class="bar pbName"><input type="checkbox" data-f="on" data-buff="${k}" ${lv&&(c.buffs||{})[k]?"checked":""}${lv?"":" disabled"}>${iconHtml("skill",k)}${esc(S[k].name.trim())}${lv?` <span class="muted">Lv ${lv}</span>`:""}</label>
     <span class="note">${lv?esc(k==="peco-peco-ride"?rideTxt(c):skBuffTxt(S[k],lv).replace(/(?:,\s*)?Duration:?\s*[^,]*,?\s*/i,"")):'<span class="muted">Not learned: raise it in the Skills card</span>'}${lv&&SK_BUFF[k].w&&!SK_BUFF[k].w.includes(c.weapon)?` · <span class="warnc">needs ${esc(SK_BUFF[k].w.join(" / "))}</span>`:""}</span></div>`}).join("");
   ROOTQ("#preset option").forEach(o=>{const p=JOBS[state.job].p[+o.value];if(!p)return;const r=levelPreset(p,c);o.textContent=r.s&&(hasTree(c)||r.named)?(r.lv?r.a.name:`${p.name} (not learned)`):p.name})}
-// hover or focus a skill: what it does, what it needs, and what its learned and next levels give
+// hover or focus a skill: what it does, its damage formula (when the data has one), what it needs, and what its learned and next levels give
 // (one tooltip per tree: tip and card are its elements, job and L the tree it shows)
 function showSkTipIn(tip,card,job,L,cell){const t=$(tip.id),s=cell&&skOf(job)[cell.dataset.sk];tip.slug=s?s.slug:null;if(!s){t.hidden=true;return}
   const S=skOf(job),lv=L[s.slug]||0,fx=l=>skRow(s,l)[7],line=l=>fx(l)?`<div><span class="note">Lv ${l}${l>lv?" (next)":""}:</span> ${esc(fx(l))}</div>`:"",
     pre=(s.pre||[]).filter(([p])=>S[p]).map(([p,n])=>`<span class="${(L[p]||0)>=n?"":"warnc"}">${esc(S[p].name)} Lv ${n}</span>`);
   t.innerHTML=`<div class="bar">${iconHtml("skill",s.slug)}<b>${esc(s.name)}</b><span class="note">${s.passive?"Passive":"Active"}${s.nov&&s.def?" · Learned as a Novice, no points":s.def?" · Given at the job change":s.free?" · Quest skill, no points":""} · Lv ${lv}/${s.max}</span>${tip.pin===s.slug?'<button type="button" class="small skUnpin" data-skunpin aria-label="Close">✕</button>':""}</div>`+
-    (s.desc?`<p>${esc(s.desc)}</p>`:"")+(pre.length?`<div><span class="note">Needs:</span> ${pre.join(", ")}</div>`:"")+(lv?line(lv):"")+(lv<s.max?line(lv+1):"")+
+    (s.desc?`<p>${esc(s.desc)}</p>`:"")+(s.f?`<div><span class="note">Damage:</span> ${esc(skfTxt(s.f))}%</div>`:"")+(pre.length?`<div><span class="note">Needs:</span> ${pre.join(", ")}</div>`:"")+(lv?line(lv):"")+(lv<s.max?line(lv+1):"")+
     (tip.pin===s.slug?`<div class="skActs"><button type="button" class="small" data-skcopy="name">Copy name</button>${s.desc?'<button type="button" class="small" data-skcopy="desc">Copy description</button>':""}<a class="infoShare" href="${esc(skillUrl(job,s.slug))}" data-skshare title="Copy a link that opens this skill on the Skill tree tab">${SHARE_IC}<span>Share</span></a></div>`
       :'<div class="note">Click its icon to copy or share</div>');
   t.classList.toggle("pin",tip.pin===s.slug);t.hidden=false;const box=$(card).getBoundingClientRect(),r=cell.getBoundingClientRect(),h=t.offsetHeight,
