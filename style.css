@@ -1625,6 +1625,9 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 .mvpBar i{display:block;height:100%;width:0;background:var(--accent);border-radius:inherit}
 .mvpRow.open .mvpBar i{background:var(--warn)}.mvpRow.up .mvpBar i{background:var(--good)}.mvpRow.none .mvpBar,.mvpRow.unknown .mvpBar{visibility:hidden}
 .mvpBell{min-width:34px}.mvpBell[aria-pressed="false"]{opacity:.55}
+/* 📌 above 🔔; a pinned MVP (📌, or Start) sits on top of the list, tinted */
+.mvpPinBell{display:flex;flex-direction:column;gap:4px;align-items:flex-start}.mvpPin{min-width:34px}.mvpPin[aria-pressed="false"]{opacity:.4}.mvpPin[aria-pressed="false"]:hover{opacity:1}
+.mvpRow.pinned td,.mvpList li.pinned{background:color-mix(in srgb,var(--accent) 7%,transparent)}
 /* Start's stopwatch while a fight goes on, and your last kill's fight and system message under Last kill */
 .mvpSw{min-width:78px;font-variant-numeric:tabular-nums;color:var(--warn);border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
 .mvpMy{margin-top:2px;color:var(--muted)}

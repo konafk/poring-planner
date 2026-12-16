@@ -26,7 +26,7 @@ const mvpStats=m=>{const x=MOB_BY_ID.get(m.id);return x?`Lv ${x.lv} · ${x.el?`<
 // ---- storage: {server, servers: {skadi: {t: {key: {kt: the kill broadcast (ms), x, y: where it died}}, h: {key: [{kt, x, y}, ...] newest first},
 // f: {key: when you pressed Start} (a fight going on), my: {key: [{s, d, m}, ...] your own kills, newest first: this browser's in Online too}}}, cfg: {zone: "" | "n" | "z", warn: minutes before the
 // window to warn (0: no warning), sound, notify (desktop notifications), mute: {key: true} (no alerts), hide: {key: true} (a room nobody hunts: off the list unless
-// showHidden, and off the timeline, the alerts and Copy for Discord; its timer stays), showHidden, timeline: the next 3 hours shown (Full and Focus), win: {n: [min, max], z: [min, max]},
+// showHidden, and off the timeline, the alerts and Copy for Discord; its timer stays), pin: {key: true} (on top of the list, Full and Focus: 📌, or Start), showHidden, timeline: the next 3 hours shown (Full and Focus), win: {n: [min, max], z: [min, max]},
 // mode: "online" (a board in the database, MVP_ON; the default, and where the site has no database it works as offline) or "local"
 // (offline: the timers above, this browser's alone), whichever was picked last; board: the online board
 // picked ("" everyone's on the server, else a guild board's code), guilds: the guild boards joined [{code, name}], sort: the list's order, "" soonest first, "none" the ones not logged (or not known) first, "name" by name, "level" by level, "kill" the last kill newest first, "killOld" oldest first}}
@@ -52,9 +52,10 @@ function mvpClean(o){o=objOr(o);const servers={};
     win[z]=v.length===2&&v.every(x=>Number.isFinite(x)&&x>=1&&x<=24*60)&&v[0]<=v[1]?v:[...d]});
   const mute={};Object.entries(objOr(c.mute)).forEach(([k,v])=>{if(v===true&&MVP_BY_KEY.has(k))mute[k]=true});
   const hide={};Object.entries(objOr(c.hide)).forEach(([k,v])=>{if(v===true&&MVP_BY_KEY.has(k))hide[k]=true});
+  const pin={};Object.entries(objOr(c.pin)).forEach(([k,v])=>{if(v===true&&MVP_BY_KEY.has(k))pin[k]=true});
   const warn=Math.round(+c.warn);
   return {server:MKT_SERVERS.some(([k])=>k===o.server)?o.server:typeof state!=="undefined"&&state.mktServer||"skadi",servers,
-    cfg:{mode:["local","online"].includes(c.mode)?c.mode:"",...mvpGuildsClean(c),zone:["n","z"].includes(c.zone)?c.zone:"",sort:["none","name","level","kill","killOld"].includes(c.sort)?c.sort:"",q:typeof c.q==="string"?c.q.slice(0,40):"",warn:Number.isFinite(warn)&&warn>=0&&warn<=60?warn:5,sound:c.sound!==false,notify:c.notify===true,mute,hide,showHidden:c.showHidden===true,timeline:c.timeline!==false,win,view:["focus","list"].includes(c.view)?"focus":"full",layout:["cols","grid"].includes(c.layout)?c.layout:"list"}}}
+    cfg:{mode:["local","online"].includes(c.mode)?c.mode:"",...mvpGuildsClean(c),zone:["n","z"].includes(c.zone)?c.zone:"",sort:["none","name","level","kill","killOld"].includes(c.sort)?c.sort:"",q:typeof c.q==="string"?c.q.slice(0,40):"",warn:Number.isFinite(warn)&&warn>=0&&warn<=60?warn:5,sound:c.sound!==false,notify:c.notify===true,mute,hide,pin,showHidden:c.showHidden===true,timeline:c.timeline!==false,win,view:["focus","list"].includes(c.view)?"focus":"full",layout:["cols","grid"].includes(c.layout)?c.layout:"list"}}}
 // the guild boards joined: [{code, name, own: you made it, nick: the name you log under on it}] (up to 20), and board: the one picked ("" the public board)
 const MVP_CODE=/^[a-z0-9]{12,40}$/;
 function mvpGuildsClean(c){const seen=new Set(),guilds=(Array.isArray(c.guilds)?c.guilds:[]).map(objOr)
@@ -82,6 +83,9 @@ const MVP_ORDER={open:0,up:1,wait:2,stale:3,none:4},MVP_ORDER_NONE={none:0,stale
 const mvpLv=m=>(MOB_BY_ID.get(m.id)||{}).lv||0;
 // a timer's last kill, for sorting by it: none logged goes last either way
 const mvpLast=m=>{const e=mvpSrv().t[m.key];return e?e.kt:null};
+// the list's order on the tab: the pinned ones first, each part in the order picked
+const mvpPinned=m=>!!MVPT.cfg.pin[m.key];
+const mvpOrder=(list,now,by="")=>list.sort((a,b)=>mvpPinned(b)-mvpPinned(a)||mvpSort(a,b,now,by));
 const mvpSort=(a,b,now,by="")=>{if(by==="kill"||by==="killOld"){const x=mvpLast(a),y=mvpLast(b);
     return (x==null)-(y==null)||(x!=null&&y!=null?(by==="kill"?y-x:x-y):0)||mvpName(a).localeCompare(mvpName(b))||a.zone.localeCompare(b.zone)}
   if(by==="name"||by==="level")return (by==="level"?mvpLv(a)-mvpLv(b):0)||mvpName(a).localeCompare(mvpName(b))||a.zone.localeCompare(b.zone);
@@ -232,6 +236,8 @@ function mvpFightBtns(m,now,emo=false){const k=m.key,s=mvpFighting(k,now),p=mvpP
       :`<button type="button" class="small${e}" data-mvpstart="${k}" aria-label="Start fighting ${l}" title="${tip("Start","you start on it: times the fight until Kill")}">${word("Start","start")}</button>`}
     <button type="button" class="small${e}${p||emo?"":" primary"}" data-mvpkill="${k}" aria-label="${l} fell" title="${tip("Kill",`it falls: logs the timer now${s!=null?" and stops the fight timer":""}. Broadcast then moves it to the broadcast`)}">${word("Kill","kill")}</button>
     <button type="button" class="small${e}${p?" primary":""}" data-mvpmsg="${k}" aria-label="${l}: the kill broadcast" title="${tip("Broadcast",p?`it fell at ${mvpClockS(p.d)}: press when the kill broadcast shows. The respawn counts from it`:"the kill broadcast shows: logs the timer, which the respawn counts from")}">${word("Broadcast","msg")}</button>`}
+// 📌: on top of the list, or off it again (Start pins it too)
+const mvpPinBtn=(m,emo=false)=>{const on=mvpPinned(m);return `<button type="button" class="small mvpPin${emo?" mvpEmo":""}" data-mvppin="${m.key}" aria-pressed="${on}" aria-label="Pin ${esc(mvpLabel(m))} to the top" title="${on?"Pinned to the top: click to unpin":"Pin to the top of the list (Start pins it too)"}">📌</button>`};
 // Hide (Show on a hidden one, with Show hidden on), on a row
 const mvpHideBtn=m=>{const hid=!mvpLive(m);return `<button type="button" class="small mvpHide" data-mvphide="${m.key}" aria-label="${hid?"Show":"Hide"} ${esc(mvpLabel(m))}" title="${hid?"Back on the list, the timeline, the alerts and Copy for Discord":"Nobody hunts it? Off the list, the timeline, the alerts and Copy for Discord. Its timer stays"}">${hid?"Show":"Hide"}</button>`};
 // your last kill of it: the fight's length and how long the broadcast took, or that the broadcast is still to come
@@ -247,7 +253,7 @@ const mvpSwTick=now=>document.querySelectorAll("#mvpCard [data-mvpsw]").forEach(
 const mvpLive=m=>!MVPT.cfg.hide[m.key];
 const MVP_SHOWN=()=>MVP_LIST.filter(m=>(mvpLive(m)||MVPT.cfg.showHidden)&&(!MVPT.cfg.zone||m.zone===MVPT.cfg.zone)&&(!MVPT.cfg.q||`${mvpName(m)} ${mapName(m.map)} ${m.map} ${m.room}`.toLowerCase().includes(MVPT.cfg.q.toLowerCase())));
 let MVP_SIG="";
-function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=MVP_SHOWN().sort((a,b)=>mvpSort(a,b,now,c.sort));
+function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=mvpOrder(MVP_SHOWN(),now,c.sort);
   // the headings that sort: MVP (by name), Comes back (soonest first, or the ones not logged first)
   const byMvp=c.sort==="name"||c.sort==="level",byKill=c.sort==="kill"||c.sort==="killOld";$("mvpSortName").setAttribute("aria-sort",byMvp?"ascending":"none");$("mvpSortWhen").setAttribute("aria-sort",byMvp||byKill?"none":"ascending");
   $("mvpSortKill").setAttribute("aria-sort",c.sort==="kill"?"descending":c.sort==="killOld"?"ascending":"none");$("mvpSortKill").querySelector("span").textContent=c.sort==="kill"?" · newest first":c.sort==="killOld"?" · oldest first":"";
@@ -266,8 +272,8 @@ function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=MVP_SHOWN
   $("mvpRows").innerHTML=list.map(m=>{const st=mvpStat(m,now),door=mvpDoor(m),e=st.e,mute=c.mute[m.key],n=srv.n?srv.n[m.key]||0:(srv.h[m.key]||[]).length;
     const hid=!mvpLive(m);
     // "not known" rows are class "unknown": the page's own .stale (a frozen, out-of-date view) would block their buttons
-    return `<tr class="mvpRow ${st.s==="stale"?"unknown":st.s}${m.zone==="z"?" pvp":""}${hid?" hid":""}" data-mvprow="${m.key}">
-      <td><button type="button" class="small mvpBell" data-mvpmute="${m.key}" aria-pressed="${!mute}" title="${mute?"Alerts off for this one: click to turn them on":"Alerts on: click to turn them off for this one"}" aria-label="Alerts for ${esc(mvpLabel(m))}">${mute?"🔕":"🔔"}</button></td>
+    return `<tr class="mvpRow ${st.s==="stale"?"unknown":st.s}${m.zone==="z"?" pvp":""}${hid?" hid":""}${mvpPinned(m)?" pinned":""}" data-mvprow="${m.key}">
+      <td><div class="mvpPinBell">${mvpPinBtn(m)}<button type="button" class="small mvpBell" data-mvpmute="${m.key}" aria-pressed="${!mute}" title="${mute?"Alerts off for this one: click to turn them on":"Alerts on: click to turn them off for this one"}" aria-label="Alerts for ${esc(mvpLabel(m))}">${mute?"🔕":"🔔"}</button></div></td>
       <td class="name"><div class="mvpWho">${mobIcon(m.id,1,"mvpPic")}<div><b>${infoMobLink(m.id,mvpName(m))}</b> <span class="pill ${m.zone==="z"?"down":""}">${MVP_ZONES[m.zone]}</span>
         <div class="note">${mvpStats(m)}</div><div class="note">${esc(mapName(m.map)||m.map)}${door?` ${naviTag(`${mapCode(m.map)} ${door[0]} ${door[1]}`)}`:""}</div></div></div></td>
       <td class="mvpState"><div class="mvpBig" data-mvpt="${m.key}"></div><div class="note" data-mvps="${m.key}"></div><div class="mvpBar"><i data-mvpb="${m.key}"></i></div></td>
@@ -285,16 +291,16 @@ function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=MVP_SHOWN
 // keeping the button focused, so a click or Tab isn't lost
 function renderMvpList(now){const el=$("mvpList"),on=MVPT.cfg.view==="focus";$("mvpCard").classList.toggle("mvpCompact",on);el.hidden=!on;if(!on)return;
   el.className=`mvpList mt ${MVPT.cfg.layout}`;
-  const list=MVP_SHOWN().filter(mvpLive).sort((a,b)=>mvpSort(a,b,now));
+  const list=mvpOrder(MVP_SHOWN().filter(mvpLive),now);
   let html=list.map(m=>{const st=mvpStat(m,now);
     const [t,sub]=st.s==="wait"?[`${mvpClock(st.A)}–${mvpClock(st.B)}`,`in ${mvpDur(st.A-now)}`]:st.s==="open"?[`now – ${mvpClock(st.B)}`,`${mvpDur(st.B-now)} left`]
       :st.s==="up"?["up",`since ${mvpClock(st.from)}`]:st.s==="stale"?["not known",""]:["not logged",""];
-    return `<li class="${st.s==="stale"?"unknown":st.s}">${mobIcon(m.id,1,"mvpPic")}<span class="mvpLiName"><button type="button" data-mvpedit="${m.key}" title="Enter the kill broadcast's time, or now">${esc(mvpName(m))}</button>${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"><b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}</span><span class="mvpLiActs">${mvpFightBtns(m,now,true)}</span></li>`}).join("")
+    return `<li class="${st.s==="stale"?"unknown":st.s}${mvpPinned(m)?" pinned":""}">${mobIcon(m.id,1,"mvpPic")}<span class="mvpLiName"><button type="button" data-mvpedit="${m.key}" title="Enter the kill broadcast's time, or now">${esc(mvpName(m))}</button>${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"><b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}</span><span class="mvpLiActs">${mvpPinBtn(m,true)}${mvpFightBtns(m,now,true)}</span></li>`}).join("")
     ||`<li class="note">No MVP matches.</li>`;
   // Online with the public board off and no guild board: nothing will come, so say why (Focus hides the board bar)
   if(mvpOnline()&&!mvpGuild()&&mvpPubOff())html=`<li class="note mvpLiOff">Switch to <b>Full</b> to join or make a guild board, or use <b>Offline</b>.</li>`+html;
-  // the button focused (a name, Start, Kill or Broadcast) keeps the focus when the list is drawn again
-  if(html===el.dataset.drawn)return;const f=document.activeElement,k=f&&el.contains(f)?["mvpedit","mvpstart","mvpkill","mvpmsg"].find(a=>f.dataset[a]):null,kv=k&&f.dataset[k];
+  // the button focused (a name, 📌, Start, Kill or Broadcast) keeps the focus when the list is drawn again
+  if(html===el.dataset.drawn)return;const f=document.activeElement,k=f&&el.contains(f)?["mvpedit","mvppin","mvpstart","mvpkill","mvpmsg"].find(a=>f.dataset[a]):null,kv=k&&f.dataset[k];
   el.innerHTML=html;el.dataset.drawn=html;if(k)el.querySelector(`[data-${k}="${kv}"]`)?.focus()}
 // the header's countdown to the online board's next update (mvpTimer reloads it once MVP_POLL has passed)
 function mvpSyncTxt(){const el=$("mvpSync");if(el.hidden)return;const b=mvpBoard();
@@ -355,7 +361,8 @@ const mvpFighting=(key,now=Date.now())=>{const s=mvpLocal().f[key];return s!=nul
 const mvpPending=(key,now=Date.now())=>{const x=(mvpLocal().my[key]||[])[0];return x&&x.d!=null&&x.m==null&&now-x.d<MVP_MSG_MIN*6e4?x:null};
 function mvpStart(key){const m=MVP_BY_KEY.get(key),s=mvpFighting(key);
   if(s!=null){if(!confirm(`Stop ${mvpLabel(m)}'s fight timer (${mvpDur(Date.now()-s)}) without a kill?`))return;mvpSave(o=>{delete mvpLocal(o).f[key]});renderMvp();return}
-  mvpSave(o=>{mvpLocal(o).f[key]=Date.now()});renderMvp();showToast(`${mvpLabel(m)}: fight timer started. Press Kill when it falls.`)}
+  // a fight going on goes to the top of the list (📌), and stays there until unpinned
+  mvpSave(o=>{mvpLocal(o).f[key]=Date.now();o.cfg.pin=Object.assign(objOr(o.cfg.pin),{[key]:true})});renderMvp();showToast(`${mvpLabel(m)}: fight timer started and pinned to the top. Press Kill when it falls.`)}
 function mvpDie(key){const m=MVP_BY_KEY.get(key),now=Date.now(),s=mvpFighting(key,now),st=mvpStat(m,now);
   // a fight you timed is a new kill; without one, a second press soon after a kill asks first
   if(s==null&&st.s==="wait"&&now-st.e.kt<20*6e4&&!confirm(`${mvpLabel(m)} was logged killed ${mvpDur(now-st.e.kt)} ago. Log another kill now?`))return;
@@ -565,6 +572,7 @@ $("mvpCard").addEventListener("click",async e=>{const b=e.target.closest("button
   if(b.id==="mvpGuildCopy"){const g=MVPT.cfg.guilds.find(x=>x.code===MVPT.cfg.board);if(g)copyText(g.code,`${g.name}'s code is copied: give it to guildmates only. Anyone with it sees the board.`);return}
   if(b.dataset.mvpzone!=null){mvpSave(o=>{o.cfg.zone=b.dataset.mvpzone});renderMvp();return}
   if(b.dataset.mvpstart){mvpStart(b.dataset.mvpstart);return}
+  if(b.dataset.mvppin){const k=b.dataset.mvppin;mvpSave(o=>{o.cfg.pin=objOr(o.cfg.pin);if(o.cfg.pin[k])delete o.cfg.pin[k];else o.cfg.pin[k]=true});renderMvp();return}
   if(b.dataset.mvpkill){mvpDie(b.dataset.mvpkill);return}
   if(b.dataset.mvpmsg){mvpMsg(b.dataset.mvpmsg);return}
   if(b.dataset.mvpedit){mvpEdit(b.dataset.mvpedit);return}
