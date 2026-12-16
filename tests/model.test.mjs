@@ -4841,7 +4841,7 @@ t("MVP tracker: the online board, and the offline timers kept apart", () => {
   assert.ok(run(`mvpCode()`).includes("b_moc_f17_z:"));                          // Copy for Discord copies the board
   assert.equal(JSON.parse(run(`localStorage.getItem(MVP_KEY)`)).servers.skadi.t.b_prt_d04.kt, now - 100 * m);
   // a paste reads the same either way: the codes' timers, then the chat's kills on the server picked
-  const r = JSON.parse(JSON.stringify(run(`mvpPasteRead("MVP1 odin b_an_d02:"+Math.round(${now - 60 * m}/1000).toString(36)+"\\nPlayer One — Today at 9:00 AM\\ngtb pvp",${now})`)));
+  const r = JSON.parse(JSON.stringify(run(`mvpPasteRead("MVP1 odin b_an_d02:"+Math.round(${now - 60 * m}/1000).toString(36)+"\\nPlayer One — Yesterday at 9:00 AM\\ngtb pvp",${now})`)));
   assert.deepEqual(r.items.map(x => x.srv + ":" + x.key), ["odin:b_an_d02", "skadi:b_prt_d04_z"]);
   run(`mvpSave(o=>{o.cfg.mode="local"})`); assert.equal(run(`mvpStat(MVP_BY_KEY.get("b_prt_d04"),${now}).s`), "wait");
   // guild boards: codes checked, a board picked only from the list, and each board its own timers
