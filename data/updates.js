@@ -3,7 +3,7 @@
 // Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
 const SITE_UPDATES=[
   {date:"2026-12-17",items:[
-    "ASPD, under Simulators: attacks a second at any ASPD, and whether a flat ASPD bonus or an After Attack Delay cut gets you more, with a chart and a table by ASPD",
+    "ASPD, under Simulators: attacks a second at any ASPD; Compare a flat ASPD bonus with an After Attack Delay cut, or Combine them with more AGI and DEX and see what's left to the cap, with a chart and a table by ASPD",
     "ASPD now stops at 193 from base Lv 100 (190 below)"]},
   {date:"2026-12-16",items:[
     "Refine calculator up to +20: the official rates for +11 to +20, Carnium and Bradium (a failure takes 3 off or breaks the piece), HD Carnium and HD Bradium, and Blacksmith Blessings on the tries to +8 … +14",
