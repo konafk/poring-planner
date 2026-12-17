@@ -1,11 +1,13 @@
 // ---- build simulator: base stats + job + gear -> the character fields the damage model reads ----
 // Data: data/equipment.js (EQUIP, SETS), data/cards.js (CARDS), data/refine.js (REFINE), data/jobs.js (JOBDATA).
 // Formulas follow the roz.prontera.info stat planner (Zero): status values, ×VIT/×INT HP/SP, %ATK on the gear side only,
-// ASPD % pivoting on 195 with a 190 cap. Pure functions: everything comes in as arguments, nothing touches the page.
+// ASPD % pivoting on 195, capped at 190 up to base Lv 99 and 193 from Lv 100 (aspdCap). Pure functions: everything comes in as arguments, nothing touches the page.
 const BUILD=(()=>{
   // 2nd job -> 1st job
   const FIRST_OF={Knight:"Swordsman",Crusader:"Swordsman",Wizard:"Mage",Sage:"Mage",Hunter:"Archer",Bard:"Archer",Dancer:"Archer",Priest:"Acolyte",Monk:"Acolyte",Blacksmith:"Merchant",Alchemist:"Merchant",Assassin:"Thief",Rogue:"Thief"};
   const STAT6=["str","agi","vit","int","dex","luk"];
+  // the ASPD cap: 190 up to base Lv 99, 193 from base Lv 100 (the user, 17 December 2026)
+  const aspdCap=lv=>+lv>=100?193:190;
   // ASPD lost while a shield is worn, per job (RO樂園攻速計算機 2026-09-07, sheet "攻速懲罰表"). Assassins use
   // their left-hand row
   const SHIELD_ASPD={Novice:10,Swordsman:5,Mage:10,Archer:9,Acolyte:7,Merchant:5,Thief:6,Knight:5,Crusader:5,Wizard:8,Sage:3,
@@ -345,11 +347,11 @@ const BUILD=(()=>{
     const ab=aspdBase?aspdBase(job,weapon):null;let aspd=null;
     // Zero (RO樂園攻速計算機 2026-09-07, checked against a Lv 105 Sage in game):
     // ASPD1 = floor(base − shield penalty + stat term + potion/skill value × AGI/200); ASPD = floor(ASPD1 + (195 − ASPD1) × ASPD % + flat
-    // gear ASPD), cap 190. "aspd_mod" lines carry the potion/skill values (Concentration Potion 4, Two-Hand Quicken 7...). The 1e-9 is a
+    // gear ASPD), capped by base level (aspdCap). "aspd_mod" lines carry the potion/skill values (Concentration Potion 4, Two-Hand Quicken 7...). The 1e-9 is a
     // safety net against a floating-point sum landing a hair under a whole number (no stat or % mix tried so far does)
     // aspdWk: its parts, for Show the working (js/model.js aspdWk)
     let aspd0=null,aspdWk=null;
-    if(ab!=null){const a0=ab-(shield?SHIELD_ASPD[job]||0:0)-(dual?LEFT_ASPD[lw]:0)+S.aspdTerm,a1=f(a0+A.aspdMod*tot.agi/200);aspd=Math.min(190,f(a1+(195-a1)*A.aspdPct/100+A.aspd+1e-9));aspd0=Math.min(190,f(a0+1e-9));
+    if(ab!=null){const a0=ab-(shield?SHIELD_ASPD[job]||0:0)-(dual?LEFT_ASPD[lw]:0)+S.aspdTerm,a1=f(a0+A.aspdMod*tot.agi/200);aspd=Math.min(aspdCap(lv),f(a1+(195-a1)*A.aspdPct/100+A.aspd+1e-9));aspd0=Math.min(aspdCap(lv),f(a0+1e-9));
       aspdWk={ab,shield:shield?SHIELD_ASPD[job]||0:0,dual:dual?LEFT_ASPD[lw]:0,term:S.aspdTerm,agi:tot.agi,dex:tot.dex,mod:A.aspdMod,a1,pct:A.aspdPct,flat:A.aspd,aspd}}
     // each number before and after the added-up bonuses (Your numbers' Total abilities): stats without gear and buffs (base + job
     // bonus), the flat lines less their bonus, Max HP / SP and ASPD worked out again without their flat and % bonuses
@@ -414,5 +416,5 @@ const BUILD=(()=>{
     for(const f of top)for(const cs of cardReadings(f.runs)){const r=read(f.it,cs),k=JSON.stringify(r);if(!seen.has(k)&&alts.length<ALT_MAX){seen.add(k);alts.push(r)}}
     return alts.length?{...best,alts}:best}
 
-  return {SLOTS,CARD_FOR,WTYPE,STAT6,FIRST_OF,SHIELD_ASPD,DUAL_W,LEFT_ASPD,dualOk,TWO_H,twoHanded,item,jobBonus,refineAt,status,raiseCost,statPoints,statSpent,vitDefAdd,compute,curve,parseOptions,OPTIONS,OPT_MAX,optRows,optText,optLines,optBad,optGear,optChoices,STONE_SLOTS,stone,stonesWorn,tamingEgg,readCardNames,readGearName}})();
+  return {aspdCap,SLOTS,CARD_FOR,WTYPE,STAT6,FIRST_OF,SHIELD_ASPD,DUAL_W,LEFT_ASPD,dualOk,TWO_H,twoHanded,item,jobBonus,refineAt,status,raiseCost,statPoints,statSpent,vitDefAdd,compute,curve,parseOptions,OPTIONS,OPT_MAX,optRows,optText,optLines,optBad,optGear,optChoices,STONE_SLOTS,stone,stonesWorn,tamingEgg,readCardNames,readGearName}})();
 if(typeof module!=="undefined")module.exports=BUILD;

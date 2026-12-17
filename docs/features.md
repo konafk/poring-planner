@@ -26,7 +26,7 @@
 
 ## Page layout
 
-The tabs come in levels: Home, then four groups, Plan (Character, Session, Daily quests, MVP tracker), Game data (Monsters & maps, Monster skills, Item info, Equipment, Cards, Affixes, Taming Ring, Recipes, Memorial dungeons, Star weapons), Reference (What's new, Roadmap, Market, EXP tables, Formulas) and Simulators (Brewing, Cooking, Refine, Heal & potions, Skill tree, Stylist). In a desktop window (1024px and wider) they sit in a sidebar on the left: the open tab's group lists its tabs, with the open tab's sections (its cards' headings) under it, the one you're reading marked; a click jumps to one. Every other group folds to its heading; click a heading to unfold or fold its group in place (the page remembers which you unfolded). With **Compact sidebar** every tab shows as an icon and the page keeps its own section links. In a narrower window or on a phone, Home and the four groups sit along the top, each group a menu of its tabs. Click a card's heading to fold the card away (the page remembers); a tab with only one card showing (Item info, Equipment, Roadmap, either Market pane…) doesn't fold it; when the card's heading only says the tab's name again it's dropped, and the rest of its row (counts, notes, buttons) sits beside the tab's title.
+The tabs come in levels: Home, then four groups, Plan (Character, Session, Daily quests, MVP tracker), Game data (Monsters & maps, Monster skills, Item info, Equipment, Cards, Affixes, Taming Ring, Recipes, Memorial dungeons, Star weapons), Reference (What's new, Roadmap, Market, EXP tables, Formulas) and Simulators (Brewing, Cooking, Refine, Heal & potions, ASPD, Skill tree, Stylist). In a desktop window (1024px and wider) they sit in a sidebar on the left: the open tab's group lists its tabs, with the open tab's sections (its cards' headings) under it, the one you're reading marked; a click jumps to one. Every other group folds to its heading; click a heading to unfold or fold its group in place (the page remembers which you unfolded). With **Compact sidebar** every tab shows as an icon and the page keeps its own section links. In a narrower window or on a phone, Home and the four groups sit along the top, each group a menu of its tabs. Click a card's heading to fold the card away (the page remembers); a tab with only one card showing (Item info, Equipment, Roadmap, either Market pane…) doesn't fold it; when the card's heading only says the tab's name again it's dropped, and the rest of its row (counts, notes, buttons) sits beside the tab's title.
 
 **Log EXP from any tab:** press the round **+** button at the bottom right, or **L** on any tab, and type in the Log EXP box it opens. It takes a line like the paste box does: `17.9` (EXP %), `17.9 63` (with job %), `15:05 17.9 63` (at that time), and `died` on the line for EXP after a death. The entry goes in at the level of your last one, and a level-up is picked up the same way as in the Log EXP card. On a phone the box opens as a sheet from the bottom, on a desktop as a pop-up above the button. At the max base level (70) base EXP no longer counts, so the box, the + button and **L** go away.
 
@@ -309,7 +309,7 @@ The details of a pet's egg enchants, its own egg and its taming item all show th
 
 ## Simulators
 
-The Simulators group in the sidebar has a tab for each: Brewing, Cooking, Refine, Heal & potions, Skill tree and Stylist.
+The Simulators group in the sidebar has a tab for each: Brewing, Cooking, Refine, Heal & potions, ASPD, Skill tree and Stylist.
 
 ### Brewing simulator
 
@@ -337,6 +337,17 @@ What Heal and every HP and SP item restore for the character in use, worked out 
 - **Potions:** every HP item, then every SP item the planner knows (`data/recovery.js`; Honey, Royal Jelly and the Yggdrasil items in both), with what one restores (the average of min and max, with the item's own amount or range under it), the price used (Discount with Buy with Discount, else NPC, else what players pay from the Market tab), zeny per HP / SP and HP / SP per weight. Sorted by zeny per HP / SP (items with no price last), HP / SP per weight or the most restored; the HP and SP items you picked are marked in use. Amounts, prices and weights you changed in the Items list count here too.
 - **Item bonuses:** consumables (Ale's Blessing +20%) and gear (the Recovery Stone, Subjugation Team and Expedition boots) raise HP and SP items; an Alchemist's Potion Research adds 5% a level to the potions (Red, Orange, Yellow, White and the slim ones), as its skill text says, and not to herbs or food. Increase HP / SP Recovery add regen only in Zero. Yggdrasil Berry and Seed restore a share of Max HP / SP that nothing raises.
 - **Count VIT / INT** (off by default): classic RO's +2% a point of VIT on HP items and of INT on SP items, added to the other bonuses, with VIT and INT boxes to try other values. It isn't checked in Zero, and the measured amounts may already include the measuring Merchant's, so the farming numbers leave it out.
+
+### ASPD
+
+How many attacks a second an ASPD gives, and whether a flat ASPD bonus or an After Attack Delay cut gets you more. It works the way the farming numbers do (`build.js`), so the two always agree.
+
+- **The boxes:** your ASPD (empty takes your character's, with the ASPD potion and buffs, shown in grey), a flat ASPD bonus (+1 at first) and an After Attack Delay cut (−7% at first). After Attack Delay −% counts as ASPD +%: it adds (195 − ASPD) × that %, so it gives more at low ASPD and less near the cap. A flat bonus adds the same at any ASPD.
+- **Base Lv 100 or higher:** ASPD stops at 190 up to base Lv 99 and at 193 from base Lv 100. The switch follows your character's base level until you flip it. **Use my character** brings back your ASPD and base level.
+- **The tiles:** attacks a second with no bonus, with the flat bonus, with the delay cut and with both: the ASPD each comes to (rounded down, at the cap), the time an attack and how many more attacks than with no bonus. Under them, which one wins at your ASPD and by how much, and the ASPD where they're about even (195 − 100 × flat ÷ %): below it the delay cut wins, above it the flat bonus.
+- **The chart:** attacks a second at every ASPD from 140 (or a bit under yours) to the cap: no bonus (grey, dashed), the flat bonus (blue) and the delay cut (orange), with a dashed line at your ASPD. Hover it for each line at that ASPD.
+- **Attacks per second:** every ASPD from 150 (or yours, lower) to the cap, with attacks a second, the time an attack and attacks a minute; yours is marked.
+- The boxes are kept in this browser, not in the account.
 
 ### Cooking simulator
 

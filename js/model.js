@@ -86,11 +86,11 @@ const elTag=el=>el&&(convOn()||C().a.type==="spellfist")?` <span class="el ${el}
 const elRateCls=v=>v<=0?"bad":v>100?"good":v<100?"warnc":"";
 const elRateTxt=v=>v<=0?"0% ✕":v+"%";
 const elRateHtml=(el,v)=>`<span class="el ${el}">${el}</span> <span class="${elRateCls(v)}">${elRateTxt(v)}</span>`;
-// ASPD potion adds a flat bonus to your status window ASPD (Zero cap 190); its cost counts against zeny/hr
+// ASPD potion adds a flat bonus to your status window ASPD (Zero cap 190, 193 from base Lv 100: BUILD.aspdCap); its cost counts against zeny/hr
 // damage maths read cf(k): the typed (or built) stat plus consumables, see applyConsumables
 let EFF=null;const cf=k=>EFF&&EFF[k]!==undefined?EFF[k]:C()[k];
 // the potion and buffs reach ASPD through their bonus lines (build-ui.js aspdBuffLines), so cf("aspd") already has them
-const aspdEff=()=>{const v=Math.min(190,Math.max(100,num(cf("aspd"),170)));if(WK)aspdWk(v);return v};
+const aspdEff=()=>{const v=Math.min(BUILD.aspdCap(C().baseLv),Math.max(100,num(cf("aspd"),170)));if(WK)aspdWk(v);return v};
 // the working of ASPD: Build from gear writes its steps (BUILD_LAST.aspdWk, build.js), buffs on a typed status window theirs (EFF.aspdWk)
 function aspdWk(v){const c=C(),s=t=>wk("aspd",...t),B=c.mode==="build"&&BUILD_LAST&&BUILD_LAST.aspdWk,E=EFF&&EFF.aspdWk;
   if(B){s([`Base ASPD: ${state.job} with ${c.weapon==="Bare hands"?"bare hands":"a "+String(c.weapon).toLowerCase()}`,B.ab]);
@@ -100,13 +100,13 @@ function aspdWk(v){const c=C(),s=t=>wk("aspd",...t),B=c.mode==="build"&&BUILD_LA
     s(["= round down",B.a1]);
     if(B.pct)s([`+ (195 − ${B.a1}) × ASPD ${wkN(B.pct)}%`,(195-B.a1)*B.pct/100]);
     if(B.flat)s(["+ flat ASPD from gear and buffs",B.flat]);
-    s(["= round down, at most 190",B.aspd])}
+    s([`= round down, at most ${BUILD.aspdCap(c.baseLv)}`,B.aspd])}
   else if(E){s(["ASPD you typed (status window)",E.typed]);if(E.term)s(["+ AGI and DEX from buffs",E.term]);
     if(E.mod)s([`+ potion and skill ASPD ${wkN(E.mod)} × AGI ${E.agi} / 200`,E.mod*E.agi/200]);
     if(E.pct)s([`+ (195 − ${wkN(E.a1)}) × ASPD ${wkN(E.pct)}%`,(195-E.a1)*E.pct/100]);if(E.flat)s(["+ flat ASPD from buffs",E.flat]);
-    s(["= round down, at most 190",E.aspd])}
+    s([`= round down, at most ${BUILD.aspdCap(c.baseLv)}`,E.aspd])}
   else s([cf("aspd")==null||cf("aspd")===""?"No ASPD typed: 170 is used":"ASPD you typed (status window)",num(cf("aspd"),170)]);
-  s(["= ASPD (kept within 100–190)",v,"",`${wkN(1000/((200-v)*20))} attacks a second: 1000 / ((200 − ASPD) × 20)`])}
+  s([`= ASPD (kept within 100–${BUILD.aspdCap(c.baseLv)})`,v,"",`${wkN(1000/((200-v)*20))} attacks a second: 1000 / ((200 − ASPD) × 20)`])}
 // Merchant line: Overcharge raises what NPCs pay you, Discount cuts what NPCs charge you; Lv 1–10 give 7, 9, … 23, 24% in Zero,
 // read from the learned level's description in data/skills.js ("Markup rate: 24%", "Discount rate: 24%")
 const skRate=slug=>{const lv=skLv(C(),slug);if(!lv)return 0;for(const t of SKILLS[state.job]||[])for(const s of t.skills)if(s.slug===slug){const r=String((s.lv[lv-1]||[])[7]||"").match(/(\d+)%/);return r?+r[1]:0}return 0};

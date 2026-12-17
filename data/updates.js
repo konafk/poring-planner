@@ -2,6 +2,9 @@
 // log button opens it, and it pops up once on Home when there's a day newer than the last one you saw (js/updates.js).
 // Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
 const SITE_UPDATES=[
+  {date:"2026-12-17",items:[
+    "ASPD, under Simulators: attacks a second at any ASPD, and whether a flat ASPD bonus or an After Attack Delay cut gets you more, with a chart and a table by ASPD",
+    "ASPD now stops at 193 from base Lv 100 (190 below)"]},
   {date:"2026-12-16",items:[
     "Refine calculator up to +20: the official rates for +11 to +20, Carnium and Bradium (a failure takes 3 off or breaks the piece), HD Carnium and HD Bradium, and Blacksmith Blessings on the tries to +8 … +14",
     "Refine calculator: HD ore now has Enriched ore's rate, as the game's Refine window shows",

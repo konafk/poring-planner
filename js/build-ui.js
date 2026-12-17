@@ -315,7 +315,7 @@ function applyConsumables(){EFF=null;const c=C();if(!addOnTop(c))return;const li
   const atkSt=as+d("atk"),atkGear=ag+g("atk");
   const matkSt=ms+d("matk"),matkTot=matkSt+mg+g("matk"); // MATK % isn't in the window either: matkPct
   // ASPD as in build.js: stat term and potion/skill value × AGI/200 go into ASPD1, then ASPD % and flat ASPD, rounded down
-  let aspd=num(c.aspd,170)+d("aspdTerm")+g("aspd_mod")*(statVal(tmp,"agi")||0)/200;const a1=aspd;aspd=Math.min(190,Math.floor(aspd+(195-aspd)*g("aspd_percent")/100+g("aspd")+1e-9));
+  let aspd=num(c.aspd,170)+d("aspdTerm")+g("aspd_mod")*(statVal(tmp,"agi")||0)/200;const a1=aspd;aspd=Math.min(BUILD.aspdCap(c.baseLv),Math.floor(aspd+(195-aspd)*g("aspd_percent")/100+g("aspd")+1e-9));
   // its parts, for Show the working (js/model.js aspdWk)
   const aspdWk={typed:num(c.aspd,170),term:d("aspdTerm"),mod:g("aspd_mod"),agi:statVal(tmp,"agi")||0,a1,pct:g("aspd_percent"),flat:g("aspd"),aspd};
   const vit0=statVal(c,"vit"),vit1=statVal(tmp,"vit"),int0=statVal(c,"int"),int1=statVal(tmp,"int");
