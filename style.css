@@ -335,6 +335,26 @@ details.sub details.sub{background:var(--surface)}
 .chart.empty text{font-family:var(--body);font-size:13px}
 @media (max-width:700px){.chart.empty text{font-size:26px}}
 .chartWrap{position:relative;display:flex;flex-direction:column;gap:12px}
+/* the ASPD tab: no bonus (grey, dashed), flat ASPD (blue), the delay cut (orange); checked for colour blindness on both themes */
+#aspdCard{--as-none:var(--muted);--as-flat:#0253ba;--as-pct:#f47230}
+:root[data-theme="dark"] #aspdCard{--as-flat:#5b9bf0;--as-pct:#e76624}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #aspdCard{--as-flat:#5b9bf0;--as-pct:#e76624}}
+#asTiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+#asTiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:680px){#asTiles,#asTiles.three{grid-template-columns:repeat(2,minmax(0,1fr))}#asTiles.three .tile:last-child{grid-column:1/-1}}
+.asKey{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline;background:var(--as-c)}
+.asKey.both{background:linear-gradient(135deg,var(--as-flat) 50%,var(--as-pct) 50%)}
+.asKey.none,.asLine.none,.asDot.none{--as-c:var(--as-none)}
+.asKey.flat,.asLine.flat,.asDot.flat{--as-c:var(--as-flat)}
+.asKey.pct,.asLine.pct,.asDot.pct{--as-c:var(--as-pct)}
+.asKey.comb,.asLine.comb,.asDot.comb{--as-c:var(--as-flat)}
+#asMode{margin-bottom:10px;align-self:flex-start;width:fit-content}
+.asLine{stroke:var(--as-c)}.asDot{fill:var(--as-c)}
+.asLegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.asKey.none{background:repeating-linear-gradient(90deg,var(--as-none) 0 3px,transparent 3px 5px);height:3px;vertical-align:middle}
+.asKey.you{width:0;height:12px;border-left:1px dashed var(--fg);border-radius:0;background:none;vertical-align:middle}
+#asTip .asKey{width:8px;height:8px}
+#asVerdict{font-size:1.05rem;margin:12px 0 0}
 .tip{position:absolute;z-index:2;pointer-events:none;transform:translate(-50%,calc(-100% - 12px));background:var(--surface);border:1px solid var(--line);border-radius:calc(8px*var(--sq));padding:6px 10px;font-size:12px;line-height:1.45;white-space:nowrap;box-shadow:var(--shadow-pop)}
 .tip b{font-family:var(--display);font-weight:600}
 

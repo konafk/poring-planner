@@ -144,6 +144,14 @@ t("ASPD % pivots on 195 and caps at 190; multi-slot headgear counts once", () =>
   assert.equal(fast.fields.aspd <= 190, true);
 });
 
+t("the ASPD cap is 190 up to base Lv 99 and 193 from base Lv 100", () => {
+  assert.equal(BUILD.aspdCap(99), 190);
+  assert.equal(BUILD.aspdCap(100), 193);
+  const at = lv => BUILD.compute({ baseLv: lv, jobLv: 1, base, gear: {} }, "Knight", () => 199).fields.aspd;
+  assert.equal(at(99), 190);
+  assert.equal(at(100), 193);
+});
+
 t("a shield takes the job's shield penalty off base ASPD", () => {
   const off = BUILD.compute({ baseLv: 3, jobLv: 1, base, gear: {} }, "Knight", aspdBase);
   const on = BUILD.compute({ baseLv: 3, jobLv: 1, base, gear: { shield: { id: 5 } } }, "Knight", aspdBase);

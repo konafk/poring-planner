@@ -57,6 +57,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
         <button type="button" role="tab" data-tabbtn="cook" title="Cooking simulator"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h2M20 10h2M9.5 3.5c-.8.8-.8 1.7 0 2.5M14.5 3.5c-.8.8-.8 1.7 0 2.5"/></svg><span>Cooking</span></button>
         <button type="button" role="tab" data-tabbtn="refcalc" title="Refine calculator: the tries, ore, zeny and pieces destroyed a refine takes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5-9 9-5-5z"/><path d="m12 7 5 5M3 21l3-3M17 3l4 4"/></svg><span>Refine</span></button>
         <button type="button" role="tab" data-tabbtn="healcalc" title="Heal &amp; potions: what Heal and every HP / SP item restore for your character, and what they cost"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 9.5v5M9.5 12h5"/></svg><span>Heal &amp; potions</span></button>
+        <button type="button" role="tab" data-tabbtn="aspd" title="ASPD: attacks a second, and a flat ASPD bonus against an After Attack Delay cut"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4.5-6"/><path d="M12 6v2M6.3 9.3l1.4 1.4M17.7 9.3l-1.4 1.4"/></svg><span>ASPD</span></button>
         <button type="button" role="tab" data-tabbtn="skilltree" title="Skill tree"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v5M12 12l-6 5M12 12l6 5"/></svg><span>Skill tree</span></button>
         <button type="button" role="tab" data-tabbtn="stylist" title="Stylist: every job's clothes colours, hair styles and hair colours"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg><span>Stylist</span></button>
       </div></div>
@@ -955,6 +956,21 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
     <div class="note hint">The same numbers as the HP &amp; SP recovery items on the Session tab: change an item's amount, price or weight in its Items list, or what players pay on the Market tab or in the item's details. Consumables such as Ale's Blessing and gear (the Recovery Stone, Subjugation Team and Expedition boots) raise HP and SP items; Potion Research raises the potions only, as its skill text says. Increase HP / SP Recovery add regen only. Yggdrasil Berry and Seed restore a share of Max HP / SP, which no bonus raises. ? = classic RO's amount or a weight not checked in game; items with no price sort last.</div>
   </section>
 
+  <section class="card" id="aspdCard" data-tab="aspd">
+    <div class="bar"><h2 class="grow">ASPD calculator</h2><button type="button" id="asMine" title="Take your character's ASPD and base level again">Use my character</button></div>
+    <div class="seg" role="radiogroup" aria-label="Compare the two bonuses or add them together" id="asMode"><button type="button" role="radio" data-mode="compare" title="The flat bonus against the delay cut: which gives more">Compare</button><button type="button" role="radio" data-mode="combine" title="The flat bonus and the delay cut together, and what's left to the cap">Combine</button></div>
+    <div class="bar dbF"><label title="Your ASPD before these two bonuses: empty takes your character's (with the ASPD potion and buffs)">ASPD<input class="w-xs" id="asA" type="number" min="100" max="193" step="1"></label><label title="A flat bonus, as gear's &quot;ASPD +1&quot;">Flat ASPD +<input class="w-xs" id="asF" type="number" min="0" max="99" step="1"></label><label title="&quot;After Attack Delay −10%&quot; and &quot;ASPD +10%&quot; work the same way">After Attack Delay −%<input class="w-xs" id="asP" type="number" min="0" max="100" step="1"></label><span class="bar" id="asStats" hidden><label title="More AGI on top of your character's">AGI +<input class="w-xs" id="asAgiP" type="number" min="0" max="999" step="1"></label><label title="More DEX on top of your character's">DEX +<input class="w-xs" id="asDexP" type="number" min="0" max="999" step="1"></label></span><label class="bar" title="ASPD stops at 190 up to base Lv 99 and at 193 from base Lv 100. Follows your character until you change it; Use my character puts it back"><input type="checkbox" class="switch" role="switch" id="asLv"> Base Lv 100 or higher <span class="pill" id="asCap"></span></label></div>
+    <div class="calc mt" id="asTiles"></div>
+    <p class="mt" id="asVerdict"></p>
+    <div class="asLegend mt" id="asLegend"></div><div class="chartWrap"><svg class="chart" id="asChart" viewBox="0 0 800 320" role="img" aria-label="Attacks a second at every ASPD: no bonus, the flat bonus and the delay cut"></svg><div class="tip" id="asTip" hidden></div></div>
+    <div class="note hint">Attacks a second = 1000 / ((200 − ASPD) × 20). After Attack Delay −% counts as ASPD +%: it adds (195 − ASPD) × that %, so it gives more at low ASPD and less near the cap, while a flat bonus adds the same at any ASPD. The total rounds down and stops at the cap: 190, or 193 from base Lv 100. The farming numbers use the same formulas. Your ASPD here is taken as before both bonuses.</div>
+  </section>
+
+  <section class="card" id="aspdTblCard" data-tab="aspd">
+    <h2>Attacks per second</h2>
+    <div class="scroll mt"><table id="asTable"><thead><tr><th>ASPD</th><th>Attacks / s</th><th>Time an attack</th><th>Attacks / min</th></tr></thead><tbody id="asRows"></tbody></table></div>
+  </section>
+
   <section class="card" id="cookCard" data-tab="cook">
     <div class="bar"><h2 class="grow">Cooking simulator</h2><span class="pill" title="rAthena's cooking formula; not measured on Zero Global">Not measured in game</span><button type="button" id="cookMine" title="Empty the Base Lv, DEX and LUK boxes, so they take your character's numbers again">Use my character</button></div>
     <div class="bar dbF" id="cookIn"></div>
@@ -1223,6 +1239,7 @@ document.head.appendChild(st);addEventListener("DOMContentLoaded",function(){st.
 <script src="js/mskills.js"></script>
 <script src="js/refinecalc.js"></script>
 <script src="js/healcalc.js"></script>
+<script src="js/aspdcalc.js"></script>
 <script src="js/navi.js"></script>
 <script src="js/mapinfo.js"></script>
 <script src="js/news.js"></script>
