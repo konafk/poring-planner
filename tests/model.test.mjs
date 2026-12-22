@@ -114,6 +114,21 @@ t("physical damage: cards and ATK % scale weapon + equipment ATK only, ATK % add
   assert.equal(run(`dmgPerHit(${MOB})`), hit(post * (1.2 * 1.1 + 0.19) + 200, 1.15 * 1.1));
 });
 
+t("Skill damage and attack lists: no damage skill is left out unnoticed", () => {
+  // skills with damage the skill data gives no number for, and those that aren't used as an attack (reactive, PvP only, needs water, warps away …)
+  const noTable = "stone-fling,counter-attack,fire-pillar,frost-nova,stave-crasher,soul-siphon,land-mine,freezing-trap,blast-mine,claymore-trap,high-speed-cart-ram,bomb".split(",");
+  const noAttack = "fire-wall,ruwach,sight-blaster,waterball,hindsight,spell-fist,unchained-serenade,poison-react,snatch,raging-trifecta-blow,raging-quadruple-blow,raging-thrust,glacier-fist,chain-crush-combo,shadow-spell,martyrs-reckoning,duple-light".split(",");
+  assert.equal(run(`${JSON.stringify(noTable)}.filter(k=>skfHit(skfAny(k))).join()`), "");
+  const gaps = run(`(()=>{const o=[],was=state.job;for(const j in SKILLS){state.job=j;const has=new Set(JOBS[j].p.map(p=>(presetSkill(p)||{}).slug));
+    skfRows(j).forEach(s=>{if(!has.has(s.slug)&&!${JSON.stringify(noAttack)}.includes(s.slug))o.push(j+" "+s.slug)})}state.job=was;return o.join()})()`);
+  assert.equal(gaps, "");
+  setup("Hunter", { baseLv: 80, atkTxt: "100+200", skills: { "blitz-beat": 5, "steel-crow": 10, "falcon-assault": 5, envenom: 0 }, st: { agi: "80", dex: "60" } });
+  assert.equal(run("SKF_SP['blitz-beat'].you(C(),skfAny('blitz-beat'),5)[0]"), run("fmtN(blitzBase(5))") + " a hit");
+  assert.match(run("SKF_SP.envenom.you(C(),skfAny('envenom'),10)[1]"), /^450 /);
+  assert.match(run("SKF_SP['duple-light'].you(C(),skfAny('duple-light'),10)[0]"), /^1000% ATK, 1600% MATK$/);
+  run("C().maxSp=600"); assert.equal(run("skfAt(C(),skfAny('guillotine-fist'),5)"), 6800);
+});
+
 t("melee / ranged %: a skill follows its description, a basic attack or a skill that doesn't say follows the weapon", () => {
   const atk = (name, type = "phys") => JSON.stringify({ name, type, pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 });
   const ranged = (name, weapon, type) => run(`isRangedHit(${atk(name, type)},${JSON.stringify(weapon)})`);
@@ -180,7 +195,7 @@ t("Formulas tab, Skill damage: each skill's formula read with your stats, damage
   assert.match(wiz, /Storm Gust/); assert.match(wiz, /Fire Ball/); assert.doesNotMatch(wiz, /not learned|\(Lv \d+\)/);
   const all = run(`skfHtml(C(),"all")`), heads = [...all.matchAll(/<tr class="grp"><td colspan="6">([^<]+)</g)].map(x => x[1]);
   assert.ok(heads.includes("Swordsman") && heads.includes("Knight") && heads.includes("Rogue") && !heads.includes("Novice"), heads);
-  assert.equal(all.match(/>Storm Gust</g).length, 1);                                                  // once, under Wizard
+  assert.equal(all.replace(/<tr class="sub">.*?<\/tr>/g, "").match(/>Storm Gust</g).length, 1);        // once, under Wizard (and as a Shadow Spell cast)
   assert.match(all, /190% <span class="muted">\(Lv 3\)/);                                             // your Bash
   run(`state.refSkillJob="Nobody"`); assert.equal(run("skfPick()"), ""); run(`delete state.refSkillJob`);
   run(`renderSkillFormulas();renderSkillFormulas("skfCard")`);                                          // both tables draw
@@ -209,6 +224,11 @@ t("Formulas tab, Skill damage: each skill's formula read with your stats, damage
   run(`C().buffs={"shadow-spell":true}`);                                                             // switched on: its MATK + is already in your MATK
   assert.doesNotMatch(run(`skfHtml(C(),"")`), /\(MATK [\d,]+ \+ 50/);
   // Sage Spell Fist: one row per bolt, 100 × bolt Lv + 100 × Spell Fist Lv %, one hit at your MATK
+  // Meteor Storm: (125 + INT)% a hit, one meteor; Shadow Spell Lv 10 casts it at Lv 7 (4 hits), in the table and as the attack
+  assert.match(wiz, /Meteor Storm<\/td>/); assert.match(rg, /↳ .*Meteor Storm<\/td>/);
+  const ms = run(`skfAt(C(),skfAny("meteor-storm"),7)`); assert.equal(ms, 125 + run(`statVal(C(),"int")`));
+  assert.equal(run(`skRow(skfAny("meteor-storm"),7)[2]`), 4); assert.equal(run(`skRow(skfAny("meteor-storm"),10)[2]`), 5);
+  assert.equal(run(`(()=>{const a=C().a;C().a={...JOBS.Rogue.p.find(p=>p.name==="Shadow Spell: Meteor Storm Lv7")};const m=${MOB},ok=ssDmg(m)===magicDmg(m,${ms},"Fire",50)*4&&ssDmg(m)>0;C().a=a;return ok})()`), true);
   run(`state.job="Sage";C().buffs={};C().skills={"spell-fist":10,"fire-bolt":10,"cold-bolt":5};SKFX=skillEffects(C());applyBuild();applyConsumables()`);
   const sg = run(`skfHtml(C(),"")`), mk3 = run("matkOf()");
   assert.match(sg, /100 × bolt Lv \+ 100 × Lv%/); assert.match(sg, /50% a basic attack/);

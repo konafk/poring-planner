@@ -2,6 +2,10 @@
 // log button opens it, and it pops up once on Home when there's a day newer than the last one you saw (js/updates.js).
 // Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
 const SITE_UPDATES=[
+  {date:"2026-12-22",items:[
+    "Skill damage table: Meteor Storm, Envenom, Blitz Beat, Falcon Assault, Martyr's Reckoning, Guillotine Fist, Turn Undead and Duple Light added",
+    "New attacks: Arrow Repel, Phantasmic Arrow, Charge Attack, Raging Palm Strike, the Glacier Fist combo, and Earth Spike for Mage",
+    "Rogue's Shadow Spell can cast Meteor Storm, Thunder Storm, Heaven's Drive, Storm Gust, Lord of Vermilion and Holy Light"]},
   {date:"2026-12-17",items:[
     "ASPD, under Simulators: attacks a second at any ASPD; Compare a flat ASPD bonus with an After Attack Delay cut, or Combine them with more AGI and DEX and see what's left to the cap, with a chart and a table by ASPD",
     "ASPD now stops at 193 from base Lv 100 (190 below)"]},

@@ -208,7 +208,7 @@ function renderExp(){const c=C(),m=calcMob(),blv=num(c.baseLv),jl=num(c.jobLv),p
 // ---- Skill damage: the skills with a damage % in the skill data, the formula where the data has one, the damage % at each level, and
 // yours: the formula at your learned level with your stats (BaseLv, cart weight), else that level's damage %. The picker (state.refSkillJob):
 // "" your job (its 1st-job tree included), a job (the same), or "all": every job, each with its own tree's skills under its name
-const SKF_VARS={slv:"Lv",str:"STR",agi:"AGI",vit:"VIT",int:"INT",dex:"DEX",luk:"LUK",base_level:"BaseLv",cart_weight:"cart weight"};
+const SKF_VARS={slv:"Lv",str:"STR",agi:"AGI",vit:"VIT",int:"INT",dex:"DEX",luk:"LUK",base_level:"BaseLv",cart_weight:"cart weight",max_sp:"Max SP"};
 const skfTxt=f=>String(f).replace(/[a-z_]+/g,w=>SKF_VARS[w]||w).replace(/\*/g,"×");
 // the formula worked out with v {slv, str, …} (numbers, + − × /, brackets and floor(…), read here, never run as code);
 // null when it names a value v doesn't have or doesn't read
@@ -219,9 +219,20 @@ function skfVal(f,v){const t=String(f).match(/\d+(?:\.\d+)?|[a-z_]+|[-+*/()]|\S/
     prod=()=>{let r=atom();while(t[i]==="*"||t[i]==="/")r=t[i++]==="*"?r*atom():r/atom();return r},
     sum=()=>{let r=prod();while(t[i]==="+"||t[i]==="-")r=t[i++]==="+"?r+prod():r-prod();return r};
   try{const x=sum();return i===t.length&&isFinite(x)?Math.round(x*10)/10:null}catch(err){return null}}
-const skfHit=s=>s.f||s.slug==="shadow-spell"||s.slug==="hindsight"||(s.lv||[]).some(r=>r[1]!=null);
-// Rogue Shadow Spell: the copied magic skills its basic attacks can cast (single-target, as the Rogue's attack presets), at its Spell Lv
-const SKF_SPELLS=["fire-bolt","cold-bolt","lightning-bolt","jupitel-thunder","fire-ball","frost-diver","soul-strike","napalm-beat","earth-spike"];
+// skills whose damage isn't a plain % of ATK or MATK, worked out as the attack presets do (js/model.js): f the formula, by what changes with
+// the level, you(c,s,lv) = [Yours, Expected]
+const skfLvTxt=(s,lv,re)=>{const m=skRow(s,lv)[7].match(re);return m?m.slice(1).map(Number):[0,0]};
+const skfAtk=()=>Math.max(0,sumStat(cf("atkTxt"))||0),skfMut=t=>` <span class="muted">(${t})</span>`;
+const SKF_SP={
+  envenom:{f:"100% + 15 × Lv",by:(s,l)=>"+"+skfLvTxt(s,l,/\+(\d+)/)[0],you:(c,s,lv)=>{const v=skfLvTxt(s,lv,/\+(\d+)/)[0],a=skfAtk();return [`100% + ${v}`,fmtN(a+v)+skfMut(`ATK ${fmtN(a)} + ${v}`)]}},
+  "blitz-beat":{f:"(AGI / 2 + DEX / 10) × 2 + 6 × Steel Crow Lv + 20 × Lv",by:(s,l)=>l+(l>1?" hits":" hit"),you:(c,s,lv)=>{const v=blitzBase(lv);return [`${fmtN(v)} a hit`,fmtN(v*lv)+skfMut(`${fmtN(v)} × ${lv} hits`)]}},
+  "falcon-assault":{f:"Blitz Beat hit / 10 × 5 × (55 + BaseLv / 5)",you:(c,s,lv)=>{const b=blitzBase(lv);return [`Blitz Beat hit ${fmtN(b)}`,fmtN(Math.floor(b/10*5*(55+num(c.baseLv)/5)))]}},
+  "martyrs-reckoning":{f:"9% of Max HP × (0.9 + 0.1 × Lv)",by:(s,l)=>"×"+(0.9+0.1*l).toFixed(1),you:(c,s,lv)=>{const hp=num(cf("maxHp")),k=(0.9+0.1*lv).toFixed(1);return [`×${k}`,fmtN(Math.floor(0.09*hp*k))+skfMut(`Max HP ${fmtN(hp)}`)]}},
+  "duple-light":{f:"ATK orb + MATK orb (half the time)",by:(s,l)=>skfLvTxt(s,l,/Physical Damage (\d+)% \/ Magical Damage (\d+)%/).join(" / "),you:(c,s,lv)=>{const [p,g]=skfLvTxt(s,lv,/Physical Damage (\d+)% \/ Magical Damage (\d+)%/),a=skfAtk(),mk=Math.max(0,matkOf()||0);
+    return [`${p}% ATK, ${g}% MATK`,`${fmtN(Math.floor(a*p/100))} and ${fmtN(Math.floor(mk*g/100))}`+skfMut(`ATK ${fmtN(a)}, MATK ${fmtN(mk)}`)]}}};
+const skfHit=s=>s.f||SKF_SP[s.slug]||s.slug==="shadow-spell"||s.slug==="hindsight"||(s.lv||[]).some(r=>r[1]!=null);
+// Rogue Shadow Spell: the copied magic skills its basic attacks can cast (as the Rogue's attack presets; Meteor Storm as one meteor), at its Spell Lv
+const SKF_SPELLS=["fire-bolt","cold-bolt","lightning-bolt","jupitel-thunder","fire-ball","frost-diver","soul-strike","napalm-beat","earth-spike","meteor-storm","thunder-storm","heavens-drive","storm-gust","lord-of-vermilion","holy-light"];
 const skfAny=slug=>{for(const j in SKILLS){const s=skOf(j)[slug];if(s)return s}return null};
 // a Shadow Spell level's line, "Spell Lv. 7 / MATK +50 / Chance 30% / 300 sec": {sl, matk, ch}
 function skfSS(s,lv){const l=String(((s.lv||[])[lv-1]||[])[7]||""),n=re=>{const m=l.match(re);return m?+m[1]:0};
@@ -233,7 +244,7 @@ const skfPick=()=>{const p=state.refSkillJob;return p==="all"||(p&&SKILLS[p])?p:
 const skfYou=pick=>pick===""||pick==="all"||pick===state.job;
 function skfYours(c,s,job=state.job){const lv=skLv(c,s.slug,job);return lv?skfAt(c,s,lv):null}
 // the damage % at a given level with your stats and BaseLv
-function skfAt(c,s,lv){const v={slv:lv,base_level:num(c.baseLv),cart_weight:Math.min(8000,Math.max(0,num(c.cartW)))};
+function skfAt(c,s,lv){const v={slv:lv,base_level:num(c.baseLv),cart_weight:Math.min(8000,Math.max(0,num(c.cartW))),max_sp:num(cf("maxSp"))};
   ["str","agi","vit","int","dex","luk"].forEach(k=>v[k]=statVal(c,k));return s.f?skfVal(s.f,v):skRow(s,lv)[1]}
 // physical (ATK) or magic (MATK), from the skill's own text: its level line first ("MATK 150%", "ATK 130%"), then its description;
 // "both" when it uses ATK and MATK (Grand Cross)
@@ -245,10 +256,12 @@ function skfExp(s,y,lv){const k=skfKind(s);if(y==null)return null;const pos=v=>v
   const base=k==="both"?atk+matk:k==="matk"?matk:atk;if(!(base>0))return null;
   const per=Math.floor(base*y/100),h=skRow(s,lv)[2]||1;return k==="both"?{k,base,atk,matk,per,h,all:per*h}:{k,base,per,h,all:per*h}}
 function skfRow(c,s,you){if(s.slug==="shadow-spell")return skfSSRows(c,s,you);if(s.slug==="spell-fist")return skfSFRows(c,s,you);if(s.slug==="hindsight")return skfHSRows(c,s,you);const mine=you&&skOf(state.job)[s.slug],lv=mine?skLv(c,s.slug):0,y=lv?skfYours(c,s):null,el=s.el?s.el[0].toUpperCase()+s.el.slice(1):"";
-  const by=(s.lv||[]).map((r,i)=>r[1]==null?"–":i+1===lv?`<b>${r[1]}</b>`:r[1]).join(" · ");
+  const sp=SKF_SP[s.slug],by=sp?sp.by?(s.lv||[]).map((r,i)=>{const t=sp.by(s,i+1);return i+1===lv?`<b>${t}</b>`:t}).join(" · "):"–":
+    (s.lv||[]).every(r=>r[1]==null)?"–":(s.lv||[]).map((r,i)=>r[1]==null?"–":i+1===lv?`<b>${r[1]}</b>`:r[1]).join(" · ");
+  const spY=sp&&lv?sp.you(c,s,lv):null;
   return `<tr><td class="name">${iconHtml("skill",s.slug)}${esc(s.name)}</td><td>${el?`<span class="el ${el}">${el}</span>`:'<span class="muted">–</span>'}</td>`+
-    `<td class="f">${s.f?esc(skfTxt(s.f))+"%":'<span class="muted">per level</span>'}</td><td class="by">${by}</td>`+
-    (you?`<td>${!mine?"":lv?`${y==null?"–":y+"%"} <span class="muted">(Lv ${lv})</span>`:'<span class="muted">not learned</span>'}</td>`+`<td class="exp">${skfExpTxt(s,y,lv)}</td>`:"")+"</tr>"}
+    `<td class="f">${sp?esc(sp.f):s.f?esc(skfTxt(s.f))+"%":'<span class="muted">per level</span>'}</td><td class="by">${by}</td>`+
+    (you?`<td>${!mine?"":lv?`${spY?spY[0]:y==null?"–":y+"%"} <span class="muted">(Lv ${lv})</span>`:'<span class="muted">not learned</span>'}</td>`+`<td class="exp">${spY?spY[1]:skfExpTxt(s,y,lv)}</td>`:"")+"</tr>"}
 // Shadow Spell's row (its Spell Lv, MATK + and chance by level), then one row for each skill it can cast, at your Spell Lv: Expected
 // uses your MATK plus Shadow Spell's MATK + (already in your MATK while it's switched on under Buffs)
 function skfSSRows(c,s,you){const mine=you&&skOf(state.job)[s.slug],lv=mine?skLv(c,s.slug):0,ss=lv?skfSS(s,lv):null;

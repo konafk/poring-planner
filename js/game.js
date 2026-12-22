@@ -131,7 +131,7 @@ const FIELD_ITEM={volcano:"Blue Gemstone",deluge:"Blue Gemstone",whirlwind:"Blue
    "Jupitel Thunder Lv10","Heaven's Drive Lv5","Storm Gust Lv10","Lord of Vermilion Lv10","Meteor Storm Lv10"].forEach(n=>{const s=all.find(x=>x.name===n);
     if(s)JOBS.Rogue.p.push({...s,name:"Copied: "+s.name,note:"Plagiarism copy"+((fix[n]??s.note)?". "+(fix[n]??s.note):"")})});
   // Auto Shadow Spell Lv10 (needs Plagiarism 10): basic attacks have a 30% chance to auto-cast the copied magic skill at up to Lv7, MATK +50.
-  // Lv7 ratios from the Zero skill data; single-target skills only. Auto-casts are modelled as free (no SP)
+  // Lv7 ratios from the Zero skill data; single-target skills; the area ones are added below the card attacks. Auto-casts are modelled as free (no SP)
   const ss=(n,el,pct,hits,sadd,note)=>JOBS.Rogue.p.push(A("Shadow Spell: "+n,"auto",100,1,"W",0,0,0,1,
     `Basic attacks (with a dagger, Double Attack: 7% × Lv of them hit twice), 30% per attack to auto-cast ${n}: ${pct}%${sadd?" + "+sadd.map(([k,f])=>(f===1?"":f===0.5?"½":f+"×")+k.toUpperCase()).join(" + ")+"%":""} × ${hits} ${el}, MATK +50${note?". "+note:""}`,{da:true,ss:{el,pct,hits,sadd:sadd||[]}}));
   const INT2=[["int",0.5]];
@@ -145,6 +145,19 @@ const CARD_ATK=(()=>{const mb=SWORD.find(x=>x.name==="Magnum Break Lv10"),ev=THI
   return [{...mb,name:"Card: Magnum Break Lv3",pct:160,card:4084,note:"Marine Sphere Card. 5x5 around you"},
     {...ev,name:"Card: Envenom Lv3",card:4048,note:"Poison Spore Card. Plus a flat +45 damage, not included"}]})();
 Object.values(JOBS).forEach(j=>CARD_ATK.forEach(p=>j.p.push({...p})));
+// appended after the cards' so saved preset indexes stay put: Shadow Spell with the other magic skills a Rogue can copy, area ones included
+{const p=JOBS.Rogue.p.find(x=>x.name==="Shadow Spell: Fire Bolt Lv7"),I=[["int",1]];
+ [["Meteor Storm Lv7","Fire",125,4,I,"One meteor on the target; the others aren't counted"],["Thunder Storm Lv7","Wind",100,7,I],["Heaven's Drive Lv5","Earth",200,5,I,"Max level is 5"],
+  ["Storm Gust Lv7","Water",420,3,I,"Up to 7 hits, but monsters freeze after ~3"],["Lord of Vermilion Lv7","Wind",1100,1,I],["Holy Light","Holy",125,1,[]]].forEach(([n,el,pct,hits,sadd,note])=>
+  JOBS.Rogue.p.push({...p,name:"Shadow Spell: "+n,ss:{el,pct,hits,sadd},note:`Basic attacks (with a dagger, Double Attack: 7% × Lv of them hit twice), 30% per attack to auto-cast ${n}: ${pct}%${sadd.length?" + INT%":""} × ${hits} ${el}, MATK +50. Only the monster you hit is counted${note?". "+note:""}`}))}
+// appended the same way: skills with a damage % in the skill data that the lists above leave out
+{const add=(jobs,p)=>jobs.forEach(j=>JOBS[j].p.push({...p}));
+ add(["Mage"],MAGE.find(p=>p.name==="Earth Spike Lv5"));
+ add(["Archer","Hunter","Bard","Dancer"],A2("Arrow Repel","phys",150,1,"W",15,1,"Bow. Knocks back 4 cells. 1 arrow per use",Z(0.8,0,0,0,{arrows:1})));
+ add(["Hunter"],A2("Phantasmic Arrow","phys",500,1,"Wind",50,1,"Uses no arrow. Knocks back 3 cells",Z(0,0,0,0)));
+ add(["Knight"],A2("Charge Attack","phys",700,1,"W",40,1,"Rushes to a distant monster. Knocks back 2 cells",Z(0,0,0.5,0)));
+ add(["Monk"],A2("Raging Palm Strike Lv10","phys",1000,1,"W",10,1,"Needs Fury. The damage lands 1s later",Z(0,0,0,0.3)));
+ add(["Monk"],A2("Combo: Quadruple Blow + Raging Thrust + Glacier Fist","phys",3950,1,"W",41,1,"After a Triple Attack proc; Thrust uses a sphere. Quadruple Blow 500% (1000% with a knuckle) + Thrust (1600 + 5×STR)% + Glacier Fist Lv5 1850%. Glacier Fist's bonus from base level isn't included",Z(0,0,0,0,{sadd:[["str",5]],wpct:{Knuckle:500}})))}
 // Shadow Spell auto-cast damage per proc (0 when the attack has none)
 const SS_CHANCE=0.3,SS_MATK=50;
 const ssDmg=m=>{const s=C().a.ss;if(!s)return 0;let p=num(s.pct);s.sadd.forEach(([k,f])=>{const v=statVal(C(),k);if(v!=null)p+=v*f});return magicDmg(m,p,s.el,SS_MATK)*s.hits};
