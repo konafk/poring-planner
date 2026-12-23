@@ -9,7 +9,8 @@ const shopPrice=id=>SHOPS_OF[id]?Math.min(...SHOPS_OF[id].map(s=>s[2])):null;
 // ---- stats: status ATK/MATK/HIT/FLEE from the renewal formulas (irowiki.org/wiki/Stats) ----
 const STATS=["str","agi","vit","dex","luk"];
 const RANGED=["Bow","Musical instrument","Whip"];
-const statVal=(c,k)=>MX.eff&&c===C()&&MX.eff.st?(k==="int"?sumStat(MX.eff.intTxt):MX.eff.st[k]!=null&&MX.eff.st[k]!==""?sumStat(MX.eff.st[k]):null):k==="int"?sumStat(c.intTxt):(c.st&&c.st[k]!=null&&c.st[k]!==""?sumStat(c.st[k]):null);
+const statIn=(o,k)=>k==="int"?sumStat(o.intTxt):o.st&&o.st[k]!=null&&o.st[k]!==""?sumStat(o.st[k]):null;
+const statVal=(c,k)=>statIn(MX.eff&&c===C()&&MX.eff.st?MX.eff:c,k);
 function derived(c){const g=k=>statVal(c,k)??0;const lv=num(c.baseLv),str=g("str"),agi=g("agi"),int=g("int"),dex=g("dex"),luk=g("luk"),vit=g("vit");const r=RANGED.includes(c.weapon);
   return {atk:Math.floor(lv/4+(r?dex+str/5:str+dex/5)+luk/3),matk:Math.floor(lv/4)+Math.floor(int*1.5)+Math.floor(dex/5)+Math.floor(luk/3),
     hit:175+lv+dex+Math.floor(luk/3),flee:100+lv+agi+Math.floor(luk/5),def:Math.floor(lv/2)+Math.floor(vit/2+agi/5),
@@ -113,8 +114,8 @@ const cavLv=c=>Math.min(5,skLv(c,"cavalier-mastery"));
 const rideTxt=c=>`riding: ASPD ${50+10*cavLv(c)}% (Cavalier Mastery Lv ${cavLv(c)})`;
 const SECOND=job=>!["Novice",...FIRST_JOBS].includes(job);
 // description -> effects: {mastery, pct (physical damage %), spCost, myEle {el: %} (your spells of that element), physEle {el: %} (your physical
-// attacks of that element), stat: bonus lines (shown in the status window)}
-function skillFx(desc,c){const d=String(desc||""),o={mastery:0,pct:0,spCost:0,myEle:{},physEle:{},physVs:{},stat:[]},stat=(k,v)=>o.stat.push([k,null,null,v]);let m;
+// attacks of that element), stat: bonus lines (shown in the status window), statPct: [stat, %] lines (Improve Concentration)}
+function skillFx(desc,c){const d=String(desc||""),o={mastery:0,pct:0,spCost:0,myEle:{},physEle:{},physVs:{},stat:[],statPct:[]},stat=(k,v)=>o.stat.push([k,null,null,v]);let m;
   // "Fire Damage +20%", "Fire Magical Damage +5%" and "Critical Damage +20%" are read further down; they aren't a damage bonus on every hit
   const gen=d.replace(/(?:Fire|Water|Wind|Earth)(?: Magical)? Damage\s*\+\d+(?:\.\d+)?%|Critical Damage\s*\+\d+(?:\.\d+)?%/gi,"");
   if((m=gen.match(/Damage(?: Increase)?:?\s*\+(\d+(?:\.\d+)?)%/i))||(m=gen.match(/^Self:\s*\+(\d+)%/i)))o.pct+=+m[1];
@@ -133,7 +134,7 @@ function skillFx(desc,c){const d=String(desc||""),o={mastery:0,pct:0,spCost:0,my
   if((m=d.match(/Holy Magic\s*\+(\d+)%/i)))o.myEle.Holy=(o.myEle.Holy||0)+ +m[1];
   if((m=d.match(/Physical vs (\w+)\s*\+(\d+)%/i)))o.physVs[m[2]?m[1]:""]=+m[2];
   d.replace(/((?:STR|AGI|VIT|INT|DEX|LUK)(?:,\s*(?:STR|AGI|VIT|INT|DEX|LUK))*)\s*\+(\d+)(%?)/g,(_,ks,v,pc)=>{ks.split(/,\s*/).forEach(k=>{k=k.toLowerCase();
-    const add=pc?Math.floor((statVal(c,k)||0)*v/100):+v;if(add)stat(k,add)})});
+    if(pc)o.statPct.push([k,+v]);else if(+v)stat(k,+v)})});
   if((m=d.match(/\bHIT(?: Rate)?\s*\+(\d+)/i)))stat("hit",+m[1]);
   if((m=d.match(/\bCRIT\s*\+(\d+(?:\.\d+)?)/i)))stat("crit",+m[1]);
   const fl=[...d.matchAll(/FLEE\s*\+(\d+)/gi)].map(x=>+x[1]);if(fl.length)stat("flee",SECOND(JOB())?fl[fl.length-1]:fl[0]);
@@ -150,15 +151,20 @@ function skillFx(desc,c){const d=String(desc||""),o={mastery:0,pct:0,spCost:0,my
   d.replace(/(Fire|Water|Wind|Earth)( Magical)? Damage\s*\+(\d+)%/g,(_,el,mag,v)=>{o.myEle[el]=(o.myEle[el]||0)+ +v;if(!mag)o.physEle[el]=(o.physEle[el]||0)+ +v});
   return o}
 // all effects from learned passives and switched-on buffs, for the current weapon
-function skillEffects(c){const out={mastery:[],pct:0,spCost:0,myEle:{},physEle:{},physVs:{},stat:[],buffStat:[]};if(!hasTree(c))return out;const S=skOf(JOB()),w=c.weapon;
+// your stats before any buff, which a skill's "DEX, AGI +12%" is a share of: the ones you typed, or what the build's gear and passives come
+// to. Not the ones on the page: those have the last redraw's buffs in them, this skill's own share too
+function statsBare(c,passive){if(c.mode!=="build")return k=>statIn(c,k)||0;
+  const F=BUILD.compute({...buildOf(c),baseLv:c.baseLv,jobLv:c.jobLv,skills:learned(c),today:todayUtc(),extra:passive},JOB(),aspdBase).fields;return k=>statIn(F,k)||0}
+function skillEffects(c){const pcts=[],out={mastery:[],pct:0,spCost:0,myEle:{},physEle:{},physVs:{},stat:[],buffStat:[]};if(!hasTree(c))return out;const S=skOf(JOB()),w=c.weapon;
   const take=(slug,cond,isBuff)=>{const s=S[slug],lv=skLv(c,slug);if(!s||lv<=0)return;const off=cond.w&&!cond.w.includes(w);if(off&&!cond.any)return;const fx=skillFx(skBuffTxt(s,lv),c);
     if(off){(isBuff?out.buffStat:out.stat).push(...fx.stat.filter(b=>cond.any.includes(b[0])));return}
     if(SK_ASPD[slug]){if(slug==="study")fx.stat=fx.stat.filter(b=>b[0]!=="aspd_percent");fx.stat.push(...SK_ASPD[slug](lv,c))}
-    if(fx.mastery)out.mastery.push({v:fx.mastery,races:cond.races||null});out.pct+=fx.pct;out.spCost+=fx.spCost;for(const k in fx.myEle)out.myEle[k]=(out.myEle[k]||0)+fx.myEle[k];for(const k in fx.physEle)out.physEle[k]=(out.physEle[k]||0)+fx.physEle[k];for(const k in fx.physVs)out.physVs[k]=(out.physVs[k]||0)+fx.physVs[k];
+    pcts.push(...fx.statPct);if(fx.mastery)out.mastery.push({v:fx.mastery,races:cond.races||null});out.pct+=fx.pct;out.spCost+=fx.spCost;for(const k in fx.myEle)out.myEle[k]=(out.myEle[k]||0)+fx.myEle[k];for(const k in fx.physEle)out.physEle[k]=(out.physEle[k]||0)+fx.physEle[k];for(const k in fx.physVs)out.physVs[k]=(out.physVs[k]||0)+fx.physVs[k];
     // the data's bonus lines (s.g) only for what the level's description doesn't give: Improve Dodge Lv10 is FLEE +30 (+40 after
     // the 2nd job), not that plus its per-level lines; Hilt Binding's STR +1 is only a line
     const got=new Set(fx.stat.map(b=>b[0]));(isBuff?out.buffStat:out.stat).push(...fx.stat);(s.g||[]).forEach(g=>(g.b||[]).forEach(b=>{if(!got.has(b[0]))(isBuff?out.buffStat:out.stat).push(b)}))};
-  for(const k in SK_PASSIVE)take(k,SK_PASSIVE[k],false);for(const k in SK_BUFF)if((c.buffs||{})[k]&&!pbOverOwn(k,c))take(k,SK_BUFF[k],true);return out}
+  for(const k in SK_PASSIVE)take(k,SK_PASSIVE[k],false);for(const k in SK_BUFF)if((c.buffs||{})[k]&&!pbOverOwn(k,c))take(k,SK_BUFF[k],true);
+  if(pcts.length){const st=statsBare(c,out.stat);pcts.forEach(([k,p])=>{const v=Math.floor(st(k)*p/100);if(v)out.buffStat.push([k,null,null,v])})}return out}
 // Sage options follow the skill tree when one is set: Spell Fist, Hindsight, Double Bolt and bolt levels are the learned ones
 const SG_BOLT={Fire:"fire-bolt",Water:"cold-bolt",Wind:"lightning-bolt"};
 function sageFromTree(c){if(JOB()!=="Sage"||!hasTree(c))return false;const g=G();
@@ -491,5 +497,7 @@ function applyConsumables(){setMx({eff:null});const c=C();if(!addOnTop(c))return
   setMx({eff:{atkTxt:`${atkSt}+${atkGear}`,matkTxt:`${matkSt}+${matkTot-matkSt}`,hitTxt:String(sumStat(c.hitTxt)+d("hit")+g("hit")),fleeTxt:String(sumStat(c.fleeTxt)+d("flee")+g("flee")),
     atkPct:num(c.atkPct)+g("atk_percent"),matkPct:num(c.matkPct)+g("matk_percent"),defTxt:`${ds+d("def")+vitDef}+${dh+g("def")}`,crit:num(c.crit)+d("crit")+g("crit"),aspd,aspdWk,maxHp:hp,maxSp:sp,st:tmp.st,intTxt:tmp.intTxt}})}
 // every step, in order, for the character the model works on (C()): its skills' effects, the Sage options its tree sets, its gear, then
-// consumables and buffs. Returns whether the skill tree sets the Sage options
-function deriveChar(){setMx({fx:skillEffects(C())});const sgTree=sageFromTree(C());applyBuild();charFill(C(),JOB());applyConsumables();return sgTree}
+// consumables and buffs. Returns whether the skill tree sets the Sage options. Nothing the last redraw worked out is read: a build's weapon
+// comes from its gear first, since the skills' effects and the buffs that need a weapon come before the build is added up
+function deriveChar(){setMx({fx:null,eff:null,build:null});const c=C();if(c.mode==="build")c.weapon=BUILD.weaponOf(buildOf(c).gear);
+  setMx({fx:skillEffects(C())});const sgTree=sageFromTree(C());applyBuild();charFill(C(),JOB());applyConsumables();return sgTree}

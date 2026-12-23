@@ -293,6 +293,8 @@ const BUILD=(()=>{
     (g.b||[]).forEach(b=>{const per=b[4],sk=ctx.skills&&b[6]?Math.floor((ctx.skills[b[6]]||0)/(b[7]||1)):1;const k=(per?Math.floor(ctx.refine/per):1)*lk*sk;if(k<=0)return;const bb=b.slice();bb[3]=(+b[3]||0)*k;apply(A,bb,src)})})}
 
   // ---- the whole build ----
+  // the right hand's weapon type
+  const weaponOf=gear=>{const w=gear&&gear.weapon&&item(gear.weapon.id);return w&&WTYPE[w.type]||"Bare hands"};
   // b = {baseLv, jobLv, base:{str..luk}, gear:{slot:{id, refine, cards:[ids]}}, stones?, special?, extra?, hpBase?, spBase?, skills?}; job = "Knight"
   function compute(b,job,aspdBase){
     const gear=b.gear||{},worn=[];let wpn=null,wpnL=null,shield=false,weaponAtk=0,gearAtk=0,gearMatk=0,refAtk=0,refMatk=0,refDef=0,gearDef=0,gearMdef=0;
@@ -300,7 +302,7 @@ const BUILD=(()=>{
     const w0=gear.weapon&&item(gear.weapon.id),bothHands=!!w0&&twoHanded(WTYPE[w0.type]);
     // ctx.weapon: the right hand's type for groups that need one (wt); ctx.today (b.today, "YYYY-MM-DD") for event options (ev)
     const A=blank(),lv=Math.max(1,+b.baseLv||1),jobLv=Math.max(1,+b.jobLv||1),ctxBase={baseLv:lv,jobSlug:String(job).toLowerCase(),firstSlug:String(FIRST_OF[job]||job).toLowerCase(),refineSum:0,
-      weapon:w0&&WTYPE[w0.type]||"Bare hands",today:b.today||null};
+      weapon:weaponOf(gear),today:b.today||null};
     SLOTS.forEach(s=>{const g=gear[s.k];const it=g&&item(g.id);if(!it)return;if(s.k==="shield"&&bothHands){A.unmodelled.push(`${it.name}: not counted, ${w0.name} takes both hands`);return}const r=Math.max(0,+g.refine||0);
       if(s.k.startsWith("head")&&worn.some(w=>w.it===it&&w.slot.startsWith("head")))return; // a multi-slot headgear counts once (two of the same dagger or accessory are two items)
       worn.push({it,r,slot:s.k,cards:(g.cards||[]).slice(0,it.slots||0).map(item).filter(Boolean)}); // only the item's own card slots
@@ -416,5 +418,5 @@ const BUILD=(()=>{
     for(const f of top)for(const cs of cardReadings(f.runs)){const r=read(f.it,cs),k=JSON.stringify(r);if(!seen.has(k)&&alts.length<ALT_MAX){seen.add(k);alts.push(r)}}
     return alts.length?{...best,alts}:best}
 
-  return {aspdCap,SLOTS,CARD_FOR,WTYPE,STAT6,FIRST_OF,SHIELD_ASPD,DUAL_W,LEFT_ASPD,dualOk,TWO_H,twoHanded,item,jobBonus,refineAt,status,raiseCost,statPoints,statSpent,vitDefAdd,compute,curve,parseOptions,OPTIONS,OPT_MAX,optRows,optText,optLines,optBad,optGear,optChoices,STONE_SLOTS,stone,stonesWorn,tamingEgg,readCardNames,readGearName}})();
+  return {aspdCap,SLOTS,CARD_FOR,WTYPE,STAT6,FIRST_OF,SHIELD_ASPD,DUAL_W,LEFT_ASPD,dualOk,TWO_H,twoHanded,item,jobBonus,refineAt,status,raiseCost,statPoints,statSpent,vitDefAdd,weaponOf,compute,curve,parseOptions,OPTIONS,OPT_MAX,optRows,optText,optLines,optBad,optGear,optChoices,STONE_SLOTS,stone,stonesWorn,tamingEgg,readCardNames,readGearName}})();
 if(typeof module!=="undefined")module.exports=BUILD;
