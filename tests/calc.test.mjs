@@ -48,6 +48,16 @@ t("the row cache's key holds every input but the monster, so none can be left ou
   assert.equal(run(`calcFor({char:KNIGHT,job:"Knight"},()=>rowPass(()=>{${f}();return ${f}()}))`), run(`calcFor({char:KNIGHT,job:"Knight"},${f})`));
 });
 
+t("a redraw's shared fights and buff sums give what each monster gives worked out alone, at any walking", () => {
+  const f = `()=>["Orc Warrior","Poring","Zombie"].flatMap(n=>{const m=MOBS.find(x=>x.name===n);return [null,"Fire"].flatMap(el=>[0,2,7.5].map(w=>withMx({el},()=>[mobRow0(m,w),weightKill(m),dropPct(),consSum("exp_base"),pbSum("pb_acd")])))})`;
+  const who = `{job:"Knight",char:{...KNIGHT,consItems:Object.fromEntries(CONS_PRESETS.map(x=>[x.name,true])),pbuffs:Object.fromEntries(PBUFF.map(b=>[b.k,{on:true}]))}}`;
+  const alone = run(`calcFor(${who},()=>JSON.stringify((${f})()))`);
+  assert.equal(run(`rowPass(()=>calcFor(${who},()=>JSON.stringify((${f})())))`), alone);
+  // another character inside the same redraw doesn't get this one's sums
+  assert.equal(run(`rowPass(()=>calcFor(${who},()=>{(${f})();return calcFor({job:"Knight",char:KNIGHT},()=>JSON.stringify((${f})()))}))`), run(`calcFor({job:"Knight",char:KNIGHT},()=>JSON.stringify((${f})()))`));
+  assert.notEqual(run(`calcFor({job:"Knight",char:KNIGHT},()=>JSON.stringify((${f})()))`), alone);
+});
+
 t("Improve Concentration is a share of the stats before any buff, however often the page redraws", () => {
   const hunter = mode => `calcFor({job:"Hunter",char:{mode:"${mode}",baseLv:75,jobLv:60,weapon:"Bow",atkTxt:"150+200",hitTxt:"300",intTxt:"10",preset:0,a:{...JOBS.Hunter.p[0]},
     st:{str:"10",agi:"90",vit:"20",dex:"90",luk:"20"},build:{base:{str:10,agi:90,vit:20,int:10,dex:90,luk:20},gear:{}},skills:{"improve-concentration":10,"owls-eye":10},buffs:BUFFS,pbuffs:PB}},()=>

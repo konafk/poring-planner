@@ -48,7 +48,8 @@ function showTab0(t,local){
   if(t==="mobinfo"||t==="mapinfo")t="maps";// the old Monster info and Maps tabs are Monsters & maps (a monster's details are its popup)
   if(![...document.querySelectorAll("[data-tabbtn]")].some(b=>b.dataset.tabbtn===t))t="home";
   document.querySelectorAll("[data-tab]").forEach(el=>el.hidden=!el.dataset.tab.split(" ").includes(t));TAB_ON=t;
-  if(t==="maps")renderMobs();
+  // its cards that renderAll left as they were (TAB_CARDS, render.js). At load renderAll draws them just after this
+  if(DREW_ALL)drawCards(t);if(t==="maps")renderMobs();
   document.querySelectorAll("[data-tabbtn]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tabbtn===t)));
   // Home has its own heading (the hero) instead of the page heading
   // the get started card lives on Home only, so Character and Session open on their own tools (on a phone it filled the first screen)
@@ -61,9 +62,8 @@ function showTab0(t,local){
   if(location.hash!=="#"+tabSlug(t)&&!location.hash.startsWith("#s="))try{history.replaceState(null,"",location.pathname+location.search+"#"+tabSlug(t))}catch(e){}
   // Where to farm (its best spots show on Home too) after the tab has drawn. At load renderAll draws it just after this
   if(DREW_ALL&&(t==="home"||t==="track"))farmLater();
-  if(t==="home"){renderHome();updAuto()}if(t==="news")renderNews();if(t==="ref")renderRef();if(t==="exp"){renderExp();expScroll()}
-  if(t==="char")renderGearCmp();
-  // the Session charts were drawn while hidden (no width to measure): redraw them at the width they now have
+  if(t==="home"){renderHome();updAuto()}if(t==="news")renderNews();if(t==="exp")expScroll();
+  // the Session charts are up to date but were drawn at another width (the window was resized since): redraw them at the one they have now
   if(t==="track"){const c=$("chart");if(+c.clientWidth&&chartW(c)!==c.viewBox.baseVal.width)setTimeout(renderTracker)}
   // renderAll only draws these while their tab is showing; the big ones again only when something was saved since
   if(t==="market")renderPrices();if(t==="items")redraw("items",renderItems);if(t==="equip")redraw("equip",renderEquipDb);if(t==="cards")redraw("cards",renderCardDb);if(t==="recipes")redraw("recipes",renderRecipes);if(t==="brew")renderBrew();if(t==="cook")renderCook();if(t==="healcalc")renderHealCalc();if(t==="aspd")renderAspdCalc();if(t==="mem")renderMem();if(t==="star")renderStar();if(t==="daily")renderDaily();if(t==="mvp")renderMvp();if(t==="affix")renderAffixItems();if(t==="ring")renderRing();if(t==="mskill")renderMsk();if(t==="refcalc"){RC_PX_TYPE="";renderRefCalc()}if(t==="skilltree")renderSkPlan(true);if(t==="stylist")renderStylist();

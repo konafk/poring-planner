@@ -17,6 +17,11 @@ const JOB=()=>MX.job||SET().job;
 // with the character looked up once for a whole pass (C() fills in missing fields each time it reads the saved one). What the pass works
 // out from it (fx, eff, build) stays after
 function withChar(char,fn){const k=MX.char;setMx({char});try{return fn()}finally{setMx({char:k})}}
+// ---- a pass: one redraw (rowPass, js/model.js). Nothing the model reads changes in it once deriveChar has run, so what's the same for every
+// monster is worked out once and kept until the pass ends ----
+let PASS=null;
+// kept per worked-out character: deriveChar makes a new MX.fx each time, so another one's (calcFor) or an older one is never used
+const passOf=(k,fn)=>{if(!PASS||!MX.fx)return fn();let o=PASS.get(MX.fx);if(!o)PASS.set(MX.fx,o={});return k in o?o[k]:o[k]=fn()};
 // a key for everything the model works on but the monster: numbers and words as they are, objects by which one it is
 const oid=(()=>{const ids=new WeakMap();let n=0;return o=>ids.get(o)||(ids.set(o,++n),n)})();
 const mxKey=()=>{let s="";const c=MX.char||C();for(const k in MX){if(k==="mob")continue;const v=k==="char"?c:MX[k];s+=(v!==null&&typeof v==="object"?"#"+oid(v):v)+"|"}return s};
