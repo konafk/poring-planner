@@ -2,6 +2,8 @@
 // log button opens it, and it pops up once on Home when there's a day newer than the last one you saw (js/updates.js).
 // Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
 const SITE_UPDATES=[
+  {date:"2026-12-23",items:[
+    "Roadmap: the 24 December update, with the Izlude memorial dungeon (moved up from January), the MVPs Hatii and Stormy Knight, and the Christmas and year-end events; level 90 stays in January"]},
   {date:"2026-12-22",items:[
     "Skill damage table: Meteor Storm, Envenom, Blitz Beat, Falcon Assault, Martyr's Reckoning, Guillotine Fist, Turn Undead and Duple Light added",
     "New attacks: Arrow Repel, Phantasmic Arrow, Charge Attack, Raging Palm Strike, the Glacier Fist combo, and Earth Spike for Mage",

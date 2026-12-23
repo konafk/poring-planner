@@ -17,13 +17,16 @@ const ROADMAP=[
 {when:"2026-11",name:"Noah's Tube",add:["Collaboration event: Noah's Tube"]},
 // from its maintenance notices (3 December, 1:00 to 6:00 AM UTC): events and a KP Shop collection, no new maps. What it ends is from the 26 November update
 {when:"2026-12-03",name:"Christmas events",add:["Event: Snowy Gifts Login Event","Event: White Festa 2026","Event: Find the Santa","KP Shop: Christmas Costume Collection","Ending with this maintenance: Black Friday's KP Shop discount and the Blacksmith's Blessing exchange"]},
-// the roadmap puts Lutie in January 2027 with the level-90 cap; Lutie opens on 10 December, the cap and the Izlude memorial stay in January.
+// the roadmap puts Lutie in January 2027 with the level-90 cap; Lutie opened on 10 December, the Izlude memorial comes on 24 December, the cap stays in January.
 // The rest from its maintenance reminder (10 December, from 1:00 AM UTC, no end time given)
 {when:"2026-12-10",name:"Lutie",add:["Lutie, Lutie Field and the Toy Factory","Event: Card Exchange Event","Coming 16 December: the 9 Days Advent Calendar, to 24 December","Ending with this maintenance: the A Hard Choice and Bug Extermination event quests"],
  regions:[{id:"lu",name:"Lutie",pre:["xma_"]}]},
+// from its maintenance reminder (24 December, from 1:00 AM UTC, no end time given), which doesn't mention Glast Heim. It only says "Level 80
+// Memorial Dungeon Equipment": Contingent gear is what other Zero servers have there (data/memorial.js LATER_RUNGS)
+{when:"2026-12-24",name:"Izlude memorial & Lutie MVPs",add:["Memorial dungeon: Izlude Undersea Dungeon 2F (Byalan Dungeon 2F)","Level 80 memorial dungeon equipment: likely Contingent gear, upgraded from Expedition gear with 50 Crystal of Blue Light and Jellostones","New MVPs: Hatii and Stormy Knight","Events: Ragnarok Zero Global Christmas Special 2026, Year End Rush, Song of Ice and Wind","Reset Cat returns","Potion and Gemstone Box feature","KP Shop: Wonder Costume Collection","Fixes: War of Emperium performance, and Elemental Converters not being used up correctly in Auto-Hunt","Ending with this maintenance: Card Exchange Event and Snowy Gifts Login Event"]},
 {when:"2026-12",name:"Glast Heim",add:["Glast Heim: the Monastery, Catacombs, caves, Underground Prison and Culvert"],
  regions:[{id:"gh",name:"Glast Heim",pre:["gl_","glast_"]}]},
-{when:"2027-01",name:"Level 90 & Izlude memorial",cap:{base:90},add:["Base level cap 90","Memorial dungeon: Izlude (Byalan Dungeon 2F, base Lv 80): Contingent gear, upgraded from Expedition gear with 50 Crystal of Blue Light and Jellostones"]},
+{when:"2027-01",name:"Level 90",cap:{base:90},add:["Base level cap 90"]},
 {when:"2027-02",name:"Marriage",add:["Marriage system","Niflheim and Turtle Island"],
  regions:[{id:"nf",name:"Niflheim",pre:["nif_","niflheim"]},{id:"tu",name:"Turtle Island",pre:["tur_"]}]},
 {when:"2027-03",name:"Gonryun",cap:{base:99},add:["Gonryun","Memorial dungeon: Sunken Ship"],
