@@ -10,14 +10,13 @@ const wkRun=(t,fn)=>{const k=WK;WK={t,steps:[],mute:0};try{const v=fn();return {
 // numbers in a step's words
 const wkN=(v,d=2)=>v==null||Number.isNaN(v)?"–":!isFinite(v)?"∞":(+v).toLocaleString("en-GB",{maximumFractionDigits:Math.abs(v)>=100?Math.min(d,1):d});
 // ---- attack model ----
-let EL_OVR=null;
 // a party Sage's Endow from Buffs from others ({el, lv, name}, the first ticked), and your weapon's element with it: the one you typed, else
 // the Endow's. Spell Fist and Hindsight hit with the bolt's element, so neither changes them
 // a party Sage's Volcano / Deluge / Whirlwind that counts (ticked, not your own switched on under Your skills): {el, pct}
-const pGround=(c=C())=>{const b=typeof PBUFF!=="undefined"&&PBUFF.find(x=>x.gel&&pbOn(x,c));return b?{el:b.gel,pct:PB_GROUND_PCT[pbLv(b,pbuffOf(c)[b.k])]}:null};
-const pEndow=(c=C())=>{const b=typeof PBUFF!=="undefined"&&PBUFF.find(x=>x.el&&pbTicked(x.k,c));return b?{el:b.el,lv:pbLv(b,pbuffOf(c)[b.k]),name:b.name}:null};
+const pGround=(c=C())=>{const b=PBUFF.find(x=>x.gel&&pbOn(x,c));return b?{el:b.gel,pct:PB_GROUND_PCT[pbLv(b,pbuffOf(c)[b.k])]}:null};
+const pEndow=(c=C())=>{const b=PBUFF.find(x=>x.el&&pbTicked(x.k,c));return b?{el:b.el,lv:pbLv(b,pbuffOf(c)[b.k]),name:b.name}:null};
 const wElNow=()=>(pEndow()||{}).el||C().wElem;
-const atkEl=()=>{const a=C().a;if(a.type==="spellfist")return EL_OVR||sfBolts()[0]||"Fire";return a.el==="W"?(EL_OVR||wElNow()):a.el};
+const atkEl=()=>{const a=C().a;if(a.type==="spellfist")return MX.el||sfBolts()[0]||"Fire";return a.el==="W"?(MX.el||wElNow()):a.el};
 // weapon endows: elemental converters (Fire/Water/Earth/Wind), Cursed Water (Shadow), the Lv.5 Aspersio Scroll (Holy), an Assassin's
 // Enchant Poison and a Sage's Endows change the weapon element for basic attacks and weapon-element skills. One is on at a time:
 // c.convEl picks it. With "" the maths tries each (and your weapon's own element) and takes the best per monster / map: the page no
@@ -34,14 +33,9 @@ const CONV_ITEMS={Fire:{ids:[12114],min:20},Water:{ids:[12115],min:20},Earth:{id
 // until then the card's own Lv box (c.convLv {el: Lv}), the top level by default. Lv 0 (not learned in the tree): that element's converter
 const CONV_SKILL={Poison:{sl:"enchant-poison"},Fire:{sl:"endow-blaze",ids:[6360]},Water:{sl:"endow-tsunami",ids:[6361]},
   Wind:{sl:"endow-tornado",ids:[6362]},Earth:{sl:"endow-quake",ids:[6363]}};
-const convSk=el=>CONV_SKILL[el]&&skOf(state.job)[CONV_SKILL[el].sl];
+const convSk=el=>CONV_SKILL[el]&&skOf(JOB())[CONV_SKILL[el].sl];
 const convSkLv=el=>{const s=convSk(el),c=C();if(!s)return 0;if(hasTree(c))return Math.min(s.max,skLv(c,s.slug));
   const v=(c.convLv||{})[el];return v==null||v===""?s.max:Math.max(0,Math.min(s.max,Math.round(num(v))))};
-// the Lv box sets the level. With a skill tree it raises the skill (and what it needs) or lowers it, which the tree refuses while a
-// learned skill still needs it (returns why); without one it is the box's own level. Picking a level casts the skill again
-function setConvLv(el,lv){const s=convSk(el),c=C();if(!s)return null;lv=Math.max(1,Math.min(s.max,Math.round(num(lv))));setConvItem(el,false);
-  if(!hasTree(c)){c.convLv={...(c.convLv||{}),[el]:lv};return null}
-  if(lv>skLv(c,s.slug)){raiseSkill(c,s.slug,lv);return null}return lowerSkill(c,s.slug,lv)}
 // having the skill doesn't take the converter away: c.convItem {el: true} uses that element's converter instead (its box's "converter",
 // or the converter's Element tile), leaving the skill's level as it is
 const convItemOn=el=>!!CONV_ITEMS[el]&&!!(C().convItem||{})[el];
@@ -67,20 +61,13 @@ const convLabel=by=>convFixed()?convName(convFixed()):`best weapon element ${by}
 const convUsesHr=el=>convIds(el).length&&convMin(el)>0?60/convMin(el):0;
 // an item from players at what you typed; a skill's Point at the NPC's price (data/shops.js), less Discount when the account buys with it
 const convNpc=el=>convIsSk(el);
-const convItemPrice=(el,id)=>convNpc(el)?(shopPrice(id)||0)*discMul():state.prices[id]>0?state.prices[id]:0;
+const convItemPrice=(el,id)=>convNpc(el)?(shopPrice(id)||0)*discMul():SET().prices[id]>0?SET().prices[id]:0;
 const convPrice=el=>convIds(el).reduce((t,id)=>t+convItemPrice(el,id),0);
-// the Element tiles (Buffs): each element's skill (learned) and converter, one ticked at a time
-function renderConvTiles(c=C()){const now=c.converters&&convFixed()?convFixed()+(convSkLv(convFixed())>0&&convItemOn(convFixed())?":item":""):"";
-  const item=el=>{const id=(CONV_ITEMS[el]||{ids:[]}).ids[0];return [el+(convSkLv(el)>0?":item":""),el,/converter/.test(convName(el))||convSkLv(el)>0?`${el} converter`:convName(el),id?itemIcon(id):""]};
-  const rows=[...convEls().flatMap(el=>convSkLv(el)>0?[[el,el,convSk(el).name.trim(),iconHtml("skill",convSk(el).slug)],...(CONV_ITEMS[el]?[item(el)]:[])]:[item(el)])];
-  $("convTiles").innerHTML=rows.map(([v,el,name,ico])=>`<div class="eqrow" data-conv="${v}"><label class="bar pbName"><input type="checkbox" data-f="on" ${v===now?"checked":""}>${ico}${esc(name)}</label>
-    <span class="note">Weapon element <span class="el ${el}">${el}</span></span></div>`).join("")}
-const convElNow=()=>convOn()?EL_OVR||convFixed():"";
+const convElNow=()=>convOn()?MX.el||convFixed():"";
 const convCostHr=()=>{const el=convElNow();return el&&el!==wElNow()?convUsesHr(el)*convPrice(el):0};
 // a skill's SP: recast as it runs out (none when your weapon has that element already)
 const convSpPerSec=()=>{const el=convElNow(),lv=el&&el!==wElNow()&&convIsSk(el)?convSkLv(el):0;if(!lv)return 0;const r=convSkRow(el,lv);return r.sec?r.sp*spCostMul()/r.sec:0};
 const elOptions=()=>C().a.type==="spellfist"?(sfBolts().length?sfBolts():[null]):convOn()?(convFixed()?[convFixed()]:convAll()):[null];
-const withEl=(el,fn)=>{const k=EL_OVR;EL_OVR=el;try{return fn()}finally{EL_OVR=k}};
 const elTag=el=>el&&(convOn()||C().a.type==="spellfist")?` <span class="el ${el}">${el}</span>`:"";
 // element-table rate of an attack element against a monster (Reference tab): green above 100%, amber below, red when it can't hurt
 const elRateCls=v=>v<=0?"bad":v>100?"good":v<100?"warnc":"";
@@ -88,12 +75,12 @@ const elRateTxt=v=>v<=0?"0% ✕":v+"%";
 const elRateHtml=(el,v)=>`<span class="el ${el}">${el}</span> <span class="${elRateCls(v)}">${elRateTxt(v)}</span>`;
 // ASPD potion adds a flat bonus to your status window ASPD (Zero cap 190, 193 from base Lv 100: BUILD.aspdCap); its cost counts against zeny/hr
 // damage maths read cf(k): the typed (or built) stat plus consumables, see applyConsumables
-let EFF=null;const cf=k=>EFF&&EFF[k]!==undefined?EFF[k]:C()[k];
-// the potion and buffs reach ASPD through their bonus lines (build-ui.js aspdBuffLines), so cf("aspd") already has them
+const cf=k=>MX.eff&&MX.eff[k]!==undefined?MX.eff[k]:C()[k];
+// the potion and buffs reach ASPD through their bonus lines (derive.js aspdBuffLines), so cf("aspd") already has them
 const aspdEff=()=>{const v=Math.min(BUILD.aspdCap(C().baseLv),Math.max(100,num(cf("aspd"),170)));if(WK)aspdWk(v);return v};
-// the working of ASPD: Build from gear writes its steps (BUILD_LAST.aspdWk, build.js), buffs on a typed status window theirs (EFF.aspdWk)
-function aspdWk(v){const c=C(),s=t=>wk("aspd",...t),B=c.mode==="build"&&BUILD_LAST&&BUILD_LAST.aspdWk,E=EFF&&EFF.aspdWk;
-  if(B){s([`Base ASPD: ${state.job} with ${c.weapon==="Bare hands"?"bare hands":"a "+String(c.weapon).toLowerCase()}`,B.ab]);
+// the working of ASPD: Build from gear writes its steps (MX.build.aspdWk, build.js), buffs on a typed status window theirs (MX.eff.aspdWk)
+function aspdWk(v){const c=C(),s=t=>wk("aspd",...t),B=c.mode==="build"&&MX.build&&MX.build.aspdWk,E=MX.eff&&MX.eff.aspdWk;
+  if(B){s([`Base ASPD: ${JOB()} with ${c.weapon==="Bare hands"?"bare hands":"a "+String(c.weapon).toLowerCase()}`,B.ab]);
     if(B.shield)s(["− shield",B.shield]);if(B.dual)s([`− left-hand ${String(c.lw).toLowerCase()}`,B.dual]);
     s(["+ AGI and DEX: √(AGI² / 2 + DEX² / "+(RANGED.includes(c.weapon)?7:5)+") / 4",B.term,"",`AGI ${B.agi}, DEX ${B.dex}`]);
     if(B.mod)s([`+ potion and skill ASPD ${wkN(B.mod)} × AGI ${B.agi} / 200`,B.mod*B.agi/200]);
@@ -109,7 +96,7 @@ function aspdWk(v){const c=C(),s=t=>wk("aspd",...t),B=c.mode==="build"&&BUILD_LA
   s([`= ASPD (kept within 100–${BUILD.aspdCap(c.baseLv)})`,v,"",`${wkN(1000/((200-v)*20))} attacks a second: 1000 / ((200 − ASPD) × 20)`])}
 // Merchant line: Overcharge raises what NPCs pay you, Discount cuts what NPCs charge you; Lv 1–10 give 7, 9, … 23, 24% in Zero,
 // read from the learned level's description in data/skills.js ("Markup rate: 24%", "Discount rate: 24%")
-const skRate=slug=>{const lv=skLv(C(),slug);if(!lv)return 0;for(const t of SKILLS[state.job]||[])for(const s of t.skills)if(s.slug===slug){const r=String((s.lv[lv-1]||[])[7]||"").match(/(\d+)%/);return r?+r[1]:0}return 0};
+const skRate=slug=>{const lv=skLv(C(),slug);if(!lv)return 0;for(const t of SKILLS[JOB()]||[])for(const s of t.skills)if(s.slug===slug){const r=String((s.lv[lv-1]||[])[7]||"").match(/(\d+)%/);return r?+r[1]:0}return 0};
 const ocMul=()=>1+skRate("overcharge")/100;
 // Discount only helps with what you buy from an NPC: untick "from NPCs" when you buy SP items and potions from players
 // Discount on what you buy from NPCs (ASPD potion, skill items, Custom HP / SP items): the account's Buy with Discount box, taken as
@@ -123,7 +110,7 @@ const discPct=()=>Math.max(recDisc()?DISC_LV10:0,ownDisc());
 const discMul=()=>1-discPct()/100;
 // the ASPD potion: the Tool Dealer's price for the one in use (data/shops.js), 30 minutes each (the user, 14 November 2026)
 const POT_MIN=30;
-const potPrice=(c=C())=>{const k=potKey(c);return k&&typeof shopPrice==="function"?shopPrice(ASPD_POT[k].id)||0:0};
+const potPrice=(c=C())=>{const k=potKey(c);return k?shopPrice(ASPD_POT[k].id)||0:0};
 const potOnlyHr=()=>C().potOn?60/POT_MIN*potPrice()*discMul():0;
 // zeny per hour spent on the ASPD potion (consumables carry no price; Blessing of Yggdrasil takes Stappy's daily Yggdrasil Dew or a Zelstar)
 const potCostHr=()=>potOnlyHr();
@@ -133,7 +120,7 @@ const atkPerSec=()=>{const a=aspdEff();return 1000/((200-a)*20)};
 // seconds per use: basic attacks follow ASPD; skills take cast + delay but can't beat your attack speed
 // variable cast time factor: 1 − sqrt((2·DEX + INT) / 530), 0 at 530 (uses your DEX if typed)
 // a party buff's variable cast cut (Suffragium, Magic Strings) on top of the DEX / INT one
-const pbVct=()=>typeof pbSum==="function"?Math.max(0,1-pbSum("pb_vct")/100):1;
+const pbVct=()=>Math.max(0,1-pbSum("pb_vct")/100);
 const vctFactor=()=>{const c=C();const dex=statVal(c,"dex");if(dex==null)return pbVct();return Math.max(0,1-Math.sqrt((2*dex+statVal(c,"int"))/530))*pbVct()};
 // a card ticked in the Cards rows that build mode already has in your gear (its own lines count from there)
 const cardInGear=(c,ids)=>c.mode==="build"&&gearCards(c).some(id=>ids.includes(id));
@@ -165,10 +152,10 @@ const castSec=(vk=1)=>{const c=C(),a=c.a,vp=num(c.vctPct)-vctCards();
   return Math.max(0,base*(1-f)*vctFactor()*(1-vp/100))*vk+Math.max(0,(base*f-num(c.fctSec))*(1-fctPctEff()/100))};
 // a hit that lands while you cast interrupts it and you start again (SP is only spent on a cast that finishes). With λ hits landing per
 // second from the monster in play, a T-second cast takes (e^(λT) − 1)/λ on average. Not with Phen or Bloody Butterfly
-const castEff=(T=castSec())=>{if(T<=0||noBreak())return T;const l=hitsOnYou(SG_MOB||calcMob());return l>0?Math.expm1(l*T)/l:T};
+const castEff=(T=castSec())=>{if(T<=0||noBreak())return T;const l=hitsOnYou(MX.mob||calcMob());return l>0?Math.expm1(l*T)/l:T};
 // delay after a skill: the longer of the after-cast delay (cut by after-cast delay %) and the skill's own cooldown (the % doesn't touch it).
 // Presets carry both (a.gcd, a.cd); a typed "Delay after" is an after-cast delay
-const delaySec=()=>{const a=C().a,k=1-(num(C().acdPct)+(typeof pbSum==="function"?pbSum("pb_acd"):0))/100;
+const delaySec=()=>{const a=C().a,k=1-(num(C().acdPct)+pbSum("pb_acd"))/100;
   return a.cd!=null||a.gcd!=null?Math.max(0,num(a.gcd)*k,num(a.cd)):Math.max(0,num(a.delay)*k)};
 // your attack interval runs from the start of the cast: a skill takes cast + delay or the attack interval, whichever is longer
 const useSec=()=>{const a=C().a;if(a.type==="auto"||a.type==="spellfist")return 1/atkPerSec();const u=plainUseSec();return fsUsed()?fsUseSec():u};
@@ -179,7 +166,7 @@ const FS_USES=5;
 const fsRow=()=>skRowOf("foresight",1)||[1,null,null,0,1000];
 const fsCastSec=()=>{const r=fsRow(),c=C();return Math.max(castEff(Math.max(0,num(r[3])/1000*vctFactor()*(1-(num(c.vctPct)-vctCards())/100))+Math.max(0,(num(r[4])/1000-num(c.fctSec))*(1-fctPctEff()/100))),1/atkPerSec())};
 const fsUseSec=()=>Math.max(castEff(castSec(0.5))+delaySec(),1/atkPerSec(),0.1)+fsCastSec()/FS_USES;
-const fsAble=()=>{const c=C(),t=c.a.type;return state.job==="Sage"&&!!G().fsOn&&(t==="magic"||t==="phys")&&castSec(0)<castSec()&&(!hasTree(c)||skLv(c,"foresight")>0)};
+const fsAble=()=>{const c=C(),t=c.a.type;return JOB()==="Sage"&&!!G().fsOn&&(t==="magic"||t==="phys")&&castSec(0)<castSec()&&(!hasTree(c)||skLv(c,"foresight")>0)};
 const fsUsed=()=>fsAble()&&fsUseSec()<plainUseSec();
 // base-level skills: × BaseLv/100 only above Lv100, except the three Zero skills missing that check (blvBug, see game.js)
 // cart skills (Cart Revolution): +a.cart % per 8,000 cart weight, capped at a full 8,000 cart
@@ -242,10 +229,10 @@ const bonusParts=(m,magic=false)=>{const c=C();let post=1,full=1+num(c.dmgBonus)
   {const k=magic?"magic_dmg":isRangedHit(c.a,c.weapon)?"range_dmg":"";full*=1+consSum(k)/100;P&&pt("full",magic?"magic damage from consumables":"ranged damage from consumables",1+consSum(k)/100)}
   // learned passives and buffs: physical damage % (Advanced Katar Mastery, Power Thrust), element % for spells (Endow, Volcano...)
   // and, for an element's plain "Damage" bonus (Volcano, Deluge, Whirlwind), for physical attacks of that element too
-  if(SKFX){if(!magic){full*=1+SKFX.pct/100;post*=1+(SKFX.physEle[atkEl()]||0)/100;P&&(pt("full","physical damage from your skills",1+SKFX.pct/100),pt("post",`${atkEl()} damage from your skills`,1+(SKFX.physEle[atkEl()]||0)/100))}
-    else{post*=1+(SKFX.myEle[atkEl()]||0)/100;P&&pt("post",`${atkEl()} spells from your skills`,1+(SKFX.myEle[atkEl()]||0)/100)}}
+  if(MX.fx){if(!magic){full*=1+MX.fx.pct/100;post*=1+(MX.fx.physEle[atkEl()]||0)/100;P&&(pt("full","physical damage from your skills",1+MX.fx.pct/100),pt("post",`${atkEl()} damage from your skills`,1+(MX.fx.physEle[atkEl()]||0)/100))}
+    else{post*=1+(MX.fx.myEle[atkEl()]||0)/100;P&&pt("post",`${atkEl()} spells from your skills`,1+(MX.fx.myEle[atkEl()]||0)/100)}}
   // Basilica: physical damage vs Undead (by race or element)
-  if(SKFX&&!magic)for(const k in SKFX.physVs||{})if(m.race===k||m.el===k){post*=1+SKFX.physVs[k]/100;P&&pt("post",`vs ${k} from your skills`,1+SKFX.physVs[k]/100)}
+  if(MX.fx&&!magic)for(const k in MX.fx.physVs||{})if(m.race===k||m.el===k){post*=1+MX.fx.physVs[k]/100;P&&pt("post",`vs ${k} from your skills`,1+MX.fx.physVs[k]/100)}
   // a party Sage's Endow: +Lv% to your spells of its element (not on top of your own Endow buff of that element)
   if(magic){const pe=pEndow(c),own=pe&&CONV_SKILL[pe.el]&&CONV_SKILL[pe.el].sl;if(pe&&pe.el===atkEl()&&!((c.buffs||{})[own]&&skLv(c,own))){post*=1+pe.lv/100;P&&pt("post",`a party Sage's ${pe.name}`,1+pe.lv/100)}}
   // a party Sage's ground skill: its element's damage, physical and spells
@@ -262,12 +249,12 @@ const expGear=m=>{const c=C();return c.bx?(c.bx.exp.all||0)+((c.bx.exp.race||{})
 // matching the in-game kills noted at partyN). Gear EXP and the Base EXP % box (state.bonus: what's over 100%) count for base and
 // job EXP; a consumable's "EXP +X%" is base EXP only and "Job EXP +X%" job EXP only
 const partyCut=(v,s=cur())=>Math.floor(v*(100+partyBonus(s))/100/partyN(s));
-const killExp=(m,s=cur())=>{const pc=partyCut(m.exp,s),b=expGear(m)+num(state.bonus)+consSum("exp_base"),v=Math.floor(pc*(1+b/100));
+const killExp=(m,s=cur())=>{const pc=partyCut(m.exp,s),b=expGear(m)+num(SET().bonus)+consSum("exp_base"),v=Math.floor(pc*(1+b/100));
   if(WK){const w=(...q)=>wk("exp",...q);w(`${m.name}'s base EXP`,m.exp);if(pc!==m.exp)w(`your party share: × (100 + ${partyBonus(s)})% ÷ ${partyN(s)}, round down`,pc);
-    if(b)w(`× EXP +${wkN(b)}%, round down`,v,"",[expGear(m)?`gear ${wkN(expGear(m))}%`:"",num(state.bonus)?`the Base EXP box ${wkN(num(state.bonus))}%`:"",consSum("exp_base")?`consumables ${wkN(consSum("exp_base"))}%`:""].filter(Boolean).join(" + ")+" (added together)");
+    if(b)w(`× EXP +${wkN(b)}%, round down`,v,"",[expGear(m)?`gear ${wkN(expGear(m))}%`:"",num(SET().bonus)?`the Base EXP box ${wkN(num(SET().bonus))}%`:"",consSum("exp_base")?`consumables ${wkN(consSum("exp_base"))}%`:""].filter(Boolean).join(" + ")+" (added together)");
     w("= EXP a kill",v)}
   return v};
-const killJobExp=(m,s=cur())=>Math.floor(partyCut(m.job,s)*(1+(expGear(m)+num(state.bonus)+consSum("exp_job"))/100));
+const killJobExp=(m,s=cur())=>Math.floor(partyCut(m.job,s)*(1+(expGear(m)+num(SET().bonus)+consSum("exp_job"))/100));
 // each kind of cut counts only down to −70% (official guide, Option Maximum Limit System); more of it does nothing
 const TAKEN_CAP=-70,takenPct=v=>Math.max(TAKEN_CAP,v||0);
 // a party's Acoustic Rhythm adds Earth, Water, Fire and Wind resistance to gear's
@@ -275,7 +262,7 @@ const TAKEN_CAP=-70,takenPct=v=>Math.max(TAKEN_CAP,v||0);
 const RANGED_FROM=4;
 const mobRanged=m=>!!m&&m.range!=null&&m.range>=RANGED_FROM;
 const mobMelee=m=>!!m&&m.range!=null&&m.range<RANGED_FROM;
-const takenMul=m=>{const c=C(),pv=(1+provPct(m,"pb_prov_dmg")/100)*(1-(typeof pbSum==="function"?pbSum("pb_atk_cut"):0)/100);if(!c.bx)return pv;const t=c.bx.taken,el=m.el||"Neutral",res=["Earth","Water","Fire","Wind"].includes(el)&&typeof pbSum==="function"?pbSum("pb_res4"):0;
+const takenMul=m=>{const c=C(),pv=(1+provPct(m,"pb_prov_dmg")/100)*(1-pbSum("pb_atk_cut")/100);if(!c.bx)return pv;const t=c.bx.taken,el=m.el||"Neutral",res=["Earth","Water","Fire","Wind"].includes(el)?pbSum("pb_res4"):0;
   return (1+takenPct(t.race[m.race])/100)*(1+takenPct((t.size||{})[m.size])/100)*(1+takenPct((t.ele[el]||0)-res)/100)*(1+takenPct(t.kind[m.boss?"boss":"normal"])/100)*(mobRanged(m)?1+takenPct(c.bx.rangedTaken)/100:1)*pv};
 // ignore DEF / MDEF %: lowers the monster's hard defence before the (4000+DEF)/(4000+10·DEF) or (1000+MDEF)/(1000+10·MDEF) factor
 // ignOf: the plain ignore % plus gear that ignores it only against the monster's race, size, element or boss / normal (bx.ign)
@@ -283,9 +270,9 @@ const ignOf=(k,m)=>{const c=C(),I=c.bx&&c.bx.ign&&c.bx.ign[k];let v=num(c[k==="d
   if(I&&m)v+=(I.race[m.race]||0)+(I.size[m.size]||0)+(I.ele[m.el||"Neutral"]||0)+(I.kind[m.boss?"boss":"normal"]||0);return Math.min(100,Math.max(0,v))};
 // Provoke (Buffs): a monster it works on (not a boss, not Undead) and how much it takes off its DEF / adds to its damage, in %
 const provMob=m=>!!m&&!m.boss&&m.race!=="Undead"&&m.el!=="Undead";
-const provPct=(m,t)=>provMob(m)&&typeof pbSum==="function"?pbSum(t):0;
+const provPct=(m,t)=>provMob(m)&&pbSum(t);
 // the other effects on the monster from Buffs: Signum Crucis (Demon and Undead), Mind Breaker, the Divests
-const pbMob=t=>typeof pbSum==="function"?pbSum(t):0;
+const pbMob=t=>pbSum(t);
 const sigPct=m=>!!m&&(m.race==="Demon"||m.race==="Undead"||m.el==="Undead")?pbMob("pb_sig_def"):0;
 const mobDefMul=m=>(1-provPct(m,"pb_prov_def")/100)*(1-sigPct(m)/100);
 const effDef=m=>(m.def||0)*(1-ignOf("def",m)/100)*mobDefMul(m)*(1-pbMob("pb_def_cut")/100);
@@ -323,10 +310,10 @@ const frontAtk=()=>atkParts().st*(dualOn()&&C().a.type!=="auto"?1:2);
 // a basic attack hits with both hands: the right × Righthand Mastery (50 + 10 × Lv)%, the left × Lefthand Mastery (30 + 10 × Lv)%,
 // after DEF. The left hand's status ATK isn't doubled, Double Attack repeats only the right hand, and skills use the right hand only.
 // Without a skill tree both masteries count as Lv 5 (100% / 80%)
-const dualOn=(c=C())=>BUILD.dualOk(state.job,c.weapon,c.lw);
+const dualOn=(c=C())=>BUILD.dualOk(JOB(),c.weapon,c.lw);
 const handPct=()=>{const c=C(),t=hasTree(c),lv=k=>t?skLv(c,k):5;return {right:50+10*lv("righthand-mastery"),left:30+10*lv("lefthand-mastery")}};
 const dualHit=()=>dualOn()&&C().a.type==="auto";
-const leftEl=()=>EL_OVR||(pEndow()||{}).el||C().lwElem||"Neutral";
+const leftEl=()=>MX.el||(pEndow()||{}).el||C().lwElem||"Neutral";
 const mobSoftDef=m=>Math.max(0,Math.floor(((m.lv||0)+(m.vit||0)*(1-pbMob("pb_vit_cut")/100))/2*mobDefMul(m)));
 const mobSoftMdef=m=>Math.max(0,Math.floor(((m.lv||0)+(m.int||0)*(1-pbMob("pb_int_cut")/100))/4));
 // "Your hit %": skill % after element, size and your bonuses, as a share of your full ATK (before monster DEF/MDEF)
@@ -338,7 +325,7 @@ const hitPctOf=m=>{const a=C().a;if(a.falcon)return elemMult(m,"Neutral");if(a.t
 const hitChance=m=>{const a=C().a;if(a.type==="magic"||a.type==="spellfist"||a.falcon||a.mr){WK&&wk("hit",a.type==="magic"?"Spells always land":a.type==="spellfist"?"Spell Fist's bolts always land (its physical hit rolls on its own)":a.falcon?"The falcon always hits":"Martyr's Reckoning always hits",100,"%"),wk("hit","= hit chance",100,"%");return 100}
   const da=daSkill().hit;if(m.hit100==null){const v=Math.min(100,95+da);WK&&(wk("hit","No HIT data for this monster: 95% is used",95,"%"),da&&wk("hit",`+ Double Attack Lv ${daSkill().lv}`,da,"%"),wk("hit","= hit chance (at most 100%)",v,"%"));return v}
   const h=sumStat(cf("hitTxt")),x=100+h-m.hit100+da,v=Math.max(5,Math.min(100,x));
-  if(WK){const s=(...q)=>wk("hit",...q);s("Start at 100%",100,"%");s("+ your HIT",h,"",EFF&&EFF.hitTxt!==undefined&&sumStat(C().hitTxt)!==h?`status window ${wkN(sumStat(C().hitTxt))}, with your buffs`:"the status window's");
+  if(WK){const s=(...q)=>wk("hit",...q);s("Start at 100%",100,"%");s("+ your HIT",h,"",MX.eff&&MX.eff.hitTxt!==undefined&&sumStat(C().hitTxt)!==h?`status window ${wkN(sumStat(C().hitTxt))}, with your buffs`:"the status window's");
     s("− the HIT the monster needs to always be hit",m.hit100,"","with that much HIT you never miss it");if(da)s(`+ Double Attack Lv ${daSkill().lv} (basic attacks with a dagger)`,da,"%");
     s("= hit chance (5% to 100%)",v,"%",x!==v?`${wkN(x)}% before the limit`:"")}
   return v};
@@ -428,7 +415,7 @@ const physAcDmg=(m,x)=>withAtk({...BASIC,name:x.phys,type:"phys",pct:x.skill,hit
 const cardAcDmg=m=>C().a.type!=="auto"?0:cardAcs().reduce((t,x)=>t+(x.spell?spellDmg(m,spellAt(x.spell,x.lv)):x.phys?physAcDmg(m,x):0)*x.ch,0);
 const lexCh=()=>C().a.type!=="auto"?0:cardAcs().filter(x=>x.lex).reduce((t,x)=>t+x.ch,0);
 // Impositio Manus from Owl Duke: ATK +15 (Lv3) while up, the share of the time it's up over 120 s of swings; nothing when a Priest's is on
-const impoAtk=()=>{const x=cardAcs().find(y=>y.impo);if(!x||C().a.type!=="auto"||typeof pbuffOf==="function"&&(pbuffOf(C()).impositio||{}).on)return 0;
+const impoAtk=()=>{const x=cardAcs().find(y=>y.impo);if(!x||C().a.type!=="auto"||(pbuffOf(C()).impositio||{}).on)return 0;
   return 5*x.lv*(1-Math.pow(1-x.ch,atkPerSec()*120))};
 const procPerUse=m=>{const p=acDmg(m)*acChance()+dlDmg(m)+autoBlitzDmg(m)+cardAcDmg(m),lx=lexCh();return lx?p+lx*(wkM(perUse,m)+p):p};
 // cards that cast when a physical hit on you lands (build mode, each copy rolling on its own), at the reported chances: Dark Lord's Meteor
@@ -544,7 +531,7 @@ const spRecPct=()=>{const c=C();return c.bx?num(c.bx.spRec):0};
 // worked out from Max SP, INT and SP Recovery gear; C().spRegen only pins a tick in tests (saves drop it, state.js)
 const spRegen8=()=>{if(num(C().spRegen)>0)return num(C().spRegen);const i=statVal(C(),"int"),ms=Math.floor(num(cf("maxSp"))/100),ii=Math.floor(i/6),hi=i>=120?Math.floor((i-120)/2)+4:0;const r=1+ms+ii+hi;
   // Magnificat (a party Priest's): natural SP regen ×2
-  const mg=typeof pbSum==="function"&&pbSum("pb_sp_regen2")>0?2:1,v=(spRecPct()?Math.floor(r*(1+spRecPct()/100)):r)*mg;
+  const mg=pbSum("pb_sp_regen2")>0?2:1,v=(spRecPct()?Math.floor(r*(1+spRecPct()/100)):r)*mg;
   WK&&wk("sp","Natural SP regen every 8 s",v,"",`1 + Max SP ${wkN(num(cf("maxSp")))} / 100 (${ms}) + INT ${i} / 6 (${ii})${hi?` + ${hi} for INT over 120`:""}${spRecPct()?`, × SP recovery +${spRecPct()}% from gear, round down`:""}${mg>1?", × 2 Magnificat":""}`);
   return v};
 // HP: natural regen is floor(VIT/5) + max(1, floor(MaxHP/200)) per 6s (rAthena, not checked in game), unless typed;
@@ -556,12 +543,12 @@ const hpRegen6=()=>{if(num(C().hpRegen6)>0)return num(C().hpRegen6);const r=Math
 // Vitata Card's +25% counts when ticked; build mode counts it from the card's own line in your gear
 const vitInGear=c=>cardInGear(c,[4053]);
 const vitPct=()=>C().mode!=="build"&&CRD().vitata?num(CRD().spBonus):0;
-// consumables' and buffs from others' lines the status window doesn't show (parseCons and PBUFF in build-ui.js): "SP consumption −x%" and HP / SP restored over time
+// consumables' and buffs from others' lines the status window doesn't show (parseCons and PBUFF in derive.js): "SP consumption −x%" and HP / SP restored over time
 // (only your own rows make them; summed once per change of those rows, as regen is asked for on every monster)
 let CONS_SUM={k:null,v:{}};
 const consSum=t=>{const c=C(),rows=ownRows(c),k=rows.map(r=>r.eff).join("\n");
   if(CONS_SUM.k!==k){const v={};rows.forEach(r=>parseCons(r.eff).lines.forEach(([x,,,n])=>v[x]=(v[x]||0)+num(n)));CONS_SUM={k,v}}return (CONS_SUM.v[t]||0)+pbSum(t)};
-const spCostMul=()=>{const c=C();return Math.max(0,1+(c.bx?num(c.bx.spCost):0)/100+(SKFX?SKFX.spCost:0)/100+vitPct()/100+consSum("sp_cost_percent")/100+pbSum("pb_sp_cost")/100)};
+const spCostMul=()=>{const c=C();return Math.max(0,1+(c.bx?num(c.bx.spCost):0)/100+(MX.fx?MX.fx.spCost:0)/100+vitPct()/100+consSum("sp_cost_percent")/100+pbSum("pb_sp_cost")/100)};
 // SP / HP per second from consumables such as Small Mana Potion (5% of Max SP every 5 s); like cards it keeps going when you're overweight
 const consSPPerSec=()=>consSum("sp_regen")+consSum("sp_regen_pct")*num(cf("maxSp"))/100;
 const consHPPerSec=()=>consSum("hp_regen")+consSum("hp_regen_pct")*num(cf("maxHp"))/100;
@@ -573,7 +560,7 @@ const ihrPer10=()=>{const l=skLv(C(),"increase-hp-recovery");return l>0?Math.flo
 // m: the monster in play, whose poison stops natural regen and Increase HP Recovery part of the time (poisonUp)
 // gearPer10: gear's HP every 10 s (c.bx.hpPer10, build mode: the Recovery Stone (Middle)), alongside Increase HP Recovery's
 const gearPer10=()=>num((C().bx||{}).hpPer10);
-const hpRegenPerSec=(m=SG_MOB||calcMob())=>(hpRegen6()/6+(ihrPer10()+gearPer10())/10)*(1-poisonUp(m))+consHPPerSec();
+const hpRegenPerSec=(m=MX.mob||calcMob())=>(hpRegen6()/6+(ihrPer10()+gearPer10())/10)*(1-poisonUp(m))+consHPPerSec();
 // SP the attack itself costs per second (Spell Fist: its upkeep); defSP adds Energy Coat and Vitata's heals against the monster in play
 // Guillotine Fist spends all your SP (Max SP each use), whatever SP cost cuts you have
 // gear's SP cost for one skill (build mode, c.bx.spOf / spPctOf: Job Essences), when the name has it: flat SP, and % added to the others
@@ -589,13 +576,13 @@ const skillSPPerSec=()=>{const a=C().a,own=num(a.sp)>0?Math.max(0,num(a.sp)+skSp
 // HP you spend yourself per second: Martyr's Reckoning 9% of Max HP per attack, a.hpCost per use (Excruciating Palm)
 const selfHpPerSec=()=>{const a=C().a;return a.mr?0.09*num(cf("maxHp"))/useSec():num(a.hpCost)/useSec()};
 const spNeedPerSec=()=>{if(!WK)return isSF()?sgUpkeep()+defSP()+hsFullSP()*hsSustain():skillSPPerSec()+defSP();
-  const s=(...q)=>wk("sp",...q),m=SG_MOB||calcMob();let v;
+  const s=(...q)=>wk("sp",...q),m=MX.mob||calcMob();let v;
   if(isSF()){const up=sgUpkeep(),d=defSP(),hs=hsFullSP(),k=wkM(hsSustain);v=up+d+hs*k;s("Spell Fist upkeep and Double Bolt",up,"/s");if(d)s(`+ Energy Coat and Vitata Heals vs ${m.name}`,d,"/s");
     if(hs)s("+ Hindsight's bolts",hs*k,"/s",k<1?`it only fires ${wkN(k*100)}% as often: spare regen pays for it`:"")}
   else{const sk=skillSPPerSec(),d=defSP();v=sk+d;if(!d)return v;s(`+ Energy Coat and Vitata Heals vs ${m.name}`,d,"/s")}
   s("= SP use a second",v,"/s");return v};
 // SP back per second: natural regen and Increase SP Recovery (stop when you're overweight) plus SP from cards and consumables, which keep going
-const regenPerSec=(m=SG_MOB||calcMob())=>{const r8=spRegen8(),i10=isrPer10(),pz=poisonUp(m),cd=cardSPPerSec(),cs=consSPPerSec(),v=(r8/8+i10/10)*(1-pz)+cd+cs;
+const regenPerSec=(m=MX.mob||calcMob())=>{const r8=spRegen8(),i10=isrPer10(),pz=poisonUp(m),cd=cardSPPerSec(),cs=consSPPerSec(),v=(r8/8+i10/10)*(1-pz)+cd+cs;
   if(WK){const s=(...q)=>wk("sp",...q);s("÷ 8 s",r8/8,"/s");if(i10)s("+ Increase SP Recovery every 10 s",i10/10,"/s",`${i10} every 10 s`);
     if(pz)s(`× the time you're not poisoned by ${m.name}`,(1-pz)*100,"%");if(cd)s("+ SP from cards (Dracula, Dark Priest, SP a kill)",cd,"/s");if(cs)s("+ SP from consumables",cs,"/s");s("= SP back a second",v,"/s")}
   return v};
@@ -624,7 +611,7 @@ const defParts=()=>{const p=String(cf("defTxt")||"0").split("+").map(x=>parseFlo
 // A map can set its own count for every monster on it (Map planner: state.mobbed). RO Zero's maps are towns, fields and dungeons, and
 // dungeons come in two kinds: normal ones, and room dungeons, one big map cut into small rooms (Labyrinth Forest 1F and 3F, 5×5 rooms;
 // Sunken Ship's cabins), where the monsters crowd into the room you're in and several hit you together whatever they are. Room
-// dungeons (ROOM_MAPS) start at ROOM_CROWD; other maps have no count of their own. MOBBED is the count for the map being worked out
+// dungeons (ROOM_MAPS) start at ROOM_CROWD; other maps have no count of their own. MX.mobbed is the count for the map being worked out
 // (withMobbed), null when it has none. ROOM_MAPS are the spawn maps with 8 or more warps back into the same map (room to room) in
 // rAthena's warp scripts (npc/warps): Labyrinth Forest 1F 59 and 3F 57, Sunken Ship 1F 20 and 2F 10, Kunlun's Immortal's Chess
 // Terrace 20, Sphinx B5F 8. Clock Tower 4F (5), Glast Heim Castle 1F, Sewer Tunnel 2F and Sphinx B3F (4) have only a few, and
@@ -633,10 +620,9 @@ const CROWD_D=2;
 const ROOM_MAPS=["maz_d01","maz_d03","tre_d01","tre_d02","gon_d02","sp_d05"],ROOM_CROWD=3;
 const isRoomMap=mp=>ROOM_MAPS.includes(mp);
 const mobbedDef=mp=>isRoomMap(mp)?ROOM_CROWD:null;
-const mobbedOf=mp=>{const v=(state.mobbed||{})[mp];return v!=null?Math.min(12,Math.max(1,Math.round(num(v)))):mobbedDef(mp)};
-let MOBBED=null;
-const withMobbed=(mp,fn)=>{const k=MOBBED;MOBBED=mp?mobbedOf(mp):null;try{return fn()}finally{MOBBED=k}};
-const crowdN=m=>{if(MOBBED!=null&&m)return MOBBED;if(!m||!(m.agg||m.assist))return 1;const v=C().crowd;return v==null||v===""?CROWD_D:Math.max(1,num(v,1))};
+const mobbedOf=mp=>{const v=(SET().mobbed||{})[mp];return v!=null?Math.min(12,Math.max(1,Math.round(num(v)))):mobbedDef(mp)};
+const withMobbed=(mp,fn)=>withMx({mobbed:mp?mobbedOf(mp):null},fn);
+const crowdN=m=>{if(MX.mobbed!=null&&m)return MX.mobbed;if(!m||!(m.agg||m.assist))return 1;const v=C().crowd;return v==null||v===""?CROWD_D:Math.max(1,num(v,1))};
 const crowdFlee=n=>Math.max(0,1-0.1*Math.max(0,n-2));
 const crowdDef=n=>Math.max(0,1-0.05*Math.max(0,n-2));
 // dodge = 95 + your FLEE (less the crowd penalty) − the monster's "95% flee" value, 0–95%
@@ -702,11 +688,9 @@ const poisonOf=(m,d=defense(m))=>d?{pz:d.pz,psn:d.psn*60}:{pz:0,psn:0};
 const SAGE_D={sfLv:10,boltLv:10,bolts:{Fire:true,Water:true,Wind:true},hsLv:10,dbOn:false,dbLv:5,fsOn:false};
 const G=()=>{const c=C();if(!c.sage)c.sage={};for(const k in SAGE_D)if(c.sage[k]==null)c.sage[k]=JSON.parse(JSON.stringify(SAGE_D[k]));return c.sage};
 const isSF=()=>C().a.type==="spellfist";
-let HS_OVR=null; // Hindsight forced on/off while comparing
-const withHs=(v,fn)=>{const k=HS_OVR;HS_OVR=v;try{return fn()}finally{HS_OVR=k}};
-const hsOnNow=()=>HS_OVR!=null?HS_OVR:!!C().a.hs;
+const hsOnNow=()=>MX.hs!=null?MX.hs:!!C().a.hs;
 const sfOn=()=>C().a.sf!==false;
-const sfBolts=()=>["Fire","Water","Wind"].filter(b=>G().bolts[b]&&(state.job!=="Sage"||!hasTree(C())||skLv(C(),SG_BOLT[b])>0));
+const sfBolts=()=>["Fire","Water","Wind"].filter(b=>G().bolts[b]&&(JOB()!=="Sage"||!hasTree(C())||skLv(C(),SG_BOLT[b])>0));
 // Spell Fist: Lv × 5% proc chance on each basic attack, hit or miss; damage in the bolt's element (checked in game)
 const sfChance=()=>sfOn()?Math.min(10,Math.max(0,num(G().sfLv)))*5/100:0;
 // Spell Fist %: 100 × bolt Lv + 100 × Spell Fist Lv. The bolt is worked out first at 100% (its MDEF steps included), then × that %
@@ -748,24 +732,23 @@ const hfHpPerSec=()=>{const k=hfCards();if(!k)return 0;return procUptime(num(CRD
 // Dracula Card: each physical or magic attack has a 10% chance to restore 20 SP/s for 7 s (refreshes, doesn't stack); copies as Hunter Fly
 const dracSPPerSec=()=>{const cd=CRD(),k=dracCards();if(!k)return 0;const n=(isSF()||C().a.type==="auto"?atkPerSec():1/useSec())*7;return procUptime(num(cd.dracPct)/100,k,n)*num(cd.dracSp)};
 // Dark Priest Card (Sage only): 1 SP each time a physical attack hits, so crits and hits that land
-const dpSPPerSec=()=>{if(!cdOn("dpOn")||state.job!=="Sage")return 0;const r=physAtkPerSec();if(!r)return 0;const m=SG_MOB||calcMob();if(!m)return r;
+const dpSPPerSec=()=>{if(!cdOn("dpOn")||JOB()!=="Sage")return 0;const r=physAtkPerSec();if(!r)return 0;const m=MX.mob||calcMob();if(!m)return r;
   return r*withAtk(isSF()?BASIC:C().a,()=>{const cr=critChance(m),hc=hitChance(m)/100;return cr+(1-cr)*hc})};
 // +5 SP per kill (Nereid, Tri-Joint… Cards) when a melee physical attack kills that race: counted over the time spent fighting it.
 // Not with Spell Fist, where the killing blow is as likely to be the bolt
 // The Recovery Stone (Lower): SP per kill of anything, any attack (c.bx.spKill, build mode). part: "card" or "stone" for one of them
-const killSPPerSec=part=>{const c=C(),m=SG_MOB||calcMob(),t=c.a.type;if(!m)return 0;
+const killSPPerSec=part=>{const c=C(),m=MX.mob||calcMob(),t=c.a.type;if(!m)return 0;
   const card=part!=="stone"&&killSpOn().includes(m.race)&&!isSF()&&(t==="auto"||t==="phys")&&!isRangedHit()?5:0,sp=card+(part==="card"?0:num(c.bx&&c.bx.spKill));if(!sp)return 0;
   const f=wkM(rawFight,m);return isFinite(f)&&f>0?sp/f:0};
 const cardSPPerSec=()=>dracSPPerSec()+dpSPPerSec()+killSPPerSec();
 // Energy Coat: damage cut and SP per hit taken (% of Max SP) depend on how full your SP is
 const EC_BANDS=[[30,3,"100–81%"],[24,2.5,"80–61%"],[18,2,"60–41%"],[12,1.5,"40–21%"],[6,1,"20–1%"]];
 const hsFullSP=()=>atkPerSec()*hsChance()*hsProcSP();
-const sgItemsOn=()=>!NO_ITEMS&&hsOnNow()&&spItemAmt()>0; // SP items go with Hindsight
+const sgItemsOn=()=>!MX.noItems&&hsOnNow()&&spItemAmt()>0; // SP items go with Hindsight
 // damage taken, any attack: Energy Coat (Mage, Wizard, Sage), HP back (Hunter Fly, HP regen, consumables) and Vitata's heals. Energy Coat's cut and SP per hit depend on
 // how full your SP is: the fullest band your regen can hold after the attack's own SP, else where SP items keep it, else nearly empty
-// NO_ITEMS: worked out as if you carry no SP items (Farm without items, see susKill)
-let NO_ITEMS=false;
-const itemsOnNow=()=>isSF()?sgItemsOn():!NO_ITEMS&&spItemAmt()>0;
+// MX.noItems: worked out as if you carry no SP items (Farm without items, see susKill)
+const itemsOnNow=()=>isSF()?sgItemsOn():!MX.noItems&&spItemAmt()>0;
 // its hits that land on you per second: a swing every interval, times "swings reach you", less what you dodge
 // swingsOnYou: one monster's swings that reach you a second; hitsOnYou: every monster on you, less what you dodge
 const swingsOnYou=m=>!m||m.atkMin==null?0:Math.max(0,num(C().hitScale,1))/Math.max(.3,num(C().mobInterval,1.5));
@@ -797,13 +780,13 @@ const healSec=()=>Math.max(HEAL_DELAY,1/atkPerSec());
 const healHpEff=()=>{const c=C(),bx=c.bx||{};return num(CRD().healHp)*(1+(consSum("heal_pct")+num(bx.healRecv))/100)*(1+num(bx.healPow)/100)};
 const healsPerSec=m=>{if(!cdOn("vitata")||!(healHpEff()>0))return 0;const hp=(wkM(defense,m)||{}).hp;return hp>0?hp/healHpEff():0};
 const healShare=m=>healsPerSec(m)*healSec();
-let SG_MOB=null; // monster the SP balance is worked out against
-const defSP=()=>{const m=SG_MOB||calcMob();const d=m?wkM(defense,m):null;return d?d.extra:0};
+const defSP=()=>{const m=MX.mob||calcMob();const d=m?wkM(defense,m):null;return d?d.extra:0};
 const sgItemsPerSec=()=>sgItemsOn()?Math.max(0,sgUpkeep()+defSP()+hsFullSP()-regenPerSec())/spItemAmt():0;
 // without SP items, Hindsight only fires as often as spare regen pays for
 const hsSustain=()=>{const f=hsFullSP();if(f<=0||sgItemsOn())return 1;return Math.max(0,Math.min(1,(regenPerSec()-sgUpkeep()-defSP())/f))};
 // the basic attack under Spell Fist still deals its own physical hit: weapon element, size, DEF, HIT and crits, plus card auto-casts
-const withAtk=(a,fn)=>{const c=C(),k=c.a;c.a=a;try{return fn()}finally{c.a=k}};
+// withAtk: with another attack: the same character read through a copy that only differs in its attack
+const withAtk=(a,fn)=>withMx({char:Object.assign(Object.create(C()),{a})},fn);
 // da: the Double Attack factor, on the hit only: a double attack still counts as one attack, so procs (card auto-casts) roll once
 const sfPhys=(m,da=1)=>withAtk(BASIC,()=>withEl(null,()=>useAvg(m,dmgPerHit(m)*da,procPerUse(m))));
 const sfMagic=m=>{const el=atkEl();return sfChance()*sfHit(m,el)*daFactor()+hsChance()*hsSustain()*hsHit(m,el)*(1+dbChance())};
@@ -826,7 +809,7 @@ function hsCompare(){
   const mp=currentMap()||mobMap(calcMob());if(!mp||!MAPMOBS[mp]){g._note="";return}
   const L=lvExp(num(C().baseLv))||lvExp(62);const w=walkSec();
   const top=MAPMOBS[mp].filter(x=>!x.m.boss&&!isSkipped(x.m)&&!x.m.expUnknown&&x.m.atkMin!=null).sort((a,b)=>b.n-a.n)[0];const mm=top?top.m:null;
-  const run=v=>withHs(v,()=>{const k=SG_MOB;SG_MOB=mm;try{return {r:mapStats(mp,w),items:sgItemsPerSec()}}finally{SG_MOB=k}});
+  const run=v=>withMx({hs:v,mob:mm},()=>({r:mapStats(mp,w),items:sgItemsPerSec()}));
   const on=run(true),off=run(false);if(!on.r||!off.r){g._note="";return}
   const costHr=(on.items-off.items)*3600*spItemPrice(),gain=(on.r.epm-off.r.epm)*60/L*100,net=costHr-(on.r.zg-off.r.zg),per=gain>0?net/gain:Infinity;
   g._note=`Hindsight on ${mapCode(mp)}: ${gain<=0?"no EXP gain":`+${gain.toFixed(2)}%/hr EXP, ${net<=0?"the extra loot pays for its SP items":`~${fmtN(per)} z per 1% EXP in SP items`}`}`;
@@ -838,7 +821,7 @@ function hsCompare(){
 // Spare SP pays for Heal when HP falls short, spare HP for Indulge when SP falls short. The % is the share of what you use that comes back
 // (the lower of HP and SP): green 100% and no kill takes half your Max HP, yellow 50% or more (you sit now and then), red below that or
 // when one kill can take all your HP before regen catches up and you have no Heal
-const skRowOf=(slug,lv)=>{for(const t of SKILLS[state.job]||[])for(const s of t.skills)if(s.slug===slug)return s.lv[Math.min(lv,s.lv.length)-1]||null;return null};
+const skRowOf=(slug,lv)=>{for(const t of SKILLS[JOB()]||[])for(const s of t.skills)if(s.slug===slug)return s.lv[Math.min(lv,s.lv.length)-1]||null;return null};
 // Heal at level lv: (BaseLv + INT) / 5 × 3 × Lv + MATK, × Heal received % (consumables, buffs, gear c.bx.healRecv) × Heal power % (gear
 // c.bx.healPow) (rAthena's renewal formula, not checked in game), SP from Zero's skill data (any job's tree that has Heal) × your SP cost.
 // Your numbers, or o's (baseLv, int, matk: the Heal & potions tab's try boxes, which change nothing saved). base: before the bonuses
@@ -863,12 +846,11 @@ function indulgeOpt(){const lv=skLv(C(),"indulge");if(!(lv>0))return null;const 
 // one kill of m with w seconds walking: HP and SP out and back, fight time F being the attacking alone (no resting or heals).
 // burst: HP lost over the fight alone (regen and Hunter Fly during it taken off). raw: rawFight(m) worked out with SP items as they are, which
 // is the same without them unless Spell Fist's Hindsight runs on SP items; d0: defense(m) likewise, the same unless SP items set Energy Coat's band
-function susKill(m,w,raw,d0){const k=SG_MOB,ki=NO_ITEMS;SG_MOB=m;const same=raw!=null&&!(isSF()&&sgItemsOn());NO_ITEMS=true;try{
+function susKill(m,w,raw,d0){const same=raw!=null&&!(isSF()&&sgItemsOn());return withMx({mob:m,noItems:true},()=>{
   // poison (poisonUp) drains HP over the whole kill, walking too, and stops natural regen part of the time
   const F=same?raw:rawFight(m);if(!isFinite(F))return null;const d=same&&d0!==undefined&&!(d0&&d0.fb&&ecOn())?d0:defense(m),T=F+w,hpBack=hpRegenPerSec(m),spBack=(spRegen8()/8+isrPer10()/10)*(1-poisonUp(m))+consSPPerSec();
   const hpOut=d?d.taken*F+d.psn*T:0,hf=hfHpPerSec()*F,spOut=(isSF()?sgUpkeep()*T+hsFullSP()*hsSustain()*F:skillSPPerSec()*F)+(d?d.ecSP*F:0);
-  return {F,T,hpOut,hpIn:hf+hpBack*T,hf,spOut,spIn:cardSPPerSec()*F+spBack*T,card:cardSPPerSec()*F,hpBack,spBack,burst:Math.max(0,hpOut-hf-hpBack*F),known:!!d,dodge:dodge(m)}}
-  finally{SG_MOB=k;NO_ITEMS=ki}}
+  return {F,T,hpOut,hpIn:hf+hpBack*T,hf,spOut,spIn:cardSPPerSec()*F+spBack*T,card:cardSPPerSec()*F,hpBack,spBack,burst:Math.max(0,hpOut-hf-hpBack*F),known:!!d,dodge:dodge(m)}})}
 // kills: [{k: susKill, n: spawns}] (a map's monsters, or one with n 1). Adds them up per kill, lets Heal and Indulge trade what's spare, and grades it
 function susCalc(kills){const L=kills.filter(x=>x.k);if(!L.length)return null;const W=L.reduce((a,x)=>a+x.n,0),sum=f=>L.reduce((a,x)=>a+x.n*f(x.k),0)/W;
   const T=sum(k=>k.T),hpOut=sum(k=>k.hpOut),hpIn=sum(k=>k.hpIn),spOut=sum(k=>k.spOut),spIn=sum(k=>k.spIn),maxHp=num(cf("maxHp"));
@@ -881,7 +863,7 @@ function susCalc(kills){const L=kills.filter(x=>x.k);if(!L.length)return null;co
   const burst=h||!(maxHp>0)?0:Math.max(...L.map(x=>x.k.burst))/maxHp,known=L.every(x=>x.k.known);
   const cls=score>=99.95&&burst<0.5?"good":score>=50&&burst<1?"warnc":"bad";
   const pm=v=>v/T*60;
-  return {mob:MOBBED,score,hpCov:hpCov*100,spCov:spCov*100,cls,label:cls==="good"?"keeps up":cls==="warnc"?"with rests":"needs items",burst,rest,known,T,
+  return {mob:MX.mobbed,score,hpCov:hpCov*100,spCov:spCov*100,cls,label:cls==="good"?"keeps up":cls==="warnc"?"with rests":"needs items",burst,rest,known,T,
     hpOutM:pm(hpOut),hpInM:pm(hpIn),hfM:pm(sum(k=>k.hf)),spOutM:pm(spOut),spInM:pm(spIn),cardM:pm(sum(k=>k.card)),
     heal:h,healsM:pm(heals),healM:pm(heals*(h?h.hp:0)),ind,indsM:pm(inds),indM:pm(inds*(ind?ind.sp:0))}}
 const susMob=(m,w)=>susCalc([{k:susKill(m,w),n:1}]);
@@ -905,7 +887,7 @@ function useItems(a=C().a){const out=[],add=(name,qty)=>{const id=CONS_ID[name];
 const useZeny=()=>num(C().a.zeny)+useItems().reduce((t,x)=>t+x.qty*consPrice(x.id),0);
 // support casts (traps, Stone Curse, Bomb: SUPPORT in game.js) for this job, and the items they take per kill at the casts per kill you typed.
 // supShown: the ones to offer; with a skill tree only learned skills (or ones you already typed casts for)
-const supOf=()=>SUPPORT.filter(s=>s.jobs.includes(state.job));
+const supOf=()=>SUPPORT.filter(s=>s.jobs.includes(JOB()));
 const supShown=()=>{const c=C();return supOf().filter(s=>!hasTree(c)||skLv(c,s.sk||s.key)>0||supCasts(s.key)>0)};
 const supCasts=k=>Math.max(0,num((C().supCasts||{})[k]));
 const supItemsKill=()=>supOf().flatMap(s=>s.items.map(([n,q])=>({id:CONS_ID[n],qty:q*supCasts(s.key)}))).filter(x=>x.id&&x.qty>0);
@@ -928,7 +910,7 @@ const fieldCostHr=()=>fieldBuffs().reduce((t,f)=>t+f.perHr*consPrice(f.id),0);
 // Per account (state.recovery.discount, on by default): buy at the Discount price, since a Merchant on the account can buy for the others
 const REC_D={hpItem:"none",spItem:"none",overrides:{}};
 const REC=()=>{const c=C();if(!c.recovery||typeof c.recovery!=="object")c.recovery={};const r=c.recovery;for(const k in REC_D)if(r[k]==null||typeof r[k]!==typeof REC_D[k]||r[k]==="auto")r[k]=JSON.parse(JSON.stringify(REC_D[k]));return r};
-const recDisc=()=>!state.recovery||state.recovery.discount!==false;
+const recDisc=()=>!SET().recovery||SET().recovery.discount!==false;
 const REC_IDS=Object.keys(RECOVERY);
 // HP / SP items restore more with a consumable such as Ale's Blessing (+20%), and with gear (c.bx.itemHp / itemSp: Recovery Stone,
 // Subjugation Team and Expedition boots), HP items by its HP bonus and SP items by its SP one. id: the item, for Potion Research (Alchemist):
@@ -946,7 +928,7 @@ const recFor=(id,kind)=>!!RECOVERY[id]&&(RECOVERY[id].kind===kind||RECOVERY[id].
 function recItem(id,kind){const b=RECOVERY[id];if(!b)return null;const o=REC().overrides[id]||{},v=k=>o[k]!=null?o[k]:b[k];
   const k=b.kind==="both"?(kind==="sp"?"sp":"hp"):b.kind,sp=b.kind==="both"&&k==="sp",pct=b.pct!=null?num(v("pct")):null;
   const min=pct!=null?Math.floor(num(cf(k==="hp"?"maxHp":"maxSp"))*pct/100):num(v(sp?"spMin":"min")),max=pct!=null?min:Math.max(min,num(v(sp?"spMax":"max")));
-  const avg=pct!=null?min:(min+max)/2*recMul(k,id),w=num(v("w")),npc=v("npc"),disc=v("disc"),player=state.prices[id]>0?state.prices[id]:v("player");
+  const avg=pct!=null?min:(min+max)/2*recMul(k,id),w=num(v("w")),npc=v("npc"),disc=v("disc"),player=SET().prices[id]>0?SET().prices[id]:v("player");
   // the account's Discount: its measured price; else your own or the card's: the NPC price × (1 − Discount %)
   const src=npc!=null?(recDisc()&&disc!=null?"disc":"npc"):player!=null?"player":null,price=src==="npc"&&!recDisc()&&ownDisc()>0?Math.floor(npc*(1-ownDisc()/100)):src?{disc,npc,player}[src]:null;
   return {id,name:b.name,kind:k,sp,pct,min,max,avg,w,wOk:b.wOk!==false,aOk:b.aOk!==false,npc,disc,player,src,price,per:price!=null&&avg>0?price/avg:null,perW:w>0?avg/w:null,edited:Object.keys(o).length>0}}
@@ -962,7 +944,7 @@ function potCalc(kind,o={}){const st=kind==="hp"?"vit":"int",sv=o[st]!=null?o[st
   const by=o.sort==="perW"?(a,b)=>(b.perW??-1)-(a.perW??-1):o.sort==="avg"?(a,b)=>b.avg-a.avg:(a,b)=>(a.per??Infinity)-(b.per??Infinity)||(b.perW??-1)-(a.perW??-1);
   return rows.sort((a,b)=>by(a,b)||a.name.localeCompare(b.name))}
 // listed in the table and the HP / SP pickers: the popular items, else every item with "show all items" (per account), one you changed or the one picked
-const recAll=()=>!!(state.recovery&&state.recovery.all);
+const recAll=()=>!!(SET().recovery&&SET().recovery.all);
 const recShown=(x,picked)=>recAll()||!RECOVERY[x.id].more||x.edited||x.id===picked;
 // the item in use: the one you picked (one with no price costs nothing here); null with "none"
 function recPick(kind){const k=REC()[kind==="hp"?"hpItem":"spItem"];if(k==="none")return null;
@@ -976,16 +958,16 @@ const hpHeal=hpm=>{const p=recPick("hp");if(!p||!(hpm>0)||!(p.avg>0))return {n:0
 // SP your attack is short of per hour on a map (SP use less regen and cards), weighted by spawns and time like HP lost / min. It's what SP items
 // would cover; they're only bought with "auto-use when needed" on (Sage: with Hindsight), else you rest
 function mapSpShort(mp,w,el){let s=0,t=0;withMobbed(mp,()=>withEl(el,()=>(MAPMOBS[mp]||[]).forEach(({m,n})=>{if(m.boss||isSkipped(m)||m.expUnknown)return;const r=mobRow0(m,w);if(!isFinite(r.tot))return;
-  const k=SG_MOB;SG_MOB=m;try{s+=n*r.tot*Math.max(0,spNeedPerSec()-regenPerSec())}finally{SG_MOB=k}t+=n*r.tot})));return t?s/t*3600:0}
+  s+=n*r.tot*withMob(m,()=>Math.max(0,spNeedPerSec()-regenPerSec()));t+=n*r.tot})));return t?s/t*3600:0}
 // zeny per kill: the exported loot value (the database, NPC prices) scaled by your drop rate bonus. A drop you sell to players
 // counts at the market price you typed instead: the loot value already holds its NPC price, so the market price adds only what
 // it beats the NPC price by. Its chance is scaled by the drop bonus and the level penalty, capped at 100%
 // the Server drop % box over 100%, "Item drop rate +x%" from gear in build mode (an event card's option) and drop rate from account
 // buffs and consumables (Bubble Gum, Essential Package): they add up
-const dropPct=()=>num(state.dropBonus)+num((C().bx||{}).drop)+consSum("drop");
+const dropPct=()=>num(SET().dropBonus)+num((C().bx||{}).drop)+consSum("drop");
 const dropMul=()=>1+dropPct()/100;
 // NPC sell price: the one you typed, else the database's (data/prices.js), else 0
-const npcSell=id=>{const v=state.npcPrices[id];return v!=null&&v!==""?num(v):num(NPCSELL[id])};
+const npcSell=id=>{const v=SET().npcPrices[id];return v!=null&&v!==""?num(v):num(NPCSELL[id])};
 // drop rate cut by level gap = monster Lv − your base Lv (official guide, roz.mygnjoy.com/en/intro/guide/11): "~ -19" no penalty,
 // "-40 ~" 50% reduction. The guide gives nothing for −20 to −39 (pct null), so that band counts as no cut and is flagged as unknown
 const DROP_PEN=[{min:-19,pct:0},{min:-39,pct:null},{min:-Infinity,pct:50}];
@@ -997,11 +979,11 @@ const penMul=m=>1-dropPenalty(m)/100;
 const penNote=m=>{const b=dropBand(m),g=String(dropGap(m)).replace("-","−");return b.pct?`drops −${b.pct}% (Lv gap ${g})`:b.pct===null?`drop penalty unknown (Lv gap ${g}), counted as none`:""};
 // what an NPC actually pays you, with Overcharge (the game rounds down per item)
 const npcPays=id=>Math.floor(npcSell(id)*ocMul());
-const marketGain=id=>{const p=state.prices[id];return p>0?Math.max(0,p-npcPays(id)):0};
+const marketGain=id=>{const p=SET().prices[id];return p>0?Math.max(0,p-npcPays(id)):0};
 // auto-loot (in-game Looting tab): the item groups you pick up (data/itemtypes.js); a drop left on the ground earns nothing.
 // The game can limit weapons and armor to ones with N+ random options; how often a drop rolls that many isn't known, so here they're all or nothing
 const LOOT_GROUPS=[["w","Weapons"],["a","Armor"],["u","Consumable"],["c","Cards"],["e","Miscellaneous"],["o","Costume"]];
-const looted0=g=>(state.autoLoot||{})[g]!==false;
+const looted0=g=>(SET().autoLoot||{})[g]!==false;
 const looted=id=>looted0(ITEMTYPE[id]||"e");
 // the exported loot value holds every drop at the database's NPC price; when you leave some behind, the ones you loot are added up instead
 const lootVal=m=>m.loot==null?0:(m.drops||[]).every(([id])=>looted(id))?m.loot:(m.drops||[]).reduce((a,[id,ch])=>looted(id)?a+num(NPCSELL[id])*ch/100:a,0);
@@ -1041,9 +1023,9 @@ const upWhen=u=>upHalf(u)?`${u.when[6]==="1"?"1st":"2nd"} half ${u.when.slice(0,
 const upStatus=u=>upOut(u)?"out":upHalf(u)?"date not announced":"";
 const REGIONS=ROADMAP.flatMap(u=>(u.regions||[]).map(r=>({...r,up:u,when:upWhen(u)})));
 const regionOf=map=>REGIONS.find(r=>r.pre.some(p=>map.toLowerCase().startsWith(p)));
-const regionClosed=r=>{const v=state.regions[r.id];return v==null?!upOut(r.up):!!v};
+const regionClosed=r=>{const v=SET().regions[r.id];return v==null?!upOut(r.up):!!v};
 // clicking a region flips it; a call that matches the roadmap is dropped, so the region follows the roadmap again
-const toggleRegion=id=>{const r=REGIONS.find(x=>x.id===id);if(!r)return;const c=!regionClosed(r);if(c===!upOut(r.up))delete state.regions[id];else state.regions[id]=c};
+const toggleRegion=id=>{const r=REGIONS.find(x=>x.id===id);if(!r)return;const c=!regionClosed(r);if(c===!upOut(r.up))delete SET().regions[id];else SET().regions[id]=c};
 // the level cap now: the last update that's out with one
 const capNow=()=>{let c=null;ROADMAP.forEach(u=>{if(u.cap&&upOut(u))c={...c,...u.cap}});return c};
 const capTxt=c=>c?`Base ${c.base}${c.job?` / Job ${c.job}`:""}`:"";
@@ -1063,7 +1045,7 @@ const mapLabel=mp=>mapName(mp)?`${mapName(mp)} (${mapCode(mp)})`:mapCode(mp);
 const MAPALIAS={};{const byName={};Object.entries(MAPNAMES).forEach(([k,[g,n,...rest]])=>{[k,g,...rest].forEach(a=>MAPALIAS[a.toLowerCase()]=k);const l=n.toLowerCase();byName[l]=l in byName?null:k});
   Object.entries(byName).forEach(([n,k])=>{if(k&&!(n in MAPALIAS))MAPALIAS[n]=k})}
 const mapKey=s=>{const t=String(s??"").trim().toLowerCase();return MAPALIAS[t]||t};
-const isClosed=map=>{const r=regionOf(map);return (r&&regionClosed(r))||state.closed.some(c=>mapKey(c)===mapKey(map))};
+const isClosed=map=>{const r=regionOf(map);return (r&&regionClosed(r))||SET().closed.some(c=>mapKey(c)===mapKey(map))};
 // maps that need a base level to enter: below it they're left out of the EXP and Zeny Hunters and aren't a monster's open map
 const MAP_MINLV={nrd_dun02:50};
 const mapMinLv=mp=>MAP_MINLV[mapKey(mp)]||0;
@@ -1071,13 +1053,13 @@ const lvLocked=mp=>num(C().baseLv)<mapMinLv(mp);
 const openMaps=m=>(SPAWN[m.id]||[]).filter(x=>!isClosed(x[0])&&!lvLocked(x[0])).sort((a,b)=>b[1]-a[1]);
 // the EXP and Zeny Hunters' max sec / kill (state.maxSec, 60 by default, 0 for none): slower maps and monsters get a "too slow" badge and
 // rank after all the others. rankRows ranks rows best first by score (sec / kill: r.secT, or 3600 / kills an hour)
-const maxSecKill=()=>state.maxSec===""||state.maxSec==null?60:Math.max(0,num(state.maxSec));
+const maxSecKill=()=>SET().maxSec===""||SET().maxSec==null?60:Math.max(0,num(SET().maxSec));
 const rankRows=(rows,score)=>{const lim=maxSecKill();rows.forEach(r=>{const t=r.secT!=null?r.secT:3600/r.kph;r.slow=lim>0&&!(t<=lim)});
   rows.sort((a,b)=>a.slow-b.slow||score(b)-score(a));rows.forEach((r,i)=>r.rank=i+1);return rows};
 const slowPill=r=>r.slow?` <span class="pill down" title="Over your max ${maxSecKill()}s a kill (~${fmtN(r.secT!=null?r.secT:3600/r.kph)}s): ranked after the rest">too slow</span>`:"";
 const lockPill=mp=>lvLocked(mp)?` <span class="pill down" title="Needs base Lv ${mapMinLv(mp)} to enter">Lv ${mapMinLv(mp)}+</span>`:"";
 // monsters you skip (e.g. ones that stun you): left out of map averages, you walk past them
-const isSkipped=m=>!!(state.skipMobs&&state.skipMobs.includes(m.id));
+const isSkipped=m=>!!(SET().skipMobs&&SET().skipMobs.includes(m.id));
 // the database has no EXP for some monsters yet (Mist, Isis, Anubis...): shown as "?" and left out of EXP averages
 // a * marks EXP not confirmed in game (expUnsure)
 const fmtExp=m=>m.expUnknown?"?":fmtN(m.exp)+(m.expUnsure?"*":"");
@@ -1091,7 +1073,7 @@ function cumulative(e,base){let total=0;for(let l=base;l<e.lv;l++)total+=lvExp(l
 // pausing: s.pauses=[{from,to}] (to missing while paused); paused time is left out of every rate, EXP gained is still counted
 // EXP % lost on death: 10% at the server's death penalty (100%, 50% or 0%), halved by the Account Death Penalty Buff
 const DEATH_RATES=[100,50,0];
-const deathRate=()=>(DEATH_RATES.includes(+state.deathRate)?+state.deathRate:100)*((state.acctBuffs||{})["Account Death Penalty Buff"]?.5:1);
+const deathRate=()=>(DEATH_RATES.includes(+SET().deathRate)?+SET().deathRate:100)*((SET().acctBuffs||{})["Account Death Penalty Buff"]?.5:1);
 const diePct=()=>10*deathRate()/100;
 const openPause=s=>(s.pauses||[]).find(p=>p.to==null);
 const pausedMs=(s,a,b)=>(s.pauses||[]).reduce((x,p)=>x+Math.max(0,Math.min(b,p.to??Date.now())-Math.max(a,p.from)),0);
@@ -1150,27 +1132,24 @@ const charSnap=(c=C())=>{const o=JSON.parse(JSON.stringify(c));delete o.bx;delet
 // the walking of the hour before shrink. was: the entry times the session had before this log (the new entries take the new stats)
 const SNAP_HIST_MAX=8;
 const snapFight=(s,c)=>withSnap(c,()=>{const p=pace0(s,true);return p&&isFinite(p.fight)?p.fight:null});
-const snapSession=(s,was)=>{if((s.job||state.job)!==state.job)return;was=Array.isArray(was)?was:[];const c=charSnap(),prev=s.snap,t=Math.max(-Infinity,...was);
+const snapSession=(s,was)=>{if((s.job||JOB())!==JOB())return;was=Array.isArray(was)?was:[];const c=charSnap(),prev=s.snap,t=Math.max(-Infinity,...was);
   if(prev&&was.length>=2&&stats(s)&&JSON.stringify(prev.c)!==JSON.stringify(c)){const a=snapFight(s,prev.c),b=snapFight(s,c);
     if(a!=null&&(b==null||Math.abs(a-b)>1e-6)){const h=(s.snapHist||[]).filter(x=>x.t<t);h.push({t,c:prev.c});s.snapHist=h.slice(-SNAP_HIST_MAX)}}
-  s.snap={at:Date.now(),c,bonus:num(state.bonus)}};
+  s.snap={at:Date.now(),c,bonus:num(SET().bonus)}};
 // sessions of this job with a pace and no snapshot yet take the stats you have now, after renderAll has worked everything out
-const snapEst=()=>{let n=0;state.sessions.forEach(s=>{if(!s.snap&&(s.job||state.job)===state.job&&stats(s)){s.snap={at:Date.now(),c:charSnap(),est:true,bonus:num(state.bonus)};n++}});if(n)save()};
-// the model with a copy of a session's snapshot swapped in: redoes what renderAll works out from it (not Hindsight auto: the snapshot
-// keeps the choice it had), then puts yours back as it was. Unlike build-ui.js withChar it leaves the snapshot untouched
-function withSnap(c,fn){const job=state.job,real=state.chars[job],k={SKFX,EFF,BUILD_LAST};state.chars[job]=JSON.parse(JSON.stringify(c));
-  try{SKFX=skillEffects(C());sageFromTree(C());applyBuild();applyConsumables();return fn()}
-  finally{state.chars[job]=real;SKFX=k.SKFX;EFF=k.EFF;BUILD_LAST=k.BUILD_LAST}}
+const snapEst=()=>{let n=0;SET().sessions.forEach(s=>{if(!s.snap&&(s.job||JOB())===JOB()&&stats(s)){s.snap={at:Date.now(),c:charSnap(),est:true,bonus:num(SET().bonus)};n++}});if(n)save()};
+// the model on a session's snapshot (calcFor, js/calc.js): neither the snapshot nor your character changes
+const withSnap=(c,fn)=>calcFor({char:c},fn);
 // the Base EXP % (over 100) a session was logged with (s.snap.bonus, saved with its stats): the walking is the logged EXP ÷ EXP per kill, so
 // raising Base EXP % afterwards (a Double EXP weekend: 100% to 200%) must not stretch the walking of what was logged before. Without a
-// snapshot it's the one you have now. withBonus runs fn with it in state.bonus, then puts yours back
-const snapBonus=s=>s&&s.snap&&Number.isFinite(s.snap.bonus)?s.snap.bonus:num(state.bonus);
-function withBonus(s,fn){const k=state.bonus;state.bonus=snapBonus(s);try{return fn()}finally{state.bonus=k}}
+// snapshot it's the one you have now. withBonus runs fn with it as the settings' Base EXP %
+const snapBonus=s=>s&&s.snap&&Number.isFinite(s.snap.bonus)?s.snap.bonus:num(SET().bonus);
+const withBonus=(s,fn)=>withMx({set:{...SET(),bonus:snapBonus(s)}},fn);
 // what the walking depends on besides the snapshot: the entries, pauses, monsters, party and the EXP bonus it was logged with
 const calKey=s=>[s.snap?s.snap.at:0,...(s.snapHist||[]).map(x=>"h"+x.t),s.mobIds.join("."),sessMap(s),partyN(s),snapBonus(s),...s.entries.map(e=>`${e.t}:${e.lv}:${e.pct}:${e.died||0}`),...(s.pauses||[]).map(p=>`${p.from}-${p.to??""}`)].join("|");
 // a session's pace with its own stats, worked out once and kept on it (s.walk = {key, sec, fight, kph}); null for another job's session
 // Until a session has a snapshot (one saved before them) it follows your stats; renderAll then gives it one (snapEst)
-function sessCal(s){if((s.job||state.job)!==state.job||!stats(s))return null;const key=calKey(s);if(s.walk&&s.walk.key===key)return s.walk;
+function sessCal(s){if((s.job||JOB())!==JOB()||!stats(s))return null;const key=calKey(s);if(s.walk&&s.walk.key===key)return s.walk;
   if(!s.snap){const p=pace0(s,true);return {key,sec:p&&p.walk!=null?p.walk:null,fight:p&&isFinite(p.fight)?p.fight:null,kph:p?p.kph:null}}
   const p=withSnap(s.snap.c,()=>pace0(s,true)),fight=p&&isFinite(p.fight)?histFight(s,p.fight):null;
   s.walk={key,sec:fight!=null&&p.obs>=fight?p.obs-fight:null,fight,kph:p?p.kph:null};return s.walk}
@@ -1179,7 +1158,7 @@ function sessCal(s){if((s.job||state.job)!==state.job||!stats(s))return null;con
 function histFight(s,last){const H=s.snapHist||[];if(!H.length)return last;const es=[...s.entries].sort((a,b)=>a.t-b.t),base=es[0].lv,f=H.map(x=>snapFight(s,x.c));
   let g=0,x=0;for(let k=1;k<es.length;k++){const d=Math.max(0,gained(es,k-1,k,base)),i=H.findIndex(h=>es[k].t<=h.t),v=i>=0&&f[i]!=null?f[i]:last;g+=d;x+=d*v}
   return g>0?x/g:last}
-function sessionPace(s){const same=(s.job||state.job)===state.job,p=pace0(s,false);if(!p)return null;
+function sessionPace(s){const same=(s.job||JOB())===JOB(),p=pace0(s,false);if(!p)return null;
   const k=same?sessCal(s):null,mix=same?sessMix(s,m=>isFinite(bestFight(m))):p.mix;
   return k?{...p,kph:k.kph,obs:3600/k.kph,fight:k.fight??NaN,walk:k.sec,zk:mix.avg(zenyKill),mix,cal:true}:{...p,zk:mix.avg(zenyKill)}}
 // the current session's walking time; without one, the first other session of this job that has one. s: the session it's calibrated from
@@ -1189,7 +1168,7 @@ const walkSec=()=>walkInfo().sec;
 const walkSrcTxt=()=>{const {s}=walkInfo();return s?`walk calibrated from ${s.name}${s.snap&&s.snap.est?" (with the stats you had when it was first worked out)":s.snap?` (stats from ${fmtD(s.snap.at)} ${fmtT(s.snap.at)}${s.snapHist&&s.snapHist.length?`; the entries before keep the ${s.snapHist.length===1?"stats":s.snapHist.length+" sets of stats"} they were logged with`:""})`:""}`:"walk 2s until a session of this job has a pace"};
 // job EXP needed for your current job level (Novice / 1st / 2nd job table)
 const FIRST_JOBS=["Swordsman","Mage","Archer","Acolyte","Merchant","Thief"];
-const jobTier=(job=state.job)=>job==="Novice"?"novice":FIRST_JOBS.includes(job)?"first":"second";
+const jobTier=(job=JOB())=>job==="Novice"?"novice":FIRST_JOBS.includes(job)?"first":"second";
 // each table has one entry per job level and the last level is the max (Novice Job Lv 10, per the official guide), so the max level needs nothing
 const jobMax=(tier=jobTier())=>JOB_EXP[tier].length;
 const jobNeed=()=>{const l=num(C().jobLv);const t=JOB_EXP[jobTier()];return l>=1&&l<t.length?t[l-1]:null};
@@ -1198,7 +1177,7 @@ const jobNeed=()=>{const l=num(C().jobLv);const t=JOB_EXP[jobTier()];return l>=1
 // as a loss and a mistyped entry cancels out with the next one instead of adding a whole level
 function jobRate(s){
   const es=[...s.entries].filter(e=>e.jpct!=null).sort((a,b)=>a.t-b.t);if(es.length<2)return null;
-  const t=JOB_EXP[jobTier(s.job||state.job)],jl=entryJobLvs(s),need=l=>l>=1&&l<t.length?t[l-1]:null;
+  const t=JOB_EXP[jobTier(s.job||JOB())],jl=entryJobLvs(s),need=l=>l>=1&&l<t.length?t[l-1]:null;
   const cum=e=>{const l=jl.get(e);if(!need(l))return null;let x=0;for(let i=1;i<l;i++)x+=t[i-1];return x+need(l)*e.jpct/100};
   const L=need(jl.get(es[es.length-1]));
   let gain=0;for(let i=1;i<es.length;i++){const a=es[i-1],b=es[i],ca=cum(a),cb=cum(b);let d;
@@ -1209,9 +1188,9 @@ function jobRate(s){
 // entries logged from the form keep the one you had; the rest follow from the nearest known one, a Job EXP % drop of 50+ being a level-up.
 // With none saved at all, the newest entry of your current job is your current job level.
 function entryJobLvs(s){
-  const job=s.job||state.job,es=state.sessions.filter(x=>(x.job||state.job)===job).flatMap(x=>x.entries).sort((a,b)=>a.t-b.t);
+  const job=s.job||JOB(),es=SET().sessions.filter(x=>(x.job||JOB())===job).flatMap(x=>x.entries).sort((a,b)=>a.t-b.t);
   const jl=es.map(e=>e.jlv>0?e.jlv:null),up=(a,b)=>a&&b&&a.jpct-b.jpct>=50;
-  if(es.length&&!jl.some(Boolean)&&job===state.job&&num(C().jobLv)>0)jl[es.length-1]=num(C().jobLv);
+  if(es.length&&!jl.some(Boolean)&&job===JOB()&&num(C().jobLv)>0)jl[es.length-1]=num(C().jobLv);
   let k=null,pj=null;es.forEach((e,i)=>{if(jl[i]==null&&k!=null)jl[i]=k+(e.jpct!=null&&up(pj,e)?1:0);if(jl[i]!=null)k=jl[i];if(e.jpct!=null)pj=e});
   k=null;let nj=null;for(let i=es.length-1;i>=0;i--){const e=es[i];if(jl[i]==null&&k!=null)jl[i]=Math.max(1,k-(e.jpct!=null&&up(e,nj)?1:0));if(jl[i]!=null)k=jl[i];if(e.jpct!=null)nj=e}
   return new Map(es.map((e,i)=>[e,jl[i]]))}
@@ -1226,25 +1205,24 @@ const weightKill=m=>(m.drops||[]).reduce((a,[id,ch])=>a+dropW(m,id,ch),0)+cardDr
 const JOB_WEIGHT={Novice:0,Swordsman:800,Mage:200,Archer:600,Acolyte:400,Merchant:800,Thief:400,Knight:800,Crusader:800,Wizard:400,Sage:400,
   Hunter:700,Bard:600,Dancer:600,Priest:600,Monk:600,Blacksmith:1000,Alchemist:400,Assassin:400,Rogue:400};
 const baseStr=c=>c.mode==="build"?num(buildOf(c).base.str):parseFloat(String((c.st||{}).str??"").split("+")[0]);
-function maxWCalc(c=C()){const s=baseStr(c),jb=JOB_WEIGHT[state.job],lv=skLv(c,"enlarge-weight-limit")+Math.min(10,Math.max(0,num(c.gymLv)));
+function maxWCalc(c=C()){const s=baseStr(c),jb=JOB_WEIGHT[JOB()],lv=skLv(c,"enlarge-weight-limit")+Math.min(10,Math.max(0,num(c.gymLv)));
   return s>0&&jb!=null?{jb,total:2000+jb+30*s+200*lv}:null}
 // the Max Weight in use: what you typed, else the one worked out above (0 = weight off)
 const maxWt=(c=C())=>num(c.maxW)>0?num(c.maxW):(maxWCalc(c)||{total:0}).total;
 const wOn=()=>maxWt()>0;
 const wRoom=lim=>Math.max(0,maxWt()*lim-num(C().curW));
 // one trip on this monster alone: the kills and minutes farming until your loot fills you to 70%
-function tripInfo(m,w){const k=SG_MOB;SG_MOB=m;try{if(!wOn())return null;const wk=weightKill(m),tot=fightSec(m)+w;if(!(wk>0)||!isFinite(tot))return {wk,kills:Infinity};
-  const kills=wRoom(W_NOREGEN)/wk;return {wk,kills,min:kills*tot/60}}finally{SG_MOB=k}}
+const tripInfo=(m,w)=>withMob(m,()=>{if(!wOn())return null;const wk=weightKill(m),tot=fightSec(m)+w;if(!(wk>0)||!isFinite(tot))return {wk,kills:Infinity};
+  const kills=wRoom(W_NOREGEN)/wk;return {wk,kills,min:kills*tot/60}});
 // mobRow0 kept for one pass (rowPass: a renderAll or a tab opening): Where to farm, the Zeny Hunter and the Monsters table work out
-// the same monsters many times over (a monster on several maps, each converter). Keyed by the monster and everything the model swaps
-// for a while (withEl, withMobbed, Hindsight, NO_ITEMS, withSnap's character), and dropped when the pass ends
+// the same monsters many times over (a monster on several maps, each converter). Keyed by the monster, the walking and everything else the
+// model works on (mxKey, js/calc.js, so a new input can't be left out), and dropped when the pass ends. The character is looked up once a pass
 let ROW_MEMO=null;
-const oid=(()=>{const ids=new WeakMap();let n=0;return o=>o==null?"-":ids.get(o)||(ids.set(o,++n),n)})();
-function rowPass(fn){if(ROW_MEMO)return fn();ROW_MEMO=new WeakMap();try{return fn()}finally{ROW_MEMO=null}}
+function rowPass(fn){if(ROW_MEMO)return fn();ROW_MEMO=new WeakMap();try{return withChar(C(),fn)}finally{ROW_MEMO=null}}
 function mobRow0(m,w){if(!ROW_MEMO)return mobRow0x(m,w);
-  const k=[w,EL_OVR,MOBBED,HS_OVR,NO_ITEMS,state.job,oid(C()),oid(SKFX),oid(EFF),oid(BUILD_LAST)].join("|");
+  const k=w+"|"+mxKey();
   let mm=ROW_MEMO.get(m);if(!mm)ROW_MEMO.set(m,mm=new Map());let r=mm.get(k);if(!r)mm.set(k,r=mobRow0x(m,w));return r}
-function mobRow0x(m,w){const kSG=SG_MOB;SG_MOB=m;try{return mobRow00(m,w)}finally{SG_MOB=kSG}}
+const mobRow0x=(m,w)=>withMob(m,()=>mobRow00(m,w));
 function mobRow00(m,w){
   const raw=rawFight(m),sec=fightSec(m,raw),def=defense(m),tot=sec+w,epk=killExp(m),jpk=killJobExp(m),ok=isFinite(tot)&&tot>0;
   // zk: zeny per kill after what the skills use up; hc: SP items, ASPD potion and ground buffs per hour; zph: net zeny per hour
@@ -1309,7 +1287,7 @@ const median=a=>{const b=[...a].sort((x,y)=>x-y),h=b.length>>1;return !b.length?
 // k: the median of real ÷ projected over sessions longer than 60 min (n of them), which can calibrate the EXP Hunter (state.calOn);
 // maps: per map, its sessions, their median ratio and a tooltip
 function calInfo(w){const out={k:null,n:0,maps:{}},rs=[];
-  state.sessions.forEach(s=>{const p=sessProj(s,w);if(!p)return;const st=stats(s),mp=sessMap(s);if(st.spanMin>60)rs.push(p.ratio);
+  SET().sessions.forEach(s=>{const p=sessProj(s,w);if(!p)return;const st=stats(s),mp=sessMap(s);if(st.spanMin>60)rs.push(p.ratio);
     if(mp)(out.maps[mp]||(out.maps[mp]={list:[]})).list.push({s,st,...p})});
   out.k=median(rs);out.n=rs.length;
   for(const mp in out.maps){const m=out.maps[mp];m.ratio=median(m.list.map(x=>x.ratio));
@@ -1325,7 +1303,7 @@ function calApply(r,k){const hc=r.zg-r.zph;r.epm*=k;r.secT/=k;r.zg*=k;r.zph=r.zg
 // Unlike the EXP rankings, monsters with no EXP in the data still count here: they drop loot all the same
 // SP items per hour against a monster (spItemsHr), and the SP items, ASPD potion and ground buffs per hour (huntCostHr). The hunters add HP items
 // for the HP lost (huntCosts: hpHr, hpZ, spHr, spZ, other, cost = all of them)
-const spItemsHr=m=>{const k=SG_MOB;SG_MOB=m||null;try{return itemsPerSec()*3600}finally{SG_MOB=k}};
+const spItemsHr=m=>withMob(m||null,()=>itemsPerSec()*3600);
 const huntCostHr=m=>spItemsHr(m)*spItemPrice()+hourCostHr();
 // hpi: HP lost / min that HP items cover (hpItemsPerMin)
 const huntCosts=(m,hpi)=>{const spHr=spItemsHr(m),spZ=spHr*spItemPrice(),other=hourCostHr(),hh=hpHeal(hpi);return {hpi,hpHr:hh.n,hpZ:hh.z,spHr,spZ,other,cost:hh.z+spZ+other}};
@@ -1338,14 +1316,14 @@ const huntCosts=(m,hpi)=>{const spHr=spItemsHr(m),spZ=spHr*spItemPrice(),other=h
 // on every landing, so without one you walk. Not on maps you've marked "no teleport" either (the database has no map flags).
 // Each landing finds a hunted monster about hunted/all of the time, so a kill takes all/hunted − 1 extra jumps of state.teleSec
 // seconds each. Each pick uses whichever of the two nets more.
-const huntOffOf=mp=>(state.huntOff||{})[mp];
-const noTele=mp=>(state.noTele||[]).includes(mp);
+const huntOffOf=mp=>(SET().huntOff||{})[mp];
+const noTele=mp=>(SET().noTele||[]).includes(mp);
 const creamyOn=()=>cdOn("creamy");
 const canTele=()=>creamyOn()||skLv(C(),"teleport")>0;
-const teleSec=()=>state.teleSec==null?1:num(state.teleSec);
+const teleSec=()=>SET().teleSec==null?1:num(SET().teleSec);
 // the Zeny Hunter's level filter: monsters outside its Lv range (state.huntMinLv / huntMaxLv, null = any), or with a drop level penalty
 // when "Skip drop-penalty monsters" is on (state.huntNoPen), aren't ranked on their own and are passed by on a map, like ones you untick there
-const huntLvOk=m=>(state.huntMinLv==null||m.lv>=state.huntMinLv)&&(state.huntMaxLv==null||m.lv<=state.huntMaxLv)&&!(state.huntNoPen&&dropPenalty(m)>0);
+const huntLvOk=m=>(SET().huntMinLv==null||m.lv>=SET().huntMinLv)&&(SET().huntMaxLv==null||m.lv<=SET().huntMaxLv)&&!(SET().huntNoPen&&dropPenalty(m)>0);
 const huntMap0=(mp,w,minN=0)=>withMobbed(mp,()=>huntMap00(mp,w,minN));
 function huntMap00(mp,w,minN){
   const list=(MAPMOBS[mp]||[]).filter(x=>!x.m.boss&&!isSkipped(x.m));const N=list.reduce((a,x)=>a+x.n,0);
@@ -1361,7 +1339,7 @@ function huntMap00(mp,w,minN){
   // the ones the level filter lets you hunt; a map with none of them drops out. A pick of yours that hunts none of them falls back to the rest
   const lvOk=ok.filter(x=>huntLvOk(x.m)),off=huntOffOf(mp);let best;if(!lvOk.length)return null;
   if(off){best=at(lvOk.filter(x=>!off.includes(x.m.id)));if(best)best.manual=true}
-  if(!best&&state.huntAuto){const rank=lvOk.slice().sort((a,b)=>b.r.zk/(b.r.sec+w)-a.r.zk/(a.r.sec+w));
+  if(!best&&SET().huntAuto){const rank=lvOk.slice().sort((a,b)=>b.r.zk/(b.r.sec+w)-a.r.zk/(a.r.sec+w));
     for(let k=1;k<=rank.length;k++){const r=at(rank.slice(0,k));if(r&&(r.n>=Math.min(minN,all)||k===rank.length)&&(!best||r.net>best.net))best=r}}
   if(!best)best=at(lvOk);
   if(!best)return null;

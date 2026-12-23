@@ -39,7 +39,7 @@ const MOB = "({id:-1,name:'Dummy',lv:50,hp:10000,exp:2000,el:'Water',elv:1,size:
 // pick a job and character fields, then redo what renderAll does before the maths reads them
 // Buy with Discount off unless a test turns it on, so prices are the NPC prices
 const setup = (job, fields) => run(`state.job=${JSON.stringify(job)};state.chars={};state.recovery={discount:false};Object.assign(C(),${JSON.stringify(fields)});
-  if(C().a&&${JSON.stringify(!!fields.a)})C().a={...C().a};SKFX=skillEffects(C());applyBuild();applyConsumables();`);
+  if(C().a&&${JSON.stringify(!!fields.a)})C().a={...C().a};setMx({fx:skillEffects(C())});applyBuild();applyConsumables();`);
 
 t("element table and weapon size modifiers", () => {
   assert.equal(run(`elemMult({el:'Water',elv:1},'Wind')`), 150);
@@ -179,7 +179,7 @@ t("Formulas tab, Skill damage: each skill's formula read with your stats, damage
   assert.equal(run(`skfVal("100 +",{})`), null);
   assert.equal(run(`skfTxt("floor((230 * slv + agi * 3) * base_level / 100)")`), "floor((230 × Lv + AGI × 3) × BaseLv / 100)");
   run(`state.job="Knight";state.chars={};C().mode='build';C().baseLv=60;C().build={base:{str:50,agi:1,vit:1,int:1,dex:1,luk:1},gear:{}};C().cons={};C().skills={pierce:10,"bash":3};
-    SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+    setMx({fx:skillEffects(C())});applyBuild();applyConsumables()`);
   const rows = run(`skfRows("Knight").map(s=>s.slug)`);
   assert.ok(rows.includes("pierce") && rows.includes("bash") && rows.includes("magnum-break"), rows);   // the 1st-job skills too
   assert.ok(!rows.includes("two-hand-quicken"));                                                      // no damage %
@@ -213,7 +213,7 @@ t("Formulas tab, Skill damage: each skill's formula read with your stats, damage
   assert.match(run(`skfHtml(C(),"Knight")`), /<td class="exp">[\d,]+ <span class="muted">\(ATK /);
   // Rogue Shadow Spell: its own row (Spell Lv by level), then each magic skill it can cast at your Spell Lv, with its MATK + added
   assert.equal(run(`JSON.stringify(skfSS(skOf("Rogue")["shadow-spell"],10))`), JSON.stringify({ sl: 7, matk: 50, ch: 30 }));
-  run(`state.job="Rogue";C().skills={"shadow-spell":10,plagiarism:10};SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+  run(`state.job="Rogue";C().skills={"shadow-spell":10,plagiarism:10};setMx({fx:skillEffects(C())});applyBuild();applyConsumables()`);
   assert.ok(run(`skfRows("Rogue").map(s=>s.slug)`).includes("shadow-spell"));
   const rg = run(`skfHtml(C(),"")`), mk2 = run("matkOf()");
   assert.match(rg, /Spell Lv 7, MATK \+50, 30%/);
@@ -229,7 +229,7 @@ t("Formulas tab, Skill damage: each skill's formula read with your stats, damage
   const ms = run(`skfAt(C(),skfAny("meteor-storm"),7)`); assert.equal(ms, 125 + run(`statVal(C(),"int")`));
   assert.equal(run(`skRow(skfAny("meteor-storm"),7)[2]`), 4); assert.equal(run(`skRow(skfAny("meteor-storm"),10)[2]`), 5);
   assert.equal(run(`(()=>{const a=C().a;C().a={...JOBS.Rogue.p.find(p=>p.name==="Shadow Spell: Meteor Storm Lv7")};const m=${MOB},ok=ssDmg(m)===magicDmg(m,${ms},"Fire",50)*4&&ssDmg(m)>0;C().a=a;return ok})()`), true);
-  run(`state.job="Sage";C().buffs={};C().skills={"spell-fist":10,"fire-bolt":10,"cold-bolt":5};SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+  run(`state.job="Sage";C().buffs={};C().skills={"spell-fist":10,"fire-bolt":10,"cold-bolt":5};setMx({fx:skillEffects(C())});applyBuild();applyConsumables()`);
   const sg = run(`skfHtml(C(),"")`), mk3 = run("matkOf()");
   assert.match(sg, /100 × bolt Lv \+ 100 × Lv%/); assert.match(sg, /50% a basic attack/);
   assert.match(sg, /2000% <span class="muted">\(bolt Lv 10, Lv 10\)/);                           // Fire Bolt 10
@@ -643,7 +643,7 @@ t("skill buffs: element and crit damage bonuses don't become damage on every hit
   // hit with the buff off and on; the skill is learned at max and the buff ticked, as on the Skills card
   const hit = (job, slug, fields) => [false, true].map(on => run(`(()=>{state.job=${JSON.stringify(job)};state.chars={};const c=C();Object.assign(c,${JSON.stringify(fields)});
     c.skills={${JSON.stringify(slug)}:skOf(state.job)[${JSON.stringify(slug)}].max};c.buffs={${JSON.stringify(slug)}:${on}};
-    SKFX=skillEffects(c);applyBuild();applyConsumables();return {d:dmgPerHit(${MOB}),k:bonusMul(${MOB},c.a.type==="magic"),crit:SKFX.buffStat.filter(b=>b[0]==="crit_damage_percent").reduce((x,b)=>x+b[3],0)}})()`));
+    setMx({fx:skillEffects(c)});applyBuild();applyConsumables();return {d:dmgPerHit(${MOB}),k:bonusMul(${MOB},c.a.type==="magic"),crit:MX.fx.buffStat.filter(b=>b[0]==="crit_damage_percent").reduce((x,b)=>x+b[3],0)}})()`));
   const phys = el => ({ atkTxt: "100+300", wAtk: 0, wElem: el, st: {}, a: AUTO });
   // Lady Luck: "CRIT +10, Critical Damage +20%" only adds crit damage
   let [off, on] = hit("Dancer", "lady-luck", phys("Neutral"));
@@ -1064,7 +1064,7 @@ t("skill items: catalysts and arrows per use, your prices, support casts and gro
   assert.equal(run(`levelPreset(JOBS.Merchant.p[0],C()).a.zeny`), 300);
   // Volcano: a gemstone every 60 s × Lv, per hour like the ASPD potion; it's in the map planner's net zeny / hr
   setup("Sage", { atkTxt: "100+300", wAtk: 0, st: {}, potOn: false, cons: [], sage: { hsOn: false, hsAuto: false } });
-  run(`C().skills={volcano:5};C().buffs={volcano:true};SKFX=skillEffects(C())`);
+  run(`C().skills={volcano:5};C().buffs={volcano:true};setMx({fx:skillEffects(C())})`);
   near(run(`fieldCostHr()`), 12 * 450);
   const m = run(`mapStats0("mjo_d03",2)`);
   near(m.zph, m.zg - 12 * 450);
@@ -1469,9 +1469,9 @@ t("recovery items: SP items in the SP model, Heal cost / hr and Net zeny / hr in
   run(`state.recovery={discount:true};state.skipMobs=[];REC().spItem="548";REC().hpItem="501"`);   // Cheese, Red Potion
   const mob = MOB.replace("drops:[]", "drops:[],loot:5000");
   // SP items per second cover what regen doesn't, at the Cheese's 32 SP each
-  const short = run(`(()=>{SG_MOB=${mob};try{return spNeedPerSec()-regenPerSec()}finally{SG_MOB=null}})()`);
+  const short = run(`withMob(${mob},()=>spNeedPerSec()-regenPerSec())`);
   assert.ok(short > 0);
-  near(run(`(()=>{SG_MOB=${mob};try{return itemsPerSec()}finally{SG_MOB=null}})()`), short / 32);
+  near(run(`withMob(${mob},()=>itemsPerSec())`), short / 32);
   const r = run(`mobRow0(${mob},2)`);
   near(r.hc, r.sph * 23); near(r.sph, short / 32 * 3600);
   const m = run(`mapStats0("prt_f08",2)`);
@@ -2064,11 +2064,11 @@ t("Sage Endows: Fire, Water, Wind and Earth weapons for SP and a Point", () => {
   run(`delete state.prices[6360]`);
   // the Endow buff's extra element damage goes by its level: +1% a level, on Fire spells only
   for (const lv of [1, 3, 5]) {
-    run(`C().skills={"endow-blaze":${lv}};C().buffs={"endow-blaze":true};SKFX=skillEffects(C())`);
-    assert.equal(run(`SKFX.myEle.Fire`), lv);
-    assert.equal(run(`SKFX.physEle.Fire||0`), 0);
+    run(`C().skills={"endow-blaze":${lv}};C().buffs={"endow-blaze":true};setMx({fx:skillEffects(C())})`);
+    assert.equal(run(`MX.fx.myEle.Fire`), lv);
+    assert.equal(run(`MX.fx.physEle.Fire||0`), 0);
   }
-  run(`C().buffs={};SKFX=skillEffects(C())`);
+  run(`C().buffs={};setMx({fx:skillEffects(C())})`);
 });
 
 t("Spell Fist hits with the bolt's element: the Weapon element picker and a party Endow leave it alone", () => {
@@ -2120,7 +2120,7 @@ t("a party Sage's Volcano, Deluge, Whirlwind: element damage on attacks and spel
     cons: [], converters: false, convEl: "", pbuffs: {}, buffs: {}, skills: {}, a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
   const mob = `MOBS.find(m=>m.name==="Poring")`;
   const phys0 = run(`withEl("Fire",()=>bonusParts(${mob},false).post)`), mag0 = run(`withEl("Fire",()=>bonusParts(${mob},true).post)`);
-  run(`C().pbuffs={volcano:{on:true,lv:3}};SKFX=skillEffects(C());applyConsumables()`);
+  run(`C().pbuffs={volcano:{on:true,lv:3}};setMx({fx:skillEffects(C())});applyConsumables()`);
   near(run(`withEl("Fire",()=>bonusParts(${mob},false).post)`), phys0 * 1.17);   // Volcano Lv 3: Fire damage +17%
   near(run(`withEl("Fire",()=>bonusParts(${mob},true).post)`), mag0 * 1.17);
   near(run(`withEl("Water",()=>bonusParts(${mob},false).post)`), phys0);
@@ -2138,7 +2138,7 @@ t("more buffs from others: Priest, Merchant / Blacksmith, Bard / Dancer songs, E
     a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 1, sp: 0, targets: 1 } });
   const mob = `MOBS.find(m=>m.name==="Poring")`;
   const full0 = run(`bonusParts(${mob},false).full`), sp0 = run(`spRegen8()`), cm0 = run(`critMul()`), exp0 = run(`killExp(${mob})`);
-  run(`C().pbuffs={gloria:{on:true},uproar:{on:true},pthrust:{on:true,lv:5},magnificat:{on:true},ladyLuck:{on:true,lv:10},strings:{on:true,lv:10},mental:{on:true,lv:5}};SKFX=skillEffects(C());applyConsumables()`);
+  run(`C().pbuffs={gloria:{on:true},uproar:{on:true},pthrust:{on:true,lv:5},magnificat:{on:true},ladyLuck:{on:true,lv:10},strings:{on:true,lv:10},mental:{on:true,lv:5}};setMx({fx:skillEffects(C())});applyConsumables()`);
   assert.equal(run(`statVal(C(),"luk")`), 40);                                   // Gloria: LUK +30
   assert.equal(run(`cf("atkTxt").split("+")[1]`), "230");                     // Crazy Uproar: ATK +30
   near(run(`bonusParts(${mob},false).full`), full0 * 1.15);                     // Power Thrust Lv 5, the party's +15%
@@ -2210,7 +2210,7 @@ t("ASPD potion and buffs from others (RO樂園攻速計算機 values)", () => {
   setup("Knight", { baseLv: 90, atkTxt: "100+300", aspd: 160, weapon: "Two-handed sword", st: { str: "50", agi: "80", vit: "1", int: "1", dex: "40", luk: "1" }, intTxt: "1",
     potOn: true, potType: "conc", cons: [], pbuffs: {}, buffs: {}, skills: {}, a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
   assert.equal(run(`aspdEff()`), Math.floor(160 + 4 * 80 / 200));          // Concentration: 4 × AGI/200 on top of the typed ASPD
-  run(`C().potType="bers";SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+  run(`C().potType="bers";setMx({fx:skillEffects(C())});applyBuild();applyConsumables()`);
   assert.equal(run(`aspdEff()`), Math.floor(160 + 9 * 80 / 200));          // Berserk is 9 and Knights can drink it
   assert.equal(run(`potOk("bers","Priest")`), false);
   // base level (rAthena): Berserk from 85, Awakening from 40; below it the strongest one you can drink is used
@@ -2219,28 +2219,28 @@ t("ASPD potion and buffs from others (RO樂園攻速計算機 values)", () => {
   run(`C().baseLv=""`); assert.equal(run(`potKey(C())`), "bers");          // blank base level: not held back
   assert.equal(run(`potOk("awak","Bard",99)`), false); assert.equal(run(`potOk("bers","Assassin",99)`), false);
   run(`C().baseLv=90;C().potType="bers"`);
-  run(`C().potOn=false;C().pbuffs={incAgi:{on:true,lv:10},canto:{on:true}};SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+  run(`C().potOn=false;C().pbuffs={incAgi:{on:true,lv:10},canto:{on:true}};setMx({fx:skillEffects(C())});applyBuild();applyConsumables()`);
   const lines = run(`JSON.stringify(aspdBuffLines())`);
   assert.ok(lines.includes('"agi",null,null,19') && !lines.includes('"agi",null,null,12'));   // Canto Candidus replaces Increase AGI
   assert.deepEqual(JSON.parse(run(`JSON.stringify(aspdFrom())`)), ["Canto Candidus"]);   // what Your numbers' ASPD tile names
   run(`C().pbuffs={adren:{on:true}}`);
   assert.equal(run(`aspdBuffLines().length`), 0);                           // Adrenaline Rush needs an axe or mace
-  run(`C().pbuffs={};C().skills={"two-hand-quicken":10};C().buffs={"two-hand-quicken":true};SKFX=skillEffects(C())`);
-  assert.ok(run(`JSON.stringify(SKFX.buffStat)`).includes('"aspd_mod",null,null,7'));      // Two-Hand Quicken: value 7, +10%
-  run(`state.job="Hunter";state.chars={};Object.assign(C(),{weapon:"Bow",skills:{"falcon-eyes":10},buffs:{"falcon-eyes":true}});SKFX=skillEffects(C())`);
-  assert.equal(run(`SKFX.buffStat.filter(b=>["agi","dex"].includes(b[0])).reduce((a,b)=>a+b[3],0)`), 10);   // Falcon Eyes (True Sight): AGI, DEX +5
+  run(`C().pbuffs={};C().skills={"two-hand-quicken":10};C().buffs={"two-hand-quicken":true};setMx({fx:skillEffects(C())})`);
+  assert.ok(run(`JSON.stringify(MX.fx.buffStat)`).includes('"aspd_mod",null,null,7'));      // Two-Hand Quicken: value 7, +10%
+  run(`state.job="Hunter";state.chars={};Object.assign(C(),{weapon:"Bow",skills:{"falcon-eyes":10},buffs:{"falcon-eyes":true}});setMx({fx:skillEffects(C())})`);
+  assert.equal(run(`MX.fx.buffStat.filter(b=>["agi","dex"].includes(b[0])).reduce((a,b)=>a+b[3],0)`), 10);   // Falcon Eyes (True Sight): AGI, DEX +5
 });
 
 t("Clementia and Canto Candidus: one of each pair on a character, over your own Blessing / Increase AGI", () => {
   setup("Priest", { aspd: 150, weapon: "One-handed mace", st: { str: "1", agi: "50", vit: "1", int: "1", dex: "1", luk: "1" }, intTxt: "1", potOn: false, cons: [], pbuffs: {},
     skills: { "increase-agility": 10, blessing: 10 }, buffs: { "increase-agility": true, blessing: true } });
-  run(`SKFX=skillEffects(C())`);
-  const own = () => JSON.parse(run(`JSON.stringify(SKFX.buffStat.map(b=>b[0]))`));
+  run(`setMx({fx:skillEffects(C())})`);
+  const own = () => JSON.parse(run(`JSON.stringify(MX.fx.buffStat.map(b=>b[0]))`));
   assert.ok(own().includes("agi") && own().includes("str"));
-  run(`C().pbuffs={canto:{on:true},clementia:{on:true}};SKFX=skillEffects(C())`);
+  run(`C().pbuffs={canto:{on:true},clementia:{on:true}};setMx({fx:skillEffects(C())})`);
   assert.ok(!own().includes("agi") && !own().includes("str"));              // the advanced buffs replace your own
   assert.deepEqual(JSON.parse(run(`JSON.stringify(aspdFrom())`)), ["Canto Candidus"]);
-  run(`C().pbuffs={};SKFX=skillEffects(C())`);
+  run(`C().pbuffs={};setMx({fx:skillEffects(C())})`);
   assert.deepEqual(JSON.parse(run(`JSON.stringify(aspdFrom())`)), ["Increase Agility"]);
 });
 
@@ -2254,24 +2254,24 @@ t("ASPD: Novice row, riding a Peco Peco, Awakening Potion for Novices", () => {
   // riding: potion/skill value −(50 − 10 × Cavalier Mastery), nothing at Lv 5
   setup("Knight", { aspd: 160, weapon: "Two-handed sword", st: { str: "1", agi: "80", vit: "1", int: "1", dex: "1", luk: "1" }, intTxt: "1", potOn: false, cons: [], pbuffs: {},
     skills: { "peco-peco-ride": 1, "cavalier-mastery": 2 }, buffs: { "peco-peco-ride": true } });
-  run(`SKFX=skillEffects(C())`);
-  assert.ok(run(`JSON.stringify(SKFX.buffStat)`).includes('"aspd_mod",null,null,-30'));
-  run(`C().skills["cavalier-mastery"]=5;SKFX=skillEffects(C())`);
-  assert.ok(!run(`JSON.stringify(SKFX.buffStat)`).includes('aspd_mod'));
-  run(`C().buffs={};C().skills["cavalier-mastery"]=0;SKFX=skillEffects(C())`);
-  assert.ok(!run(`JSON.stringify(SKFX.buffStat)`).includes('aspd_mod'));    // not riding: no cut
+  run(`setMx({fx:skillEffects(C())})`);
+  assert.ok(run(`JSON.stringify(MX.fx.buffStat)`).includes('"aspd_mod",null,null,-30'));
+  run(`C().skills["cavalier-mastery"]=5;setMx({fx:skillEffects(C())})`);
+  assert.ok(!run(`JSON.stringify(MX.fx.buffStat)`).includes('aspd_mod'));
+  run(`C().buffs={};C().skills["cavalier-mastery"]=0;setMx({fx:skillEffects(C())})`);
+  assert.ok(!run(`JSON.stringify(MX.fx.buffStat)`).includes('aspd_mod'));    // not riding: no cut
 });
 
 t("Max SP from Dance Lessons with any weapon, Max HP from Angelus", () => {
   setup("Dancer", { atkTxt: "100+100", aspd: 160, weapon: "Bow", maxHp: 1000, maxSp: 300, st: { vit: "9", int: "11" }, intTxt: "11",
     cons: [], pbuffs: {}, buffs: {}, skills: { "dance-lessons": 10 } });
-  const sk = () => JSON.parse(run(`SKFX=skillEffects(C());JSON.stringify({stat:SKFX.stat,mastery:SKFX.mastery})`));
+  const sk = () => JSON.parse(run(`setMx({fx:skillEffects(C())});JSON.stringify({stat:MX.fx.stat,mastery:MX.fx.mastery})`));
   let fx = sk();
   assert.deepEqual(fx.stat.map(b => [b[0], b[3]]), [["sp_percent", 10]]);   // with a bow: only the Max SP % (a Dancer with no whip had it in game)
   assert.equal(fx.mastery.length, 0);
   run(`C().weapon="Whip"`); fx = sk();
   assert.ok(fx.stat.some(b => b[0] === "sp_percent" && b[3] === 10) && fx.stat.some(b => b[0] === "crit") && fx.mastery.length === 1);
-  run(`C().pbuffs={angelus:{on:true,lv:10}};SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+  run(`C().pbuffs={angelus:{on:true,lv:10}};setMx({fx:skillEffects(C())});applyBuild();applyConsumables()`);
   assert.ok(run(`JSON.stringify(aspdBuffLines())`).includes('"hp",null,null,500'));   // Zero's Angelus: Max HP +50 per level
   assert.equal(run(`cf("maxHp")`), 1500);
 });
@@ -2280,38 +2280,38 @@ t("Angelus: VIT-based DEF % on the VIT / 2 part of soft DEF, from others or your
   // status window: VIT 61 -> VIT / 2 = 30; Lv 10 is +50% -> soft DEF +15, typed 40+60 -> 55+60; Max HP 3000 + 500
   setup("Acolyte", { atkTxt: "50+20", aspd: 150, weapon: "One-handed mace", maxHp: 3000, maxSp: 300, defTxt: "40+60", st: { vit: "61", int: "40" }, intTxt: "40",
     cons: [], pbuffs: { angelus: { on: true, lv: 10 } }, buffs: {}, skills: {} });
-  run(`SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+  run(`setMx({fx:skillEffects(C())});applyBuild();applyConsumables()`);
   assert.equal(run(`cf("defTxt")`), "55+60");
   assert.equal(run(`cf("maxHp")`), 3500);
   assert.equal(run(`pbEff(PBUFF.find(b=>b.k==="angelus"),4)`), "Max HP +200, VIT DEF +20%");
   // your own Angelus Lv 4 from the Skills card: the same lines from its skill text, and the one from others isn't counted twice
-  run(`C().skills={"angelus":4};C().buffs={"angelus":true};SKFX=skillEffects(C());applyBuild();applyConsumables()`);
-  assert.deepEqual(JSON.parse(run(`JSON.stringify(SKFX.buffStat.map(b=>[b[0],b[3]]))`)), [["vit_def_percent", 20], ["hp", 200]]);
+  run(`C().skills={"angelus":4};C().buffs={"angelus":true};setMx({fx:skillEffects(C())});applyBuild();applyConsumables()`);
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(MX.fx.buffStat.map(b=>[b[0],b[3]]))`)), [["vit_def_percent", 20], ["hp", 200]]);
   assert.equal(run(`aspdBuffLines().length`), 0);
   assert.equal(run(`cf("defTxt")`), "46+60");                              // 30 × 20% = 6
   assert.equal(run(`cf("maxHp")`), 3200);
   // build mode: the same on the computed soft DEF and Max HP
   setup("Acolyte", { mode: "build", baseLv: 50, jobLv: 40, build: { base: { str: 1, agi: 1, vit: 60, int: 1, dex: 1, luk: 1 }, gear: {} }, cons: [], consStat: {}, pbuffs: {}, buffs: {}, skills: {} });
-  run(`SKFX=skillEffects(C());applyBuild()`);
-  const def0 = run(`BUILD_LAST.status.softDef`), vit = run(`BUILD_LAST.total.vit`), hp0 = run(`C().maxHp`);
-  run(`C().pbuffs={angelus:{on:true,lv:10}};SKFX=skillEffects(C());applyBuild()`);
-  assert.equal(run(`BUILD_LAST.status.softDef`), def0 + Math.floor(Math.floor(vit / 2) / 2));
+  run(`setMx({fx:skillEffects(C())});applyBuild()`);
+  const def0 = run(`MX.build.status.softDef`), vit = run(`MX.build.total.vit`), hp0 = run(`C().maxHp`);
+  run(`C().pbuffs={angelus:{on:true,lv:10}};setMx({fx:skillEffects(C())});applyBuild()`);
+  assert.equal(run(`MX.build.status.softDef`), def0 + Math.floor(Math.floor(vit / 2) / 2));
   assert.equal(run(`C().maxHp`), hp0 + 500);                                // flat Max HP, after the VIT multiplier
-  assert.equal(run(`BUILD_LAST.unmodelled.length`), 0);
+  assert.equal(run(`MX.build.unmodelled.length`), 0);
 });
 
 t("buffs from others: Zero's Impositio Manus, Assumptio and Adrenaline Rush values", () => {
   setup("Blacksmith", { atkTxt: "100+100", matkTxt: "50+0", hitTxt: "200", aspd: 160, weapon: "Two-handed axe", maxHp: 4000, defTxt: "40+60", st: { vit: "40" },
     cons: [], pbuffs: { impositio: { on: true, lv: 5 }, assumptio: { on: true, lv: 5 }, adren: { on: true } }, buffs: {}, skills: {} });
-  run(`SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+  run(`setMx({fx:skillEffects(C())});applyBuild();applyConsumables()`);
   assert.equal(run(`cf("atkTxt")`), "100+125");                            // ATK +25
   assert.equal(run(`cf("defTxt")`), "40+310");                             // Assumptio Lv 5: DEF +250
   assert.equal(run(`cf("hitTxt")`), "220");                                // Adrenaline Rush Lv 5: HIT +20
   assert.equal(run(`consSum("heal_pct")`), 10);                            // Assumptio Lv 5: Heal received +10%
   // build mode: DEF on the gear side, and Heal received isn't listed as not counted (consSum counts it)
   setup("Blacksmith", { mode: "build", baseLv: 50, jobLv: 40, build: { base: { str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1 }, gear: {} }, cons: [], consStat: {}, pbuffs: { assumptio: { on: true, lv: 5 } }, buffs: {}, skills: {} });
-  assert.equal(run(`BUILD_LAST.acc.def`), 250);
-  assert.deepEqual(JSON.parse(run(`JSON.stringify(BUILD_LAST.unmodelled)`)), []);
+  assert.equal(run(`MX.build.acc.def`), 250);
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(MX.build.unmodelled)`)), []);
 });
 
 t("consumables: cooking dishes; an old save's stat table and food buffs become dishes or a row", () => {
@@ -2338,7 +2338,7 @@ t("consumables: cooking dishes; an old save's stat table and food buffs become d
   assert.equal(run(`JSON.stringify(SK_ASPD.study(1))`), run(`JSON.stringify(SK_ASPD.study(10))`)); // Study: a flat potion/skill value 4
   assert.equal(run(`SK_ASPD.study(10)[0][3]`), 4);
   assert.equal(eff("clementia", 70), "STR +17, INT +17, DEX +17, HIT +27 (Blessing Lv 10 + Priest Job Lv/10)");
-  run(`C().pbuffs={bandage:{on:true}};SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+  run(`C().pbuffs={bandage:{on:true}};setMx({fx:skillEffects(C())});applyBuild();applyConsumables()`);
   assert.equal(run(`statVal(C(),"luk")`), 1);                               // an old save's tick adds nothing
   run(`C().pbuffs={};C().cons=[{on:true,name:"x",eff:"HIT +5"},{on:true,name:"Stat food",eff:"DEX +7, LUK +7"}];applyConsumables()`);
   assert.equal(run(`statVal(C(),"luk")`), 8);
@@ -2378,12 +2378,12 @@ t("clan: a buff that stays on, two stats +1, Max HP +30, Max SP +10, counted in 
   // build mode counts it like the other buffs
   setup("Knight", { mode: "build", baseLv: 3, jobLv: 1, build: { base: { str: 10, agi: 1, vit: 1, int: 1, dex: 1, luk: 1 }, gear: {} }, cons: [], consStat: {}, pbuffs: {}, buffs: {}, skills: {}, clan: "archwand" });
   run(`applyBuild()`);
-  assert.deepEqual([run(`BUILD_LAST.acc.st.int`), run(`BUILD_LAST.acc.st.dex`), run(`BUILD_LAST.acc.hp`), run(`BUILD_LAST.acc.sp`)], [1, 1, 30, 10]);
+  assert.deepEqual([run(`MX.build.acc.st.int`), run(`MX.build.acc.st.dex`), run(`MX.build.acc.hp`), run(`MX.build.acc.sp`)], [1, 1, 30, 10]);
   // it stacks with Blessing of Yggdrasil (all stats +7), unlike food
   run(`C().yggOn=true;applyBuild()`);
-  assert.equal(run(`BUILD_LAST.acc.st.int`), 8);
+  assert.equal(run(`MX.build.acc.st.int`), 8);
   run(`C().yggOn=false;C().clan="crossbow";applyBuild()`);
-  assert.deepEqual([run(`BUILD_LAST.acc.st.dex`), run(`BUILD_LAST.acc.st.agi`), run(`BUILD_LAST.acc.st.int`)], [1, 1, 0]);
+  assert.deepEqual([run(`MX.build.acc.st.dex`), run(`MX.build.acc.st.agi`), run(`MX.build.acc.st.int`)], [1, 1, 0]);
   assert.equal(run(`clanEff(CLANS.goldenmace)`), "LUK +1, INT +1, Max HP +30, Max SP +10");
   // it can't be switched off, so a typed status window already has it: nothing is added on top
   setup("Knight", { atkTxt: "100+300", aspd: 160, weapon: "Two-handed sword", maxHp: 1000, maxSp: 100, st: { str: "50", agi: "80", vit: "1", int: "1", dex: "40", luk: "1" }, intTxt: "1",
@@ -2498,8 +2498,8 @@ t("damage taken from race / size / element cuts HP lost, heal cost and raises ne
   // a Thief like Chainsmoker: Poo Poo Hat's own −10% from Demi-Human, Muffler and Boots each rolled "Resistance to Demi-Human 7%"
   run(`state.job="Thief";state.chars={};state.recovery={discount:false};Object.assign(C(),{baseLv:45,jobLv:40,mode:"build",st:{},eq:[],skills:{},recovery:{hpItem:"501",spItem:"548",overrides:{}}})`);
   const orc = "MOBS.find(m=>m.id===1023)", mp = "gef_fild03";
-  const set = g => { run(`C().build={base:{str:60,agi:70,vit:20,int:1,dex:30,luk:1},gear:${g}};SKFX=skillEffects(C());applyBuild();applyConsumables()`);
-    return JSON.parse(run(`JSON.stringify({mul:takenMul(${orc}),hit:mobHitDmg(${orc}),hpm:hpLossPerMin(${orc}),map:(r=>({hpm:r.hpm,heal:r.heal,net:r.net}))(mapStats(${JSON.stringify(mp)},2)),un:BUILD_LAST.unmodelled})`)); };
+  const set = g => { run(`C().build={base:{str:60,agi:70,vit:20,int:1,dex:30,luk:1},gear:${g}};setMx({fx:skillEffects(C())});applyBuild();applyConsumables()`);
+    return JSON.parse(run(`JSON.stringify({mul:takenMul(${orc}),hit:mobHitDmg(${orc}),hpm:hpLossPerMin(${orc}),map:(r=>({hpm:r.hpm,heal:r.heal,net:r.net}))(mapStats(${JSON.stringify(mp)},2)),un:MX.build.unmodelled})`)); };
   const none = set(`{weapon:{id:1222},garment:{id:480378},shoes:{id:470233}}`);      // the same DEF, no resist
   assert.equal(run(`${orc}.race`), "Demi-Human");
   const res = `{k:"res_race_demi_human",v:7}`;
@@ -2521,7 +2521,7 @@ t("damage taken from race / size / element cuts HP lost, heal cost and raises ne
 
 t("maps too slow to farm rank last with a badge; nrd_dun02 needs base Lv 50", () => {
   run(`state.job="Thief";state.chars={};state.recovery={discount:false};state.maxSec=60;Object.assign(C(),{baseLv:45,jobLv:40,atkTxt:"60+150",hitTxt:"150",fleeTxt:"150",aspd:165,
-    defTxt:"20+10",maxHp:3000,maxSp:200,st:{},eq:[],weapon:"Dagger",skills:{}});SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+    defTxt:"20+10",maxHp:3000,maxSp:200,st:{},eq:[],weapon:"Dagger",skills:{}});setMx({fx:skillEffects(C())});applyBuild();applyConsumables()`);
   const rank = () => JSON.parse(run(`JSON.stringify(rankRows(Object.keys(MAPMOBS).filter(mp=>!isClosed(mp)&&!lvLocked(mp)).map(mp=>mapStats(mp,2)).filter(r=>r&&r.N>=20),r=>r.epm).map(r=>({mp:r.mp,rank:r.rank,slow:r.slow,secT:r.secT,epm:r.epm})))`));
   // Lv 45: nrd_dun02 is locked, so it isn't ranked and isn't its Boulder Dwarves' open map
   assert.equal(run("lvLocked('nrd_dun02')"), true);
@@ -2559,7 +2559,7 @@ t("a table's saved column filters are listed for the Filters on chip", () => {
 
 t("FLEE reads like the status window: every FLEE (Improve Dodge included) + Perfect Dodge", () => {
   const b = (job, skills, luk = 25) => { run(`state.job=${JSON.stringify(job)};state.chars={};Object.assign(C(),{baseLv:45,jobLv:40,mode:"build",st:{},eq:[],skills:${JSON.stringify(skills)}});
-    C().build={base:{str:40,agi:60,vit:10,int:1,dex:30,luk:${luk}},gear:{}};SKFX=skillEffects(C());applyBuild()`); return run("BUILD_LAST"); };
+    C().build={base:{str:40,agi:60,vit:10,int:1,dex:30,luk:${luk}},gear:{}};setMx({fx:skillEffects(C())});applyBuild()`); return run("MX.build"); };
   const r0 = b("Thief", {}), st = r0.status.flee, pd = 1 + Math.floor(r0.total.luk / 10);
   assert.ok(pd > 1); assert.equal(r0.fields.fleeTxt, `${st}+${pd}`);         // Perfect Dodge 1 + LUK / 10
   // Improve Dodge Lv10: FLEE +30 for a Thief, +40 after the 2nd job, in the first number (not its per-level data lines on top)
@@ -2568,8 +2568,8 @@ t("FLEE reads like the status window: every FLEE (Improve Dodge included) + Perf
   // Perfect Dodge from gear goes in the second number
   b("Thief", {});
   run(`C().build.gear={garment:{id:480378,cards:[4285]}};applyBuild()`);     // Muffler with a Choco Card: FLEE +10, Perfect Dodge +5
-  assert.equal(run("BUILD_LAST.fields.fleeTxt"), `${st + run("BUILD_LAST.acc.flee")}+${pd + 5}`);
-  assert.ok(run("BUILD_LAST.acc.flee") > 0 && !run("BUILD_LAST.unmodelled").some(x => /perfect/i.test(x)));
+  assert.equal(run("MX.build.fields.fleeTxt"), `${st + run("MX.build.acc.flee")}+${pd + 5}`);
+  assert.ok(run("MX.build.acc.flee") > 0 && !run("MX.build.unmodelled").some(x => /perfect/i.test(x)));
   // the check against the game compares the FLEE number only
   run(`state.job="Thief"`); assert.equal(run(`CHECKS.find(x=>x[0]==="flee")[2]({fleeTxt:"273+1"})`), 273);
   // other skills with data lines: Owl's Eye Lv10 is DEX +10, Faith Lv10 MHP +2000
@@ -2609,7 +2609,7 @@ t("in-game gear names fill the item and its cards: card prefixes and suffixes, D
   assert.deepEqual(rd("garment", "+4 Shark Family Muffler"), { id: 480378, refine: 4, cards: [300835] });
   assert.deepEqual(rd("garment", "Baby Shark Muffler [1]"), { id: 480378, refine: null, cards: [300834] });
   // Poo Poo Hat: damage from Demi-Human −10% of its own
-  run(`C().build={base:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},gear:{headTop:{id:2289}}};SKFX=skillEffects(C());applyBuild()`);
+  run(`C().build={base:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},gear:{headTop:{id:2289}}};setMx({fx:skillEffects(C())});applyBuild()`);
   assert.deepEqual(JSON.parse(run("JSON.stringify(C().bx.taken.race)")), { "Demi-Human": -10 });
 });
 
@@ -2673,13 +2673,13 @@ t("cards any job can slot: Side Winder, Hunter Fly, Vitata", () => {
   const heals = hp / 60 / 357, f = heals * Math.max(0.3, 1 / run("atkPerSec()"));
   near(run(`healsPerSec(${MOB})`), heals);
   near(run(`fightSec(${MOB})`), fight / (1 - f));
-  near(run(`(()=>{SG_MOB=${MOB};try{return spNeedPerSec()}finally{SG_MOB=null}})()`), sp + heals * 13 * 1.25);   // Heal's SP, +25%
+  near(run(`withMob(${MOB},()=>spNeedPerSec())`), sp + heals * 13 * 1.25);   // Heal's SP, +25%
   assert.equal(run(`hpLossPerMin(${MOB})`), 0);                             // Heal covers the HP, so no HP items on top
   run("C().hpRegen6=60");                                                   // more HP regen: fewer Heals
   near(run(`healsPerSec(${MOB})`), Math.max(0, raw - 10) / 357);
   run("C().hpRegen6=0");
   run("C().a={...C().a,sp:20}");
-  near(run(`(()=>{SG_MOB=${MOB};try{return spNeedPerSec()-defSP()}finally{SG_MOB=null}})()`), 20 * 1.25 / run("useSec()"));   // skills cost +25% SP
+  near(run(`withMob(${MOB},()=>spNeedPerSec()-defSP())`), 20 * 1.25 / run("useSec()"));   // skills cost +25% SP
   run("C().mode='build';C().build={gear:{acc1:{id:2607,cards:[4053]}}}");    // build mode: the card in your gear already counts its +25%
   assert.equal(run("vitPct()"), 0);
 });
@@ -2758,14 +2758,14 @@ t("Energy Coat works on any Mage, Wizard or Sage attack", () => {
   setup("Wizard", { matkTxt: "300+200", aspd: 170, defTxt: "10+10", maxSp: 1000, maxHp: 4000, hitScale: 1, mobInterval: 1.5, spRegen: 40, hpRegen6: 1, st: {}, intTxt: "",
     a: { name: "x", type: "magic", pct: 100, hits: 1, el: "Fire", cast: 0, delay: 1, sp: 1, targets: 1 } });
   assert.equal(run("ecOn()"), false);                                       // off for a new Wizard
-  const raw = run(`defense(${MOB})`).taken, sp = run(`(()=>{SG_MOB=${MOB};try{return spNeedPerSec()}finally{SG_MOB=null}})()`);
+  const raw = run(`defense(${MOB})`).taken, sp = run(`withMob(${MOB},()=>spNeedPerSec())`);
   run("ECO().on=true");
   let d = run(`defense(${MOB})`);
   assert.equal(d.red, 30);                                                  // 40 SP per 8 s holds full SP: −30%, 3% of Max SP a hit
   near(d.hp, raw * 0.7 - 1 / 6);                                            // less HP regen (1 per 6 s)
   near(d.ecSP, raw / run(`mobHitDmg(${MOB})`) * 0.03 * 1000);
   near(run(`hpLossPerMin(${MOB})`), d.hp * 60);
-  near(run(`(()=>{SG_MOB=${MOB};try{return spNeedPerSec()}finally{SG_MOB=null}})()`), sp + d.ecSP);
+  near(run(`withMob(${MOB},()=>spNeedPerSec())`), sp + d.ecSP);
   run("C().a={...C().a,sp:60}");                                            // the skill eats the regen: SP runs low, −6%
   assert.equal(run(`defense(${MOB})`).red, 6);
   run("REC().spItem=\"548\";ECO().spPct=70");              // SP items (Cheese) keep it around 70%: −24%
@@ -2875,7 +2875,7 @@ t("SP back from cards: Dracula, Dark Priest, +5 SP per kill, SP recovery %", () 
   const AUTO = { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 };
   setup("Knight", { atkTxt: "100+300", wAtk: 0, wElem: "Neutral", weapon: "Two-handed sword", hitTxt: "300", crit: 0, aspd: 170, maxSp: 500, spRegen: 0,
     st: { int: "30" }, intTxt: "30", skills: {}, a: AUTO });
-  const mob = `({...${MOB},race:'Brute'})`, at = code => run(`(()=>{SG_MOB=${mob};try{return ${code}}finally{SG_MOB=null}})()`);
+  const mob = `({...${MOB},race:'Brute'})`, at = code => run(`withMob(${mob},()=>${code})`);
   const base = at("regenPerSec()");
   near(base, (1 + 5 + 5) / 8);                                              // 1 + 500/100 + 30/6 per 8 s
   run("CRD().dracOn=true");                                                 // Dracula: 10% per attack, 20 SP/s for 7 s
@@ -2885,7 +2885,7 @@ t("SP back from cards: Dracula, Dark Priest, +5 SP per kill, SP recovery %", () 
   assert.equal(at("dpSPPerSec()"), 0);
   run("CRD().dpOn=false;CRD().killSp=['Brute']");                           // Nereid: +5 SP per Brute kill, over the fight time
   near(at("killSPPerSec()"), 5 / at(`rawFight(${mob})`));
-  assert.equal(at(`(SG_MOB={...SG_MOB,race:'Plant'},killSPPerSec())`), 0);  // other races don't count
+  assert.equal(at(`withMob({...MX.mob,race:'Plant'},killSPPerSec)`), 0);  // other races don't count
   run("C().weapon='Bow'");                                                  // melee only
   assert.equal(at("killSPPerSec()"), 0);
   run("C().weapon='Two-handed spear';C().a={...C().a,type:'phys',name:'Cannon Spear Lv5'}"); // a ranged skill, even with a spear
@@ -2935,7 +2935,7 @@ t("an old \"HP back per minute\" box carries over as the 6 s tick", () => {
 t("hits interrupt casts unless Phen or Bloody Butterfly", () => {
   const BOLT = { name: "x", type: "magic", pct: 100, hits: 1, el: "Fire", cast: 2, delay: 0, sp: 10, targets: 1 };
   setup("Wizard", { matkTxt: "300+200", aspd: 170, fleeTxt: "1", hitScale: 1, mobInterval: 1.5, fixedShare: 0, vctPct: 0, st: {}, intTxt: "", a: BOLT });
-  const at = code => run(`(()=>{SG_MOB=${MOB};try{return ${code}}finally{SG_MOB=null}})()`);
+  const at = code => run(`withMob(${MOB},()=>${code})`);
   const l = 1 / 1.5;                                                        // FLEE 1: every swing lands
   near(at(`hitsOnYou(${MOB})`), l);
   near(run("castSec()"), 2);
@@ -3136,7 +3136,7 @@ t("a map's own count of monsters on you: every monster there, hits add up, FLEE 
   setup("Knight", { atkTxt: "100+300", aspd: 170, defTxt: "40+60", fleeTxt: "200", maxHp: 6000, hitScale: 1, mobInterval: 1.5, st: {}, a: AUTO });
   const one = run(`({d:dodge(${MOB}),h:hitsOnYou(${MOB}),dmg:mobHitDmg(${MOB})})`);
   near(one.d, 95 + 200 - 250);                                              // one at a time: as before
-  const at = n => run(`(()=>{const k=MOBBED;MOBBED=${n};try{return {d:dodge(${MOB}),h:hitsOnYou(${MOB}),dmg:mobHitDmg(${MOB})}}finally{MOBBED=k}})()`);
+  const at = n => run(`withMx({mobbed:${n}},()=>({d:dodge(${MOB}),h:hitsOnYou(${MOB}),dmg:mobHitDmg(${MOB})}))`);
   const two = at(2);
   near(two.d, one.d); near(two.h, 2 * one.h); near(two.dmg, one.dmg);       // two: twice the hits, no penalty yet
   const four = at(4);
@@ -3144,7 +3144,7 @@ t("a map's own count of monsters on you: every monster there, hits add up, FLEE 
   near(four.h, 4 * (100 - four.d) / 100 / 1.5);
   near(four.dmg, Math.max(1, 150 * (4000 + 54) / (4000 + 540) - 36));     // DEF −10%: hard 60 → 54, soft 40 → 36
   near(at(20).d, 0);
-  near(run(`(()=>{const k=MOBBED;MOBBED=4;try{return crowdN(${MOB})}finally{MOBBED=k}})()`), 4);   // the map's count wins, aggressive or not
+  near(run(`withMx({mobbed:4},()=>(crowdN(${MOB})))`), 4);   // the map's count wins, aggressive or not
   assert.equal(run(`crowdN(${MOB})`), 1);                                   // elsewhere a passive monster is 1 on you                                                        // FLEE can't go below 0
   run("C().fleeTxt='900'"); near(at(1).d, 95);                              // dodge tops out at 95%: 5% of swings always land
   // per map: Labyrinth Forest defaults to 3, a typed count wins, other maps have none (the Character tab's per-monster count applies)
@@ -3157,7 +3157,7 @@ t("a map's own count of monsters on you: every monster there, hits add up, FLEE 
   const P = JSON.stringify(run("mapKey('pay_dun00')")), set = n => run(`state.mobbed={[${P}]:${n}}`);
   set(4); assert.equal(run(`mobbedOf(${P})`), 4);
   const hp4 = run(`mapStats(${P},2).hpm`); run("state.mobbed={}"); const hp1 = run(`mapStats(${P},2).hpm`);
-  assert.ok(hp4 > hp1); assert.equal(run("MOBBED"), null);                     // and nothing outside the map changes
+  assert.ok(hp4 > hp1); assert.equal(run("MX.mobbed"), null);                     // and nothing outside the map changes
   const s1 = run(`mapStats(${P},2).sus.score`); set(6); assert.ok(s1 >= run(`mapStats(${P},2).sus.score`));
   run("state.mobbed={}");
 });
@@ -3354,12 +3354,12 @@ t("ignore DEF / MDEF of one race, size, element or boss / normal only lowers tha
 
 t("Your numbers: total abilities, the ones for some monsters or skills, the window's settings kept", () => {
   run(`{state.job="Knight";state.chars={};const c=C();c.mode="build";const b=buildOf(c);b.base={str:50,agi:30,vit:10,int:1,dex:30,luk:1};
-    const id=n=>EQUIP.find(x=>x.name===n).id;b.gear={weapon:{id:id("Pike"),cards:[4035,4035]},shoes:{id:470466,refine:7}};SKFX=skillEffects(C());applyBuild();applyConsumables()}`);
-  const tot = Object.fromEntries(JSON.parse(run("JSON.stringify(abilTotals(BUILD_LAST.acc))")).map(x => [x.l, x]));
+    const id=n=>EQUIP.find(x=>x.name===n).id;b.gear={weapon:{id:id("Pike"),cards:[4035,4035]},shoes:{id:470466,refine:7}};setMx({fx:skillEffects(C())});applyBuild();applyConsumables()}`);
+  const tot = Object.fromEntries(JSON.parse(run("JSON.stringify(abilTotals(MX.build.acc))")).map(x => [x.l, x]));
   assert.equal(tot.FLEE.v, 15); assert.equal(tot.HIT.v, 10);           // Hill Patrol Boots at +7
   assert.equal(tot.MaxHP.v, 200); assert.equal(tot.MaxSP.v, 75);
   assert.equal(tot["ASPD %"].v, 5); assert.equal(tot["ASPD %"].good, true);  // After-attack delay −5% counts as ASPD +5%
-  const cond = JSON.parse(run("JSON.stringify(abilCond(BUILD_LAST.acc))")).map(x => x.t);
+  const cond = JSON.parse(run("JSON.stringify(abilCond(MX.build.acc))")).map(x => x.t);
   assert.ok(cond.includes("Physical damage vs Demi-Human +40%"), cond.join(" | ")); // two Hydra Cards
   assert.deepEqual(JSON.parse(run("JSON.stringify(abilTotals(null))")), []);
   // the window: floating or not, where it was dragged, which sections are open
@@ -3382,10 +3382,10 @@ t("gear editor: what refining adds, a set still missing pieces, Winter Snowflake
     if(!k)return null;const gear={[k.k]:{id:it.id}};return {name:st.name,n:st.pieces.length,txt:rowSetLine(gear,k.k).replace(/<[^>]+>/g,"")}})()`);
   assert.ok(line, "a set to test"); assert.ok(line.txt.includes(`${line.name} 1/${line.n}, missing:`), line.txt);
   // Winter Snowflake in the Event equipment slot: physical and magic damage +10%, EXP +10%
-  run(`{state.job="Knight";state.chars={};const c=C();c.mode="build";const b=buildOf(c);b.base={str:50,agi:30,vit:10,int:1,dex:30,luk:1};b.gear={};b.special={event:1270114};SKFX=skillEffects(C());applyBuild()}`);
-  assert.deepEqual(j("[BUILD_LAST.acc.phys.all,BUILD_LAST.acc.magic.all,BUILD_LAST.acc.exp.all]"), [10, 10, 10]);
+  run(`{state.job="Knight";state.chars={};const c=C();c.mode="build";const b=buildOf(c);b.base={str:50,agi:30,vit:10,int:1,dex:30,luk:1};b.gear={};b.special={event:1270114};setMx({fx:skillEffects(C())});applyBuild()}`);
+  assert.deepEqual(j("[MX.build.acc.phys.all,MX.build.acc.magic.all,MX.build.acc.exp.all]"), [10, 10, 10]);
   run(`{buildOf(C()).special={};applyBuild()}`);
-  assert.deepEqual(j("[BUILD_LAST.acc.phys.all,BUILD_LAST.acc.exp.all]"), [0, 0]);
+  assert.deepEqual(j("[MX.build.acc.phys.all,MX.build.acc.exp.all]"), [0, 0]);
   // the slot each tab picked and From storage open or shut, cleaned on load
   const gs = s => JSON.parse(load({ gearSel: s })("JSON.stringify(state.gearSel)"));
   assert.deepEqual(gs(undefined), { normal: "weapon", special: "upper", storeOpen: false });
@@ -3395,7 +3395,7 @@ t("gear editor: what refining adds, a set still missing pieces, Winter Snowflake
 
 t("one more stat point: what it changes, against the monster picked, without touching the character", () => {
   run(`{state.job="Knight";state.chars={};state.calcMobId=1002;const c=C();c.mode="build";const b=buildOf(c);b.base={str:50,agi:30,vit:11,int:1,dex:30,luk:99};
-    b.gear={weapon:{id:EQUIP.find(x=>x.name==="Pike").id}};b.check={hp:9999};SKFX=skillEffects(C());applyBuild();applyConsumables()}`);
+    b.gear={weapon:{id:EQUIP.find(x=>x.name==="Pike").id}};b.check={hp:9999};setMx({fx:skillEffects(C())});applyBuild();applyConsumables()}`);
   const mine = run("JSON.stringify(gearStats())"), before = run("JSON.stringify(C())");   // gearStats fills in a few defaults first
   const d = k => Object.fromEntries(JSON.parse(run(`JSON.stringify(statNextDiff(C(),"${k}"))`)).map(x => [x.key, x]));
   const str = d("str");
@@ -3414,7 +3414,7 @@ t("other gear sets: up to 3 worked out next to your gear without touching it, sw
   run(`state.job="Knight";state.chars={};state.calcMobId=1002;const c=C();c.mode="build";const b=buildOf(c);b.base={str:50,agi:30,vit:10,int:1,dex:30,luk:1};
     const id=n=>EQUIP.find(x=>x.name===n).id;b.gear={weapon:{id:id("Pike")}};b.check={hp:9999};
     altOf(c,0).gear={weapon:{id:id("Zweihander"),refine:7}};altOf(c,2).gear={weapon:{id:id("Pike"),refine:10}};
-    SKFX=skillEffects(C());applyBuild();applyConsumables()`);
+    setMx({fx:skillEffects(C())});applyBuild();applyConsumables()`);
   assert.deepEqual(JSON.parse(run("JSON.stringify(altList(C()))")), [0, 2]);   // set 2 is empty
   const mine = run("JSON.stringify(gearStats())"), M = JSON.parse(mine);
   const [S1, S3] = [0, 2].map(i => JSON.parse(run(`JSON.stringify(withSnap(altChar(C(),${i}),gearStats))`)));

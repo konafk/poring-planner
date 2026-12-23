@@ -31,7 +31,7 @@ const WEAPONS={"Bare hands":[100,100,100],"Dagger":[100,75,50],"One-handed sword
 const WREN={"Bare hand":"Bare hands","Spear":"Two-handed spear","Axe":"Two-handed axe","Mace":"One-handed mace","Staff / Rod":"One-handed staff","Instrument":"Musical instrument"};
 // Weapon Perfection (Buffs) takes the size penalty away
 // no size penalty: Weapon Perfection (party buff) or the Drake Card (c.bx.noSize, build mode)
-const sizeMod=(m,w)=>{if(typeof pbSum==="function"&&pbSum("pb_nosize")>0||num((C().bx||{}).noSize))return 100;const t=WEAPONS[w]||WEAPONS[WREN[w]]||WEAPONS["Bare hands"];return t[{S:0,M:1,L:2}[m.size]??1]};
+const sizeMod=(m,w)=>{if(pbSum("pb_nosize")>0||num((C().bx||{}).noSize))return 100;const t=WEAPONS[w]||WEAPONS[WREN[w]]||WEAPONS["Bare hands"];return t[{S:0,M:1,L:2}[m.size]??1]};
 
 // ---- jobs and attack presets: max-level values from Ragnarok Zero's skill tree ----
 // type: phys / magic / auto · pct per hit · hits per use · el ("W" = weapon/arrow element) · cast = base cast (lower it for your DEX/gear) · delay = cooldown · sp · targets
@@ -185,7 +185,7 @@ const KILL_SP={Fish:"Beetle King",Plant:"Caterpillar",Dragon:"Driller",Brute:"Ne
 const EC_JOBS=["Mage","Wizard","Sage"];
 const EC_D={on:false,spPct:50};
 const ECO=()=>{const c=C();if(!c.ec||typeof c.ec!=="object")c.ec={};for(const k in EC_D)if(c.ec[k]==null)c.ec[k]=EC_D[k];return c.ec};
-const ecOn=()=>EC_JOBS.includes(state.job)&&!!ECO().on;
+const ecOn=()=>EC_JOBS.includes(JOB())&&!!ECO().on;
 const spellAt=(name,l)=>{const [el,max,pct,hits,int]=AC_SPELLS[name],lv=Math.min(max,Math.max(1,Math.round(num(l,1))));return {el,lv,pct:pct(lv)+(statVal(C(),"int")||0)*int,hits:hits(lv)}};
 const acSpell=()=>spellAt(AC().spell,AC().lv);
 // one auto-cast spell's damage on the monster
