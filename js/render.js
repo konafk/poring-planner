@@ -1022,9 +1022,10 @@ const syncClosed=()=>{$("closedMaps").value=state.closed.join(", ");
   const grp=[];ROADMAP.forEach(u=>{const k=upHalf(u)?u.when:u.when.slice(0,7),g=grp[grp.length-1];if(g&&g.k===k)g.ups.push(u);else grp.push({k,ups:[u]})});
   $("regions").innerHTML=grp.map(({ups})=>ups.map((u,i)=>{const nm=Object.keys(MAPMOBS).filter(mp=>{const r=regionOf(mp);return r&&r.up===u}).length,
       clb=u.add.filter(a=>a.startsWith("Collaboration event: ")).map(a=>a.slice(21)),many=ups.length>1,nxt=ups.find(x=>!upOut(x));
+    const cut=s=>u.off?`<s>${s}</s>`:s;
     const when=i?"":`<td class="name"${many?` rowspan="${ups.length}"`:""}><b>${many?`${MONTHS[+u.when.slice(5,7)-1]} ${u.when.slice(0,4)}`:upWhen(u)}</b>${(s=>s?`<div class="note">${s}</div>`:"")(nxt?upStatus(nxt):"out")}</td>`;
-    return `<tr class="${upOut(u)?"muted":u===nx?"sel":""}${i?" sub":""}">${when}<td class="name"><b>${many&&u.when.length>7?`${+u.when.slice(8)} ${MONTHS[+u.when.slice(5,7)-1]}: `:""}${esc(u.name)}</b>${clb.map(c=>`<div class="note">Collab: ${esc(c)}</div>`).join("")}${u.maybe?`<div class="note">Maybe: ${esc(u.maybe)}?</div>`:""}</td><td>${u.cap?capTxt(u.cap):"–"}</td>
-    <td class="name">${u.add.map(esc).join("<br>")}</td><td class="name"><div class="maps">${REGIONS.filter(r=>r.up===u).map(regionBtn).join("")}</div>${nm?`<div class="note">${nm} map${nm>1?"s":""}</div>`:""}</td></tr>`}).join("")).join("");
+    return `<tr class="${upOut(u)?"muted":u===nx?"sel":""}${i?" sub":""}">${when}<td class="name"><b>${many&&u.when.length>7?`${+u.when.slice(8)} ${MONTHS[+u.when.slice(5,7)-1]}: `:""}${cut(esc(u.name))}</b>${u.off?`<div class="note">${esc(u.off)}</div>`:""}${clb.map(c=>`<div class="note">${cut(`Collab: ${esc(c)}`)}</div>`).join("")}${u.maybe?`<div class="note">Maybe: ${esc(u.maybe)}?</div>`:""}</td><td>${u.cap?capTxt(u.cap):"–"}</td>
+    <td class="name">${u.add.map(a=>cut(esc(a))).join("<br>")}</td><td class="name"><div class="maps">${REGIONS.filter(r=>r.up===u).map(regionBtn).join("")}</div>${nm?`<div class="note">${nm} map${nm>1?"s":""}</div>`:""}</td></tr>`}).join("")).join("");
   const shut=REGIONS.filter(regionClosed);
   $("closedNote").innerHTML=shut.length?`Not open yet: ${shut.map(r=>esc(r.name)).join(", ")} (<a href="#" data-gotab="roadmap">Roadmap tab</a>).`:""};
 // "none open", with the update that opens one of the monster's maps
