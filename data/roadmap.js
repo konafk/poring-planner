@@ -1,5 +1,5 @@
 // Ragnarok Zero Global release roadmap: the official one (mygnjoy.com/en/event/roadmap), as
-// jpgames.de's copy of it lists it. ROADMAP: one update each, in order: when (YYYY-MM, or YYYY-MM-DD once the day is announced, or YYYY-H1 / YYYY-H2 for half a year), name, maybe (a guess at what it is),
+// jpgames.de's copy of it lists it. ROADMAP: one update each, in order: when (YYYY-MM, or YYYY-MM-DD once the day is announced, or YYYY-H1 / YYYY-H2 for half a year), name, maybe (a guess at what it is), off (why it's crossed out: it didn't come),
 // cap (the base / job level cap it raises to), add (what it brings), and regions: the maps it opens, as {id, name, pre: map code prefixes in
 // data/spawn.js}. A region opens by itself once its update's day has come, or the month after its update's month when the day isn't known;
 // mark it open or closed yourself on the Roadmap tab. Maps in no region are open: Comodo's and Umbala's fields, Sphinx, Prontera Labyrinth and Mjolnir Dead Pit, which the roadmap puts with Clock Tower
@@ -14,7 +14,8 @@ const ROADMAP=[
  regions:[{id:"by",name:"Byalan 4F & 5F",pre:["iz_d03","iz_d04","iz_dun03","iz_dun04"]},{id:"ka",name:"Western Cave Karu",pre:["bea_d01","bea_dun01"]}]},
 // from its maintenance reminder and update post: no new maps. The events it ends are the ones the 12 November and 29 October updates brought, and Lifting Curse
 {when:"2026-11-26",name:"MVP Raids",add:["MVP Raids: Maya (Ant Hell 2F) and Phreeoni (Sograt Desert), with daily subjugation quests","Event quests (Global only, to 10 December): A Hard Choice, Bug Extermination","Black Friday: the KP Shop-wide 10% discount's 2nd round, to 3 December","Ending with this maintenance: Lifting Curse, Hunting Season (Hode and Orc Warrior) and the Gatchaman collaboration","Blacksmith's Blessing exchange extended to the 3 December maintenance"]},
-{when:"2026-11",name:"Noah's Tube",add:["Collaboration event: Noah's Tube"]},
+// its month went by without it; no official word seen that it's cancelled
+{when:"2026-11",name:"Noah's Tube",off:"Maybe cancelled",add:["Collaboration event: Noah's Tube"]},
 // from its maintenance notices (3 December, 1:00 to 6:00 AM UTC): events and a KP Shop collection, no new maps. What it ends is from the 26 November update
 {when:"2026-12-03",name:"Christmas events",add:["Event: Snowy Gifts Login Event","Event: White Festa 2026","Event: Find the Santa","KP Shop: Christmas Costume Collection","Ending with this maintenance: Black Friday's KP Shop discount and the Blacksmith's Blessing exchange"]},
 // the roadmap puts Lutie in January 2027 with the level-90 cap; Lutie opened on 10 December, the Izlude memorial comes on 24 December, the cap stays in January.
