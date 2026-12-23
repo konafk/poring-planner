@@ -1,11 +1,11 @@
 // ---- Your numbers: the window beside the Character tab's cards (or floating over the page) ----
-// Total abilities first: every bonus from gear, cards, affixes, sets, skills and buffs added up (Build from gear's sums, BUILD_LAST.acc),
+// Total abilities first: every bonus from gear, cards, affixes, sets, skills and buffs added up (Build from gear's sums, MX.build.acc),
 // then the bonuses that only count for some skills or monsters, then the lines the model can't add up. The farming numbers (kill time,
 // EXP and zeny, filled in by renderChar in js/render.js) come last, since they need a monster or a map picked.
 // Each section opens and closes (state.numWin.secs); Float puts the window over the page, dragged by its title (state.numWin)
 
 // the added-up bonuses, in the status window's order: [label, value, "%", good when >0 (false: good when <0)], and for the lines that
-// make a number of the status window, that number before and after them (k: BUILD_LAST.orig / .fin; on the first line of a number only,
+// make a number of the status window, that number before and after them (k: MX.build.orig / .fin; on the first line of a number only,
 // so STR and STR % share one "1 → 19", as do ASPD, ASPD % and the potion)
 function abilTotals(A,R){if(!A)return [];const S=["str","agi","vit","int","dex","luk"],out=[],seen=new Set(),add=(l,v,pct,up=true,k)=>{if(!v)return;
     const o={l,v,pct:!!pct,good:up?v>0:v<0};if(k&&R&&R.orig&&R.orig[k]!=null&&R.fin[k]!=null&&!seen.has(k)){seen.add(k);o.from=R.orig[k];o.to=R.fin[k]}out.push(o)};
@@ -33,7 +33,7 @@ function abilCond(A){if(!A)return [];const out=[],sg=v=>`${v>0?"+":"−"}${Math.
   each(A.vctOf,(s,v)=>out.push({t:`${s}: variable cast ${sg(-v)}%`,good:v>0}));
   each(A.fctOf,(s,v)=>out.push({t:`${s}: fixed cast ${sg(-v)}%`,good:v>0}));
   return out}
-function renderNumWin(){const r=typeof BUILD_LAST!=="undefined"?BUILD_LAST:null,A=r&&r.acc,c=C(),build=c.mode==="build";
+function renderNumWin(){const r=MX.build,A=r&&r.acc,c=C(),build=c.mode==="build";
   const msg=t=>`<div class="note">${t}</div>`,num=(k,n)=>{const e=document.querySelector(`#numWin [data-numsec="${k}"] .numN`);if(e)e.textContent=n?String(n):""};
   const tot=abilTotals(A,r),cond=abilCond(A),off=r?r.unmodelled||[]:[];
   $("numAbil").innerHTML=!build?msg("Added up in Build from gear: your gear, cards, sets and buffs."):tot.length?tot.map(x=>`<div class="numRow"><span>${esc(x.l)}</span>${x.from!=null?`<span class="numFt mono" title="Before → after these bonuses">${fmtN(x.from)} → <b>${fmtN(x.to)}</b></span>`:""}<b class="${x.txt?"":x.good?"good":"bad"}">${x.txt?esc(x.txt):`${x.v>0?"+":"−"}${fmtN(Math.abs(x.v))}${x.pct?"%":""}`}</b></div>`).join(""):msg("No bonuses yet: put on gear or tick a buff.");

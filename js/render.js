@@ -85,7 +85,7 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
   // the auto-cast cards in your gear (build mode), each with what it casts and its chance per swing that connects
   {const L=cardAcs(),H=hitAcs(),hm=calcMob();$("cardAcInfo").hidden=!L.length&&!H.length;$("cardAcInfo").innerHTML=(L.length?`<b>Auto-cast cards in your gear</b> (reported chances, on basic attacks that connect${a.type==="auto"||a.type==="spellfist"?"":'; <span class="bad">pick a basic attack or Spell Fist</span>'}): `+L.map(x=>{
     const what=x.spell?(s=>`${x.spell} Lv ${s.lv}, ${s.pct}% × ${s.hits} ${s.el} MATK`)(spellAt(x.spell,x.lv)):x.phys?`${x.phys} Lv ${x.lv}, ${x.skill}% ATK`:x.lex?"Lex Aeterna on the target: the next hit does double":
-      `Impositio Manus Lv ${x.lv} on you: ATK +${5*x.lv}${typeof pbuffOf==="function"&&(pbuffOf(c).impositio||{}).on?", nothing added (a Priest's is on)":
+      `Impositio Manus Lv ${x.lv} on you: ATK +${5*x.lv}${(pbuffOf(c).impositio||{}).on?", nothing added (a Priest's is on)":
         a.type==="auto"||a.type==="spellfist"?`, up ${Math.round(withAtk(BASIC,impoAtk)/(5*x.lv)*100)}% of the time`:""}`;
     return `${esc(x.name)}${x.n>1?` ×${x.n}`:""}: ${what} · ${+(x.ch*100).toFixed(2)}%`}).join("; "):"")+
     // the ones that cast when you're hit, and what they do against the monster being worked out
@@ -123,7 +123,7 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
   $("itemInfo").textContent=spItemAmt()>0?(ips>0?`≈ ${(ips*60).toFixed(1)} items/min · ${fmtN(ips*3600*spItemPrice())} z/hr`:"not needed: regen covers it"):"";
   const atk=a.type==="magic"||a.type==="spellfist"?`MATK ${fmtN(matkOf())}`:`ATK ${fmtN(sumStat(c.atkTxt))}`;
   syncCardRows();
-  {const cd=CRD(),m=calcMob(),k0=SG_MOB;SG_MOB=m;try{const hf=hfHpPerSec(),hs=m?healsPerSec(m):0,sh=m?healShare(m):0,parts=[];
+  {const cd=CRD(),m=calcMob();withMob(m,()=>{const hf=hfHpPerSec(),hs=m?healsPerSec(m):0,sh=m?healShare(m):0,parts=[];
     {const k=hfCards(),lbl=`Hunter Fly${k>1?` ×${k}`:""}${cardsInGear(c,[HUNTER_FLY])>0?" (from your gear)":""}`;
       const hp=[];if(k)hp.push(hf>0?`${lbl} heals ~${fmtN(hf*60)} HP/min`:`${lbl}: only physical attacks trigger it`);if(hpRecPct())hp.push(`HP recovery +${hpRecPct()}% from gear`);
       $("hpCardInfo").innerHTML=hp.join(" · ");
@@ -141,10 +141,10 @@ function renderChar(){$("convPanel").hidden=C().a.type==="spellfist";// Spell Fi
     const kl=killSpOn();if(kl.length)sp.push(!m?"pick a monster to see the SP per kill":ks>0?`vs ${esc(m.name)}: +5 SP a kill ≈ ${fmtN(ks*60)} SP/min`:`no +5 SP per kill vs ${esc(m.name)}${isSF()?" (not with Spell Fist)":isRangedHit()?" (melee only)":kl.includes(m.race)?"":` (${esc(m.race||"?")})`}`);
     if(kst)sp.push(!m?"Recovery Stone: pick a monster to see its SP per kill":`Recovery Stone: +${kst} SP a kill ≈ ${fmtN(killSPPerSec("stone")*60)} SP/min`);
     if(spRecPct())sp.push(`SP recovery +${spRecPct()}% from gear`);
-    $("spCardInfo").innerHTML=sp.join(" · ")}finally{SG_MOB=k0}}
-  if(ecOn()){const m=calcMob(),k0=SG_MOB;SG_MOB=m;try{const d=m?defense(m):null;
-    $("ecInfo").textContent=d?`vs ${m.name}: −${d.red}% damage at SP ${d.label}, ${fmtN(d.ecSP*60)} SP/min on hits taken`:"pick a monster to see the damage cut"}finally{SG_MOB=k0}}else $("ecInfo").textContent=""
-  if(state.job==="Sage"){const g=G(),m=calcMob(),d=m?((k)=>{SG_MOB=m;try{return defense(m)}finally{SG_MOB=k}})(SG_MOB):null;
+    $("spCardInfo").innerHTML=sp.join(" · ")})}
+  if(ecOn()){const m=calcMob(),d=m?withMob(m,()=>defense(m)):null;
+    $("ecInfo").textContent=d?`vs ${m.name}: −${d.red}% damage at SP ${d.label}, ${fmtN(d.ecSP*60)} SP/min on hits taken`:"pick a monster to see the damage cut"}else $("ecInfo").textContent=""
+  if(state.job==="Sage"){const g=G(),m=calcMob(),d=m?withMob(m,()=>defense(m)):null;
     $("sageInfo").innerHTML=`${g._note?esc(g._note)+" · ":""}Upkeep ${fmtN(sgUpkeep()*60)} SP/min · Hindsight ${fmtN(hsFullSP()*60)} SP/min${hsChance()>0?` (${Math.round(hsChance()*100)}% chance, Lv ${hsBoltLv()} bolt${dbChance()>0?`, +${Math.round(dbChance()*100)}% Double Bolt`:""})`:" (off)"}`+
       (d?` · vs ${esc(m.name)}: defence ${fmtN(d.extra*60)} SP/min, HP lost ${fmtN(d.hp*60)}/min`:" · pick a monster to see damage taken")+
       ` · SP items ${sgItemsOn()?`${(sgItemsPerSec()*60).toFixed(1)}/min ≈ ${fmtN(sgItemsPerSec()*3600*spItemPrice())} z/hr`:"off (Hindsight off)"}`}
@@ -353,7 +353,6 @@ function renderChart(s){
   svg.innerHTML=g;
 }
 function niceStep(x){const p=Math.pow(10,Math.floor(Math.log10(x)));const f=x/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
-function fmtP(v){return Number.isInteger(v)?String(v):v.toFixed(1)}
 // how long a pause lasted (or has lasted so far): 7h 50m
 const fmtAway=p=>{const m=Math.round(((p.to??Date.now())-p.from)/6e4);return m>=60?`${Math.floor(m/60)}h${m%60?` ${m%60}m`:""}`:`${m}m`};
 // a time as a datetime-local input value, in local time
@@ -488,7 +487,6 @@ function renderGoalChart(base,job){
   if(!$("chart").closest("[data-tab]").hidden)renderTracker()},150)})})();
 
 // ---- render: monsters ----
-const calcMob=()=>MOBS.find(m=>m.id===(state.calcMobId||cur().mobIds[0]));
 // " MVP" / " mini boss" / " boss" after a monster's name in filter and sort text, so "mini" in a Monster filter lists the mini bosses
 const bossTag=m=>(m.mvp?" MVP":m.mini?" mini boss":m.boss?" boss":"")+(MOB_VARIANT[m.id]?" "+MOB_VARIANT[m.id]:"");
 const colText=(m,k)=>k==="name"?m.name+bossTag(m):k==="el"?(m.el||"")+" "+(m.elv||""):k==="size"?({S:"small S",M:"medium M",L:"large L"}[m.size]||""):k==="race"?(m.race||""):k==="topN"?m.om.map(x=>[x[0],...(MAPNAMES[x[0]]||[])].join(" ")).join(" "):null;
@@ -1152,5 +1150,5 @@ function renderMap(){
 let TAB_ON=null,DREW_ALL=false;const DRAWN={};
 const draw=(k,f)=>{DRAWN[k]=GEN;f()},redraw=(k,f)=>{if(DRAWN[k]!==GEN)draw(k,f)};
 function renderAll(){rowPass(renderAll0)}
-function renderAll0(){stampPrices();SKFX=skillEffects(C());const sgTree=sageFromTree(C());ROOTQ('[data-sg="sfLv"],[data-sg="boltLv"],[data-sg="hsLv"],[data-sg="dbLv"]').forEach(i=>{i.disabled=sgTree;i.title=sgTree?"Set by the Skills card":""});ROOTQ("[data-sgbolt]").forEach(i=>i.disabled=sgTree&&!skLv(C(),SG_BOLT[i.dataset.sgbolt]));applyBuild();applyConsumables();renderBuild();hsCompare();renderSessions();renderChar();renderTracker();const t=TAB_ON;if(t==="maps")renderMobs();if(t==="track"||t==="home")draw("best",renderBest);renderRecovery();if(t==="healcalc"&&typeof renderHealCalc==="function")renderHealCalc();if(t==="aspd"&&typeof renderAspdCalc==="function")renderAspdCalc();if(t==="track")draw("hunt",renderHunt);if(t==="market")renderPrices();if(t==="items")draw("items",renderItems);if(t==="equip"&&typeof renderEquipDb==="function")draw("equip",renderEquipDb);if(t==="cards"&&typeof renderCardDb==="function")draw("cards",renderCardDb);renderMap();renderRef();renderExp();if(t==="home"&&typeof renderHome==="function")renderHome();snapEst();DREW_ALL=true}
+function renderAll0(){stampPrices();const sgTree=deriveChar();ROOTQ('[data-sg="sfLv"],[data-sg="boltLv"],[data-sg="hsLv"],[data-sg="dbLv"]').forEach(i=>{i.disabled=sgTree;i.title=sgTree?"Set by the Skills card":""});ROOTQ("[data-sgbolt]").forEach(i=>i.disabled=sgTree&&!skLv(C(),SG_BOLT[i.dataset.sgbolt]));renderBuild();hsCompare();renderSessions();renderChar();renderTracker();const t=TAB_ON;if(t==="maps")renderMobs();if(t==="track"||t==="home")draw("best",renderBest);renderRecovery();if(t==="healcalc"&&typeof renderHealCalc==="function")renderHealCalc();if(t==="aspd"&&typeof renderAspdCalc==="function")renderAspdCalc();if(t==="track")draw("hunt",renderHunt);if(t==="market")renderPrices();if(t==="items")draw("items",renderItems);if(t==="equip"&&typeof renderEquipDb==="function")draw("equip",renderEquipDb);if(t==="cards"&&typeof renderCardDb==="function")draw("cards",renderCardDb);renderMap();renderRef();renderExp();if(t==="home"&&typeof renderHome==="function")renderHome();snapEst();DREW_ALL=true}
 

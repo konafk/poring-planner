@@ -29,17 +29,19 @@ Plain scripts that `index.html` loads in this order. They share one global scope
 | File | Purpose |
 | --- | --- |
 | `game.js` | Merges the monster tables; holds the element and size tables, the jobs and the attack presets. |
+| `calc.js` | What the maths works on, in one object (`MX`): the character, job and settings, the monster, the element or crowd being tried, and what `deriveChar` works out from the character. `withMx` swaps any of it while a function runs; `calcFor({char, job, set}, fn)` runs the maths on another character without touching yours. |
 | `state.js` | Storage and accounts, saved state and its migrations, small helpers. |
-| `model.js` | Damage, SP, defence and Sage models, maps (and which are open, from the roadmap) and the tracker maths. Damage per hit and hits to die (`yourHit`, `mobHit`, `mobSkillHit`) reuse `dmgPerHit` / `hitRange` / `critMul` and `mobHitDmg`, and ride on each monster's row (`mobRow0`: `hit`, `mob`). |
+| `derive.js` | What a character's stats, skills, buffs, food and gear come to: the tables (`PBUFF`, `CONS_PRESETS`, `ASPD_T`…) and the steps (`skillEffects`, `applyBuild`, `applyConsumables`), run in order by `deriveChar`. |
+| `model.js` | With `calc.js` and `derive.js` it needs no page (`tests/calc.test.mjs` loads them without one): read the character with `C()`, the job with `JOB()` and the settings with `SET()`, and add an input to `MX` rather than a new global. Damage, SP, defence and Sage models, maps (and which are open, from the roadmap) and the tracker maths. Damage per hit and hits to die (`yourHit`, `mobHit`, `mobSkillHit`) reuse `dmgPerHit` / `hitRange` / `critMul` and `mobHitDmg`, and ride on each monster's row (`mobRow0`: `hit`, `mob`). |
 | `render.js` | Draws the Character, Session and Monsters & maps tabs. |
-| `events.js` | Input handlers, stats, the log form, accounts, sessions, backups, the share link and the column picker. |
-| `skills.js` | Skill trees, passives and buffs. |
+| `events.js` | Input handlers, the log form, accounts, sessions, backups, the share link and the column picker. |
+| `skills.js` | The Skills card and the Skill tree tab. |
 | `build-ui.js` | Build mode, consumables and the equipment stats rows. |
 | `ref.js` | The EXP tables and Formulas tabs (Skill damage included), and the Character tab's Compare gear. |
 | `working.js` | Show the working: the info buttons (ⓘ, `wkHow`) and the popup that lists how a number was reached. The maths in `model.js` writes its own steps while `WK` is set (`wk`, `wkRun`; `wkM` keeps a nested call's steps out), and `build.js` / `applyConsumables` keep ASPD's parts (`aspdWk`), so the working is the same code path as the number. When you change a formula, change its `wk` steps with it; `model.test.mjs` checks every number's working ends on the number shown. |
 | `gear-db.js` | The Equipment and Cards tabs (filters, effects text) and the Equip dialog that puts gear or a card in a gear set. |
 | `storage.js` | The Character tab's Storage: pieces and gear sets kept for every character of the account (`state.storage`, cleaned in `state.js`), the Store button on each gear row, Put on into the gear the table is editing, and the floating window (`state.storeFloat`: Float, drag, Close, Open storage). |
-| `numbers.js` | The Character tab's Your numbers: Total abilities (Build from gear's sums, `BUILD_LAST.acc`), the bonuses that count only for some skills or monsters, the lines not added up, then the farming tiles `render.js` fills in; each section opens and closes, and Float puts it over the page (`state.numWin`, cleaned in `state.js`) |
+| `numbers.js` | The Character tab's Your numbers: Total abilities (Build from gear's sums, `MX.build.acc`), the bonuses that count only for some skills or monsters, the lines not added up, then the farming tiles `render.js` fills in; each section opens and closes, and Float puts it over the page (`state.numWin`, cleaned in `state.js`) |
 | `recipes.js` | The Recipes tab (with the Jellostones and Expedition upgrades from `data/memorial.js`), and the recipes that make or use each item (the details popup lists them). |
 | `info.js` | The details popup for a monster, item, piece of gear or card, opened from any name with `data-info="mob:<id>"` or `"item:<id>"`. |
 | `memorial.js` | The Memorial dungeons tab: the Jellostone tracker and its estimate, the Expedition upgrades, the memorial dungeons and their gear's enchants. |
@@ -154,6 +156,7 @@ Notes on `export_prontera.py`:
 
 ```sh
 node tests/build.test.mjs    # build simulator
+node tests/calc.test.mjs     # the model with no page, on the inputs it's given
 node tests/ingame.test.mjs   # real characters against their in-game status window
 node tests/model.test.mjs    # damage and tracker maths, loaded with a stand-in page
 node tests/stamp.test.mjs    # index.html carries no ?v= stamps, and the deploy stamps every file

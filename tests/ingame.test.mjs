@@ -87,7 +87,7 @@ const sum = t => String(t).split("+").reduce((a, b) => a + +b, 0);
             garment: { id: id("hunter-s-cape-481000"), refine: 9, cards: [id("nine-tail-card-4159")] }, armor: { id: id("nordfeld-soldier-s-armor-450588"), refine: 4 },
             shoes: { id: id("hill-patrol-boots-470466"), refine: 7, cards: [id("matyr-card-4097")], opts: "AGI +11, FLEE +25, MaxHP +650, MaxSP +174, ATK +21, ASPD +1, ASPD +1%" },
             acc1: { id: id("subjugation-team-s-ring-28539"), cards: [id("kukre-card-4027")] }, acc2: { id: id("subjugation-team-s-ring-28539"), cards: [id("kukre-card-4027")] } } },
-    "Priest", () => 153);   // Priest mace: 153 (js/events.js ASPD_T)
+    "Priest", () => 153);   // Priest mace: 153 (js/derive.js ASPD_T)
   const F = r.fields;
   assert.deepEqual([F.st.str, F.st.agi, F.st.vit, F.intTxt, F.st.dex, F.st.luk], ["40+28", "85+49", "1+7", "24+33", "20+30", "1+2"]);
   assert.equal(F.atkTxt, "97+171");

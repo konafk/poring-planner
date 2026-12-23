@@ -275,11 +275,14 @@ if(VIEW&&VIEW.sess&&state.current!==VIEW.sess&&state.sessions.some(s=>s.id===VIE
 // a character made now starts in Build from gear (NEW_CHAR_MODE; the tests start theirs in status-window mode). One saved with no mode
 // types its status window, as every character did before, so the mode is left out of charDefault and share links
 let NEW_CHAR_MODE="build";
-const C=()=>{if(!state.chars[state.job])state.chars[state.job]={...charDefault(state.job),mode:NEW_CHAR_MODE};const c=state.chars[state.job];
-  {const p=c.preset>=0&&JOBS[state.job]&&JOBS[state.job].p[c.preset];if(p&&c.a){if(p.zeny!=null&&c.a.zeny==null)c.a.zeny=p.zeny;if(p.cart!=null&&c.a.cart==null)c.a.cart=p.cart;if(p.consumes&&c.a.consumes==null)c.a.consumes=p.consumes;if(p.arrows!=null&&c.a.arrows==null)c.a.arrows=p.arrows;if(p.blvBug&&c.a.blvBug==null)c.a.blvBug=p.blvBug;if(p.shw&&c.a.shw==null)c.a.shw=p.shw}}const d=charDefault(state.job);for(const k in d)if(c[k]==null)c[k]=d[k];if(!c.a)c.a={...d.a};return c};
+// the character the model works on (js/calc.js): the one put in its context, else your saved one for the job
+const C=()=>{if(MX.char)return MX.char;const job=JOB(),chars=SET().chars;return charFill(chars[job]||(chars[job]={...charDefault(job),mode:NEW_CHAR_MODE}),job)};
+// fields a character doesn't have yet, from its preset and the job's defaults
+function charFill(c,job){
+  {const p=c.preset>=0&&JOBS[job]&&JOBS[job].p[c.preset];if(p&&c.a){if(p.zeny!=null&&c.a.zeny==null)c.a.zeny=p.zeny;if(p.cart!=null&&c.a.cart==null)c.a.cart=p.cart;if(p.consumes&&c.a.consumes==null)c.a.consumes=p.consumes;if(p.arrows!=null&&c.a.arrows==null)c.a.arrows=p.arrows;if(p.blvBug&&c.a.blvBug==null)c.a.blvBug=p.blvBug;if(p.shw&&c.a.shw==null)c.a.shw=p.shw}}const d=charDefault(job);for(const k in d)if(c[k]==null)c[k]=d[k];if(!c.a)c.a={...d.a};return c}
 // with no session yet, reading one gets an empty stand-in (not saved); logging EXP, Farm here and the like start a real one (sessNow)
 const NO_SESS=Object.freeze({id:"",name:"No session",mobIds:Object.freeze([]),entries:Object.freeze([])});
-const cur=()=>state.sessions.find(s=>s.id===state.current)||state.sessions[0]||NO_SESS;
+const cur=()=>{const s=SET();return s.sessions.find(x=>x.id===s.current)||s.sessions[0]||NO_SESS};
 const newSess=()=>{const s={id:"s"+Date.now(),name:"New session",mobIds:[],entries:[]};state.sessions.push(s);state.current=s.id;return s};
 const sessNow=()=>cur()===NO_SESS?newSess():cur();
 
@@ -301,6 +304,7 @@ let TOAST_T=0;
 function showToast(msg,ms=4000){const el=$("toast");if(!el)return;el.textContent=msg;el.hidden=false;clearTimeout(TOAST_T);TOAST_T=setTimeout(()=>{el.hidden=true},ms)}
 const sumStat=v=>String(v??"").split("+").reduce((a,x)=>a+(parseFloat(x)||0),0);
 const fmtN=n=>isFinite(n)?Math.round(n).toLocaleString("en-GB"):"–";
+function fmtP(v){return Number.isInteger(v)?String(v):v.toFixed(1)}
 const fmtT=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
 const fmtD=t=>new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
 const dayKey=t=>new Date(t).toDateString();

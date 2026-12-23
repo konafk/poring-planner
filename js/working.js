@@ -10,9 +10,9 @@ const WK_NUM={
     off:x=>["Every hit does the same: there's no random spread between hits.","Crits and misses aren't in it: they're in Uses per kill.",
       ...(C().a.type==="auto"&&dlLv()?["Duple Light's orbs come on top, at their chances: they're in Uses per kill."]:[]),
       ...(isSF()?["Each attack's physical hit comes on top of the bolt: it's in Uses per kill."]:[]),...attackOff()]},
-  hit:{name:"Hit chance",on:"mob",shown:v=>`${Math.round(v)}%`,run:x=>withEl(x.el,()=>withSgMob(x.m,()=>wkRun("hit",()=>hitChance(x.m)))),
+  hit:{name:"Hit chance",on:"mob",shown:v=>`${Math.round(v)}%`,run:x=>withEl(x.el,()=>withMob(x.m,()=>wkRun("hit",()=>hitChance(x.m)))),
     off:()=>["Crits always land whatever the hit chance: Uses per kill counts them."]},
-  uses:{name:"Uses per kill",on:"mob",shown:v=>isFinite(v)?v.toFixed(1):"–",run:x=>withEl(x.el,()=>withSgMob(x.m,()=>wkRun("uses",()=>usesPerKill(x.m)))),
+  uses:{name:"Uses per kill",on:"mob",shown:v=>isFinite(v)?v.toFixed(1):"–",run:x=>withEl(x.el,()=>withMob(x.m,()=>wkRun("uses",()=>usesPerKill(x.m)))),
     off:()=>["Only your own hits: other players' and your party's damage aren't counted.",...attackOff()]},
   time:{name:"Time a kill",on:"mob",shown:v=>isFinite(v)?`${v.toFixed(1)}s`:"–",row:"tot",
     off:()=>["Trips to town to sell or buy aren't counted."]},
@@ -30,7 +30,6 @@ const WK_NUM={
     off:()=>["SP for buffs you keep up on yourself isn't counted, other than Duple Light and weapon endows."]}};
 // what the attack's own note says it leaves out
 const attackOff=()=>{const n=String(C().a.note||"");return /not (included|counted)|isn't counted|aren't counted/i.test(n)?[`${C().a.name}: ${n}`]:[]};
-const withSgMob=(m,fn)=>{const k=SG_MOB;SG_MOB=m;try{return fn()}finally{SG_MOB=k}};
 // SP use and SP back a second, each × 60 for the minute the tile shows (as renderChar works them out: against the monster picked)
 function spWorking(){const a=wkRun("sp",()=>spNeedPerSec()),b=wkRun("sp",()=>regenPerSec());
   return {v:[a.v,b.v],steps:[{l:"SP use",v:null,u:"",n:"",head:true},...a.steps,{l:"× 60 = SP use a minute",v:a.v*60,u:"",n:""},

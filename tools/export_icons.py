@@ -50,8 +50,8 @@ def event_ids():
 
 
 def buff_item_ids():
-    """js/build-ui.js: CONS_PRESETS, the buff items the Buffs card lists (event cookies and tickets the catalog doesn't have yet)."""
-    src = open(os.path.join(ROOT, "js", "build-ui.js"), encoding="utf-8").read()
+    """js/derive.js: CONS_PRESETS, the buff items the Buffs card lists (event cookies and tickets the catalog doesn't have yet)."""
+    src = open(os.path.join(ROOT, "js", "derive.js"), encoding="utf-8").read()
     i = src.index("const CONS_PRESETS=")
     return [int(k) for k in re.findall(r"\bid:(\d+)", src[i:src.index("}];", i)])]
 

@@ -1,13 +1,9 @@
 // ---- build simulator: in "build" mode the stat fields are computed from base stats + gear (build.js) and shown read-only ----
 // "Check against the game": [key, label, computed total]
-// compared with what the build computes (BUILD_LAST), not with c, since typed Max HP / SP replace the computed ones
+// compared with what the build computes (MX.build), not with c, since typed Max HP / SP replace the computed ones
 const CHECKS=[["atk","ATK",F=>sumStat(F.atkTxt)],["matk","MATK",F=>sumStat(F.matkTxt)],["hit","HIT",F=>sumStat(F.hitTxt)],["flee","FLEE",F=>parseFloat(String(F.fleeTxt).split("+")[0])||0],
   ["aspd","ASPD",F=>F.aspd],["def","DEF",F=>sumStat(F.defTxt)],["hp","Max HP",F=>F.maxHp],["sp","Max SP",F=>F.maxSp]];
 const BUILT_IDS=["atkPct","matkPct","atkTxt","matkTxt","hitTxt","fleeTxt","aspd","defTxt","maxHp","maxSp","intTxt","wAtk","lw","lwAtk","lwElem","crit","critDmg","rangePct","skillPct","vctPct","fctPct","acdPct","ignDef","ignMdef","st_str","st_agi","st_vit","st_dex","st_luk","weapon","wElem"];
-let BUILD_LAST=null;
-// today in UTC, "YYYY-MM-DD": event-limited gear options (a group's ev) count before the day their event ends
-const todayUtc=()=>new Date().toISOString().slice(0,10);
-const buildOf=c=>{if(!c.build)c.build={base:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},gear:{}};const b=c.build;if(!b.base)b.base={str:1,agi:1,vit:1,int:1,dex:1,luk:1};if(!b.gear)b.gear={};return b};
 // other gear sets, as many as you add (up to ALT_MAX, state.js; build.alts[i]: gear, stones, special like the build's own, and a name), worked
 // out for the gear comparison (Character tab) and the Formulas tab only. c.gearEdit "alt0"…: the gear table edits that set instead of your gear
 const altN=c=>{const b=c.build;return b&&Array.isArray(b.alts)?Math.min(ALT_MAX,b.alts.length):0};
@@ -18,313 +14,19 @@ const altName=(c,i)=>{const b=c.build,a=b&&Array.isArray(b.alts)&&b.alts[i];retu
 const altIdx=(c=C())=>{const m=c.mode==="build"&&/^alt(\d+)$/.exec(c.gearEdit||"");return m&&+m[1]<altN(c)?+m[1]:-1};
 const editAlt=(c=C())=>altIdx(c)>=0;
 const gearSet=(c=C())=>editAlt(c)?altOf(c,altIdx(c)):buildOf(c);
-// status-window mode: the Equipment Stats window doesn't hold food, so your rows' monster-group damage (Nordfeld Beer) is added on top
-const consGroupTo=(bx,c)=>{if(!addOnTop(c))return bx;consLines().lines.forEach(([t,k,g,v])=>{if(k!=="monster_group")return;const n=g==="boulder_dwarf"?"Boulder Dwarf":g;
-  [["physical_damage_percent",bx.phys],["magic_damage_percent",bx.magic]].forEach(([x,o])=>{if(t===x)o.group[n]=(o.group[n]||0)+num(v)})});return bx};
-function applyBuild(){const c=C();if(c.mode!=="build"){BUILD_LAST=null;c.bx=consGroupTo(eqToBx(c),c);return}
-  const r=BUILD.compute({...buildOf(c),baseLv:c.baseLv,jobLv:c.jobLv,skills:learned(c),today:todayUtc(),extra:[...consLines().lines,...(SKFX?[...SKFX.stat,...SKFX.buffStat]:[]),...aspdBuffLines(c)]},state.job,aspdBase);BUILD_LAST=r;const F=r.fields,A=r.acc;
-  // skill-specific gear lines count when the attack's name contains the skill
-  const nm=String(c.a.name||"").toLowerCase(),match=o=>Object.entries(o).reduce((t,[k,v])=>t+(nm.includes(k.toLowerCase())?v:0),0);
-  const top=o=>Object.entries(o).reduce((t,[k,v])=>nm.includes(k.toLowerCase())?Math.max(t,v):t,0); // fixed cast %: only the highest counts
-  // gear's bolt damage % (Sage's / Mage's Essence) also counts on Spell Fist and Hindsight procs: by element, the bolt each one uses
-  const ofSk=(o,n)=>Object.entries(o).reduce((t,[k,v])=>k.toLowerCase()===n?t+v:t,0),bolt={Fire:ofSk(A.skillOf,"fire bolt"),Water:ofSk(A.skillOf,"cold bolt"),Wind:ofSk(A.skillOf,"lightning bolt")};
-  Object.assign(c,{atkTxt:F.atkTxt,matkTxt:F.matkTxt,hitTxt:F.hitTxt,fleeTxt:F.fleeTxt,defTxt:F.defTxt,intTxt:F.intTxt,wAtk:F.wAtk,crit:F.crit,critDmg:F.critDmg,
-    atkPct:F.atkPct,matkPct:F.matkPct,rangePct:isRangedHit(c.a,F.weapon)?A.ranged:A.melee,skillPct:A.skill+match(A.skillOf),vctPct:F.vctPct+match(A.vctOf),fctPct:Math.max(F.fctPct,top(A.fctOf)),acdPct:F.acdPct,ignDef:F.ignDef,ignMdef:F.ignMdef,
-    weapon:F.weapon,wElem:F.wElem,lw:F.lw,lwAtk:F.lwAtk,lwElem:F.lwElem,st:{...(c.st||{}),...F.st},bx:{phys:A.phys,magic:A.magic,dist:{melee:A.melee,ranged:A.ranged},myEle:A.myEle,taken:A.taken,exp:A.exp,drop:A.drop,critRace:A.critRace,daAny:A.daAny,spKill:A.spKill,healPow:A.healPow,healRecv:A.healRecv,itemHp:A.itemHp,itemSp:A.itemSp,hpPer10:A.hpPer10,noSize:A.noSize,rangedTaken:A.rangedTaken,reflect:A.reflect,spOf:A.spOf,spPctOf:A.spPctOf,spCost:A.spCost,spRec:A.spRec,hpRec:A.hpRec,ign:A.ign,bolt,shield:!!r.shield}});
-  c.shield=r.shield;if(F.aspd!=null)c.aspd=F.aspd;if(F.maxHp!=null)c.maxHp=F.maxHp;if(F.maxSp!=null)c.maxSp=F.maxSp;
-  // in-game Max HP / SP typed under "Check against the game" win: they include anything the build can't see (buffs, a stale job change)
-  const ck=buildOf(c).check||{};if(num(ck.hp)>0)c.maxHp=num(ck.hp);if(num(ck.sp)>0)c.maxSp=num(ck.sp)}
-// ---- consumables & buffs: the main stats as {str:{n, p}, ...} (+n and +n% of the total stat), then rows {on, name, eff} for
-// anything else, typed like random options ("ATK +20, ASPD +10%") ----
-const STAT6_UI=["str","agi","vit","int","dex","luk"];
-// your own rows {on, name, eff}: other consumables (c.cons) and your own buffs from others (c.pbuffOwn), read like random options
-const rowsOf=(c,key)=>{if(!Array.isArray(c[key]))c[key]=[];return c[key]};
-const consOf=c=>rowsOf(c,"cons");
-const OWN_LISTS=[{list:"consList",add:"consAdd",note:"consNote",key:"cons",what:"Consumable"},{list:"pbuffOwn",note:"pbuffNote",key:"pbuffOwn",what:"Buff"}];  // new lines all go in c.cons (one Add button)
-// cooking (data/cookbooks.js; each dish's stat from its text, data/itemtext.js): ten dishes per stat, +1 to +10, one per stat at a time.
-// c.food = {str: dish id}. A dish and Blessing of Yggdrasil don't add up: the higher one counts per stat
-let DISHES_=null;
-const dishes=()=>{if(DISHES_)return DISHES_;const o={};if(typeof COOKBOOKS==="undefined"||typeof ITEM_TEXT==="undefined")return o;
-  Object.values(COOKBOOKS).forEach(ds=>ds.forEach(([id])=>{const m=String(ITEM_TEXT[id]||"").match(/\b(STR|AGI|VIT|INT|DEX|LUK) \+(\d+)/);if(m)(o[m[1].toLowerCase()]=o[m[1].toLowerCase()]||[]).push([id,+m[2]])}));
-  Object.values(o).forEach(l=>l.sort((a,b)=>a[1]-b[1]));return DISHES_=o};
-const foodOf=c=>{if(!c.food||typeof c.food!=="object")c.food={};return c.food};
-const dishVal=(k,id)=>((dishes()[k]||[]).find(d=>d[0]===+id)||[])[1]||0;
-// Mixed Dish Lv.5 to Lv.10 (client: "A Level N assorted dish. All State +N. Recovers N% HP and SP."): every stat +N, c.food.mix = its id.
-// Like a stat dish it doesn't add to the others: per stat the highest of the stat dish, the Mixed Dish and Blessing of Yggdrasil counts
-const MIXED_DISH=[[100075,5],[100076,6],[100077,7],[100078,8],[100079,9],[100080,10]];
-const mixVal=id=>(MIXED_DISH.find(d=>d[0]===+id)||[])[1]||0;
-// older saves had a stat table for food (c.consStat: {str: {n, p}}: STR + and +%), and before it AGI / DEX food among the buffs from
-// others. Once: a stat's +1 to +10 (with no %) becomes that stat's dish; anything else one row in Consumables effects, "Stat food"
-const foodToRow=c=>{const cs=c.consStat&&typeof c.consStat==="object"?c.consStat:{},pb=c.pbuffs||{},fd=foodOf(c);
-  [["agiFood","agi"],["dexFood","dex"]].forEach(([k,st])=>{if(!pb[k])return;if(pb[k].on){const o=cs[st]||(cs[st]={});o.n=num(o.n)+Math.min(10,Math.max(1,num(pb[k].lv,10)))}delete pb[k]});
-  const sg=v=>`${v>0?"+":""}${v}`,eff=STAT6_UI.flatMap(k=>{const o=cs[k]||{},n=num(o.n),p=num(o.p),K=k.toUpperCase(),d=!p&&(dishes()[k]||[]).find(x=>x[1]===n);
-    if(d){fd[k]=d[0];return []}return [n?`${K} ${sg(n)}`:"",p?`${K} ${sg(p)}%`:""]}).filter(Boolean).join(", ");
-  if(eff)rowsOf(c,"cons").push({on:true,name:"Stat food",eff});delete c.consStat};
-// Blessing of Yggdrasil (Stappy, the Yggdrasil Staff's spirit, for 1 Yggdrasil Dew, up to 3 a day from Stappy, or 1 Zelstar; 1 hour, doesn't
-// stack): all stats +7, ATK +30, MATK +30, HIT +5, FLEE +5 (in-game Yggdrasil Staff tooltip; Stappy's lines in the client say the same).
-// The Blessing of Yggdrasil item (23481, from the MVP Subjugation Reward Boxes) gives the same for 1 hour: the same tick
-const YGG_FX=[...["str","agi","vit","int","dex","luk"].map(k=>[k,7]),["atk",30],["matk",30],["hit",5],["flee",5]];
-// effect lines the status window can't show, read before the usual options (they count whether or not "add on top" is ticked):
-// "SP +5% every 5s" / "HP +20 every 5 sec" / "SP +2/s" -> restored per second (sp_regen, sp_regen_pct of Max SP, same for HP),
-// "SP consumption -10%" -> sp_cost_percent, "Fixed cast -30%" -> fct_percent (only the highest % cut counts), "Crit damage +5%" -> crit_dmg,
-// "Ranged damage +5%" -> range_dmg (bows and other ranged weapons), "Magic damage +5%" -> magic_dmg,
-// "Base/Job EXP +50%" -> exp_base / exp_job, "Recovery items +20%" -> rec_item_pct (HP and SP items restore more), "Heal received +20%" -> heal_pct, "Casting cannot be interrupted" -> no_break. "All stats +5" is the six stats;
-// "ATK/MATK +30" and "Max HP/Max SP +5%" are split into one line each
-const TIMED_RE=/^(max\s*hp|mhp|hp|max\s*sp|msp|sp)\s*\+\s*(\d+(?:\.\d+)?)\s*(%?)\s*(?:every|per|\/)\s*(\d+(?:\.\d+)?)?\s*s(?:ec(?:onds?)?)?$/i;
-function parseCons(txt){const lines=[],rest=[],N="([+-]\\s*\\d+(?:\\.\\d+)?)";
-  const one=p=>{p=p.trim();if(!p)return;let m;
-    // written as on the item: "+7 All Stats" -> "All Stats +7"; no sign ("HIT/FLEE 30") -> +
-    if((m=p.match(/^([+-]\s*\d+(?:\.\d+)?%?)\s+(.+)$/)))p=`${m[2]} ${m[1]}`;
-    if(!/[+-]\s*\d/.test(p))p=p.replace(/\s(\d+(?:\.\d+)?%?)(\s*(?:every|per|\/).*)?$/i," +$1$2");
-    if((m=p.match(TIMED_RE))){const k=/hp/i.test(m[1])?"hp":"sp";lines.push([k+(m[3]?"_regen_pct":"_regen"),null,null,parseFloat(m[2])/(m[4]?parseFloat(m[4]):1)]);return}
-    const pct=(re,...ts)=>{const x=p.match(new RegExp(re+"\\s*"+N+"\\s*%$","i"));if(x)ts.forEach(t=>lines.push([t,null,null,parseFloat(x[1].replace(/\s/g,""))]));return !!x};
-    // "Damage to Boulder Dwarves +10%" (Nordfeld Beer): physical and magic damage against the monster group, as gear's lines are
-    if((m=p.match(new RegExp("^(physical\\s*|magic(?:al)?\\s*)?damage\\s*(?:dealt\\s*)?(?:to|against|vs\\.?)\\s*boulder\\s*dwar(?:f|ves|fs)\\s*"+N+"\\s*%$","i")))){
-      const v=parseFloat(m[2].replace(/\s/g,""));if(!/^mag/i.test(m[1]||""))lines.push(["physical_damage_percent","monster_group","boulder_dwarf",v]);
-      if(!/^phys/i.test(m[1]||""))lines.push(["magic_damage_percent","monster_group","boulder_dwarf",v]);return}
-    if(pct("^(?:skill\\s*)?sp\\s*consumption","sp_cost_percent"))return;
-    if(pct("^fixed\\s*cast(?:ing)?(?:\\s*time)?","fct_percent"))return;
-    if(pct("^cri(?:t(?:ical)?)?\\s*(?:damage|dmg)","crit_dmg"))return;
-    if(pct("^ranged(?:\\s*physical)?\\s*(?:damage|dmg)","range_dmg"))return;
-    if(pct("^(?:all\\s*element\\s*)?magic(?:al)?\\s*(?:damage|dmg)","magic_dmg"))return;
-    if(pct("^(?:incoming\\s*)?heal\\s*(?:and|&|\\/)\\s*recovery\\s*items?(?:\\s*effect)?","heal_pct","rec_item_pct"))return;
-    if(pct("^(?:recovery|healing)\\s*items?(?:\\s*effect)?","rec_item_pct"))return;
-    if(pct("^(?:incoming\\s*)?heal(?:\\s*received)?(?:\\s*effect)?","heal_pct"))return;
-    if(pct("^(?:item\\s*)?drop(?:\\s*rate)?(?:\\s*from\\s*monsters)?","drop"))return;
-    if((m=p.match(/^(base|job|base\s*\/\s*job)?\s*exp\s*([+-]\s*\d+(?:\.\d+)?)\s*%$/i))){const v=parseFloat(m[2].replace(/\s/g,"")),w=m[1]||"base/job"; // "EXP +10%" alone: base and job EXP (every EXP buff counts for both)
-      if(/base/i.test(w))lines.push(["exp_base",null,null,v]);if(/job/i.test(w))lines.push(["exp_job",null,null,v]);return}
-    if(/^cast(?:ing)?\s*(?:can\s*not|cannot|can't)\s*be\s*interrupted$/i.test(p)){lines.push(["no_break",null,null,1]);return}
-    if((m=p.match(/^all\s*stats?\s*([+-]\s*\d+)$/i))){STAT6_UI.forEach(k=>rest.push(k+" "+m[1]));return}
-    // "ATK/MATK +30", "Cri damage / ranged damage / magic damage +5%": each name gets the value
-    if((m=p.match(/^([a-z ]+(?:\/[a-z ]+)+?)\s*([+-].*)$/i))){m[1].split("/").forEach(n=>one(n.trim()+" "+m[2]));return}
-    rest.push(p)};
-  String(txt||"").split(/[,;\n]+/).forEach(one);
-  const o=BUILD.parseOptions(rest.join(","));return {lines:[...lines,...o.lines],bad:o.bad}}
-// Ragnarok Zero event consumables (30 minutes each), added as rows you can edit; values from the in-game tooltips (Ragnarok Zero Global).
-// id: the item (its icon opens its details); note: what isn't counted
-// the Agi Up Potion's ASPD (its box, 0 to 20; +1 when it's empty or not a number)
-const agiUpAspd=()=>{const v=state.agiUpAspd;return v!=null&&v!==""&&Number.isFinite(+v)?Math.max(0,Math.min(20,Math.round(+v))):1};
-const CONS_PRESETS=[
-  // first in the list. Client: "EXP/item drop rate +10%" (30, 7 or 3 days) on the character that used it; like every EXP buff it
-  // counts for base and job EXP. Its daily Yggdrasil Dew is the Blessing of Yggdrasil tick
-  {name:"Essential Package",id:200878,eff:"Base/Job EXP +10%, Drop rate +10%"},
-  {name:"Challenge Drink",id:23605,eff:"ATK/MATK +30, ATK/MATK +1%, HIT/FLEE +30, ASPD +1, SP consumption -5%, Fixed cast -30%"},
-  {name:"Mimir's Well",id:23611,eff:"Max SP +10%, SP consumption -10%"},
-  {name:"Small Mana Potion",id:23203,eff:"SP +5% every 5s"},
-  {name:"Small Healing Potion",id:22817,eff:"HP +5% every 5s"},
-  {name:"Unlimited Drink",id:23607,eff:"Max HP/Max SP +5%, Crit damage +5%, Ranged damage +5%, Magic damage +5%, Casting cannot be interrupted"},
-  {name:"Premium Course Meal",id:23604,eff:"All stats +5, ATK/MATK +20"},
-  {name:"Enriched Abrasive",id:102892,eff:"CRIT +30"},
-  // excl: one of each group counts, the first ticked in this list. Client (Growth Elixir): "If a growth-type elixir is used while Inn
-  // Buff is active, the Inn Buff effect will be removed. Inn Buff cannot be received while using a growth-type elixir"
-  {name:"Growth Elixir",id:105743,eff:"Base/Job EXP +50%",excl:"growth",note:"doesn't stack with another growth elixir or the Inn Buff"},
-  // not an item: resting at an inn during its service hours (each inn has its own; the hours aren't in the client), 30 minutes, 5,000z
-  // (the innkeepers' dialogue). Its +10% is as players report it
-  {name:"Inn Buff",eff:"Base/Job EXP +10%",excl:"growth",note:"rest at an inn in its service hours, 30 minutes; not with a Growth Elixir"},
-  // client: "Increases item drop rate from monsters by 100% for 30 minutes"
-  {name:"Bubble Gum",id:12210,eff:"Drop rate +100%"},
-  {name:"Ale's Blessing",id:23608,eff:"Recovery items +20%, Heal received +20%"},
-  // Gatchaman collaboration (until the 26 November 2026 maintenance): Condor Joe's feathers, 60 minutes each (data/news.js)
-  {name:"Gorgeous Feather",id:105668,eff:"CRIT +5, ASPD +1"},
-  {name:"Heavy Feather",id:105667,eff:"ATK +4%, MATK +3%"},
-  {name:"Nimble Feather",id:105669,eff:"HIT/FLEE +15"},
-  {name:"Sturdy Feather",id:105672,eff:"Max HP/Max SP +3%"},
-  // not an event item: Brewer Burkel's daily quest gives one, Brewer Telsa sells more for 3,000z (data/shops.js)
-  // the client: "ASPD increases slightly more for 30 minutes", on top of the ASPD potions and by AGI like them; how much isn't known
-  // yet, so it counts as the ASPD in its box (state.agiUpAspd, one value for every character, +1 until someone measures it). It's
-  // ticked per character like the others but shown in the ASPD potion section (sec)
-  {name:"Agi Up Potion",id:102891,sec:"aspd",get eff(){return `ASPD +${agiUpAspd()}`},get show(){return `ASPD +${agiUpAspd()}`}},
-  {name:"Nordfeld Beer",id:107452,eff:"Damage to Boulder Dwarves +10%"},
-  // White Festa 2026 (deleted when the event ends, 7 January 2027): the snowman cookies, 10 minutes each, each also restoring 5% HP when
-  // eaten (not counted). Festi's "After Attack Delay reduced by 10%" counts as ASPD +10%, as gear's does
-  {name:"Snow Cookie",id:23549,eff:"HIT +30",note:"also restores 5% HP"},
-  {name:"Winter Cookie",id:23550,eff:"ATK +4%",note:"also restores 5% HP"},
-  {name:"Festi Cookie",id:23551,eff:"ASPD +10%",note:"After Attack Delay -10%; also restores 5% HP"},
-  {name:"Flora Cookie",id:23552,eff:"MATK +3%",note:"also restores 5% HP"},
-  // the guild tickets (event items, deleted when the event ends): one at random from the Guild Ticket Box. The client gives no duration
-  {name:"Passion Guild Ticket",id:108172,eff:"ATK +3%"},
-  {name:"Embrace Guild Ticket",id:108173,eff:"DEF +3, MDEF +1"},
-  {name:"Calm Guild Ticket",id:108175,eff:"MATK +2%"},
-  {name:"Wisdom Guild Ticket",id:108203,eff:"Max HP +50, Max SP +20"}];
-// they're listed with a tick each, like the buffs from others: the ticked ones by name (c.consItems). Older saves added one as a row of
-// its own in Consumables effects: a row that is exactly a listed item (same name and effect) becomes its tick, ticked if the row was
-const consItemsOf=c=>{if(c.consStat||(c.pbuffs&&(c.pbuffs.agiFood||c.pbuffs.dexFood)))foodToRow(c);
-  if(!c.consItems||typeof c.consItems!=="object")c.consItems={};const it=c.consItems;
-  if(Array.isArray(c.cons)&&c.cons.length)c.cons=c.cons.filter(r=>{const p=CONS_PRESETS.find(x=>x.name===r.name&&x.eff===r.eff);if(!p)return true;if(r.on)it[p.name]=true;return false});
-  return it};
-// every row that counts: the listed items ticked, then your own rows in Consumables effects and Skill buffs ({on, name, eff, what})
-// account buffs (client: "Effect applies to all characters on the server" for 30 or 7 days): ticked once for every character
-// (state.acctBuffs, by name). The death one halves the server's death penalty (model.js deathRate), so it has no effect line
-const ACCT_BUFFS=[{name:"Account EXP Buff",id:23463,eff:"Base/Job EXP +10%"},{name:"Account Drop Rate Buff",id:23464,eff:"Drop rate +10%"},
-  {name:"Account Death Penalty Buff",id:23465,eff:"",info:"Death penalty -50%"}];
-const acctBuffsOf=()=>{if(!state.acctBuffs||typeof state.acctBuffs!=="object")state.acctBuffs={};return state.acctBuffs};
-const ownRows=c=>[...ACCT_BUFFS.filter(p=>p.eff&&acctBuffsOf()[p.name]).map(p=>({on:true,name:p.name,eff:p.eff,what:"Account"})),
-  ...CONS_PRESETS.filter((p,i,L)=>consItemsOf(c)[p.name]&&!(p.excl&&L.slice(0,i).some(q=>q.excl===p.excl&&consItemsOf(c)[q.name])))
-    .map(p=>({on:true,name:p.name,eff:p.eff,what:"Item"})),
-  ...OWN_LISTS.flatMap(L=>rowsOf(c,L.key).filter(r=>r.on).map(r=>({...r,what:L.what})))];
-// stacking: a cooked dish and Blessing of Yggdrasil don't add up, the higher one counts per stat; the listed items and your rows stack on top
-// clans (Ragnarok Zero Global; as iRO Wiki's Clan System has it): a buff that stays on while you're
-// a member, two stats +1, Max HP +30 and Max SP +10. It stacks with food and Blessing of Yggdrasil. It can't be switched off, so a
-// typed status window always has it: only build mode adds it
-const CLANS={sword:{name:"Sword Clan",st:["str","vit"]},archwand:{name:"Arch Wand Clan",st:["int","dex"]},goldenmace:{name:"Golden Mace Clan",st:["luk","int"]},crossbow:{name:"Crossbow Clan",st:["dex","agi"]}};
-const clanLines=c=>{const x=c.mode==="build"&&CLANS[c.clan];return x?[...x.st.map(k=>[k,null,null,1]),["hp",null,null,30],["sp",null,null,10]]:[]};
-const clanEff=x=>`${x.st.map(k=>k.toUpperCase()+" +1").join(", ")}, Max HP +30, Max SP +10`;
-const consLines=()=>{const lines=[],bad=[],ygg=Object.fromEntries(C().yggOn?YGG_FX:[]),fd=foodOf(C());
-  Object.entries(ygg).forEach(([t,v])=>{if(!STAT6_UI.includes(t))lines.push([t,null,null,v])});
-  STAT6_UI.forEach(k=>{const n=Math.max(dishVal(k,fd[k]),mixVal(fd.mix),ygg[k]||0);if(n)lines.push([k,null,null,n])});
-  lines.push(...clanLines(C()));
-  ownRows(C()).forEach(r=>{const o=parseCons(r.eff);lines.push(...o.lines);bad.push(...o.bad.map(x=>`${r.name||r.what}: ${x}`))});return {lines,bad}};
-// ---- ASPD potions and buffs from others, from the RO樂園攻速計算機 sheet (2026-09-07, "增益"). "aspd_mod" is the sheet's potion/skill
-// value: it adds value × AGI/200 to ASPD1 (see build.js). Who can drink them and from which base level (lv): the potions' in-game text ----
-const ASPD_POT={conc:{id:645,name:"Concentration Potion",mod:4},awak:{id:656,name:"Awakening Potion",mod:6,lv:40,no:["Acolyte","Priest","Bard","Dancer"]},
-  bers:{id:657,name:"Berserk Potion",mod:9,lv:85,only:["Mage","Merchant","Swordsman","Wizard","Blacksmith","Alchemist","Knight","Crusader","Rogue"]}};
-const potJobOk=(k,job=state.job)=>{const p=ASPD_POT[k];return !!p&&!(p.no||[]).includes(job)&&(!p.only||p.only.includes(job))};
-// below the potion's base level it can't be drunk (a blank base level doesn't hold it back)
-const potLvOk=(k,lv=num(C().baseLv))=>{const p=ASPD_POT[k];return !p||!p.lv||!(lv>0)||lv>=p.lv};
-const potOk=(k,job=state.job,lv)=>potJobOk(k,job)&&potLvOk(k,lv);
-// the potion in use: the one picked, else the strongest this job can drink (older saves had a flat "+ASPD" box instead)
-const potKey=c=>potOk(c.potType)?c.potType:["bers","awak","conc"].find(k=>potOk(k));
-const AXE_MACE=["One-handed axe","Two-handed axe","One-handed mace","Two-handed mace"];
-// job: the class that casts it, the heading it's listed under; lv: [min, max, default, label]; fx(level) -> bonus lines; eff: what it does, when the lines don't say it plainly; how: where the numbers come from.
-// Skill values are Zero's in-game skill text (data/skills.js), which differs from classic RO for several of them
-const PBUFF=[
-  {k:"blessing",job:"Acolyte",name:"Blessing",lv:[1,10,10],fx:l=>[["str",l],["int",l],["dex",l],["hit",2*l]]},
-  // Clementia: Blessing Lv 10 (stats +10, HIT +20) and Job Lv / 10 on each: a Job Lv 70 Priest shows STR, INT, DEX +17 and HIT +27 (2026-11-14)
-  {k:"clementia",job:"Priest",name:"Clementia",lv:[1,70,50,"Priest Job Lv"],fx:j=>{const v=10+Math.floor(j/10);return [["str",v],["int",v],["dex",v],["hit",v+10]]},
-    how:"Blessing Lv 10 + Priest Job Lv/10"},
-  {k:"incAgi",job:"Acolyte",name:"Increase AGI",lv:[1,10,10],fx:l=>[["agi",2+l],["aspd_percent",l]]},
-  // Canto Candidus: Increase AGI Lv 10 (AGI +12, ASPD +10%) and Priest Job Lv / 10 on each, as Clementia: a Job Lv 70 Priest gives AGI +19,
-  // ASPD +17%. Defaults to Job Lv 70, the value it had before it took a level
-  {k:"canto",job:"Priest",name:"Canto Candidus",lv:[1,70,70,"Priest Job Lv"],fx:j=>{const v=Math.floor(j/10);return [["agi",12+v],["aspd_percent",10+v]]},
-    how:"Increase AGI Lv 10 + Priest Job Lv/10"},
-  // Angelus on Zero: Max HP +50 and VIT-based DEF +5% per level (the VIT / 2 part of soft DEF), 30 s × level, the caster's whole party
-  {k:"angelus",job:"Acolyte",name:"Angelus",lv:[1,10,10],fx:l=>[["hp",50*l],["vit_def_percent",5*l]]},
-  {k:"impositio",job:"Priest",name:"Impositio Manus",lv:[1,5,5],fx:l=>[["atk",5*l],["matk",5*l]]},
-  {k:"assumptio",job:"Priest",name:"Assumptio",lv:[1,5,5],fx:l=>[["def",50*l],["heal_pct",2*l]]},
-  // more from Zero's skill text (data/skills.js). Gloria's and Magnificat's levels only change how long they last.
-  // pb_*: lines the page counts itself (pbSum in model.js): physical damage %, variable cast % and global delay % cuts, SP cost %, SP regen ×2
-  {k:"gloria",job:"Priest",name:"Gloria",fx:()=>[["luk",30]]},
-  {k:"magnificat",job:"Priest",name:"Magnificat",fx:()=>[["pb_sp_regen2",1]]},
-  {k:"suffragium",job:"Priest",name:"Suffragium",lv:[1,3,3],fx:l=>[["pb_vct",[0,10,15,20][l]]]},
-  // a weapon element, as an Endow (one at a time with them), with no spell bonus
-  {k:"aspersio",job:"Priest",name:"Aspersio",el:"Holy",fx:()=>[],eff:"Weapon element Holy"},
-  // Provoke, on the monster (Zero's skill text): its physical defense −(5 + 5 × Lv)%, its damage +(2 + 3 × Lv)%; not on bosses or Undead
-  // (pb_prov_*, provMob in model.js). A Swordsman, Knight or Crusader casting it themselves ticks it here too
-  {k:"provoke",job:"Swordsman",name:"Provoke (on the monster)",lv:[1,10,10],fx:l=>[["pb_prov_def",5+5*l],["pb_prov_dmg",2+3*l]],
-    eff:l=>`Monster DEF −${5+5*l}%, its damage +${2+3*l}%; not on bosses or Undead`},
-  // more on the monster (Zero's skill text). Signum Crucis: Demon and Undead monsters' physical defense −(10 + 4 × Lv)%; Mind Breaker:
-  // MDEF −12% a level (its MATK +20% a level isn't counted: monsters' spells aren't in the maths); the Rogue's Divests (their levels only
-  // change the strip chance): Helm INT −40% (soft MDEF), Shield DEF −15%, Armor VIT −40% (soft DEF), Weapon ATK −25% (damage taken).
-  // The success chances aren't counted: a ticked one is taken to have landed
-  {k:"signum",job:"Acolyte",name:"Signum Crucis (on the monster)",lv:[1,10,10],fx:l=>[["pb_sig_def",10+4*l]],eff:l=>`Demon and Undead monsters' DEF −${10+4*l}%`},
-  {k:"mindBreaker",job:"Sage",name:"Mind Breaker (on the monster)",lv:[1,5,5],fx:l=>[["pb_mdef_cut",12*l]],eff:l=>`Monster MDEF −${12*l}% (its MATK +${20*l}%, not counted)`},
-  {k:"divHelm",job:"Rogue",name:"Divest Helm (on the monster)",fx:()=>[["pb_int_cut",40]],eff:"Monster INT −40% (its soft MDEF)"},
-  {k:"divShield",job:"Rogue",name:"Divest Shield (on the monster)",fx:()=>[["pb_def_cut",15]],eff:"Monster DEF −15%"},
-  {k:"divArmor",job:"Rogue",name:"Divest Armor (on the monster)",fx:()=>[["pb_vit_cut",40]],eff:"Monster VIT −40% (its soft DEF)"},
-  {k:"divWeapon",job:"Rogue",name:"Divest Weapon (on the monster)",fx:()=>[["pb_atk_cut",25]],eff:"Monster ATK −25%: less damage taken"},
-  {k:"uproar",job:"Merchant",name:"Crazy Uproar",fx:()=>[["str",4],["atk",30]]},
-  // Weapon Perfection: no weapon size penalty (its levels only change how long); a Blacksmith casting it themselves ticks it here too
-  {k:"wperfect",job:"Blacksmith",name:"Weapon Perfection",fx:()=>[["pb_nosize",1]],eff:"No weapon size penalty"},
-  {k:"pthrust",job:"Blacksmith",name:"Power Thrust",lv:[1,5,5],fx:l=>[["pb_phys",[0,5,5,10,10,15][l]]],how:"the party's share; the Blacksmith gets more"},
-  // a Bard's songs don't stack with each other, nor a Dancer's dances, nor ensembles (one: the group, one of each at a time)
-  // Impressive Riff: After Attack Delay −2% a level, so +20% at Lv 10 (the client's SkillDescript_enUS, 2026-11-12)
-  {k:"riff",job:"Bard",one:"song",name:"Impressive Riff",lv:[1,10,10],fx:l=>[["aspd_percent",2*l]]},
-  {k:"tablature",job:"Bard",one:"song",name:"Perfect Tablature",lv:[1,10,10],fx:l=>[["flee",l<10?18+2*l:40],["perfect_dodge",Math.ceil(l/2)]]},
-  {k:"strings",job:"Bard",one:"song",name:"Magic Strings",lv:[1,10,10],fx:l=>[["pb_vct",2*l],["pb_acd",3*l]]},
-  {k:"lutie",job:"Bard",one:"song",name:"Song of Lutie",lv:[1,10,10],fx:l=>[["hp_percent",l<10?9+l:20],["heal_pct",2*l]]},
-  {k:"ballet",job:"Dancer",one:"dance",name:"Focus Ballet",lv:[1,10,10],fx:l=>[["hit",8*l]]},
-  {k:"ladyLuck",job:"Dancer",one:"dance",name:"Lady Luck",lv:[1,10,10],fx:l=>[["crit",l],["crit_dmg",2*l]]},
-  {k:"gypsy",job:"Dancer",one:"dance",name:"Gypsy's Kiss",lv:[1,10,10],fx:l=>[["sp_percent",l<10?9+l:20],["pb_sp_cost",-(5+l)]]},
-  {k:"battleTheme",job:"Bard",one:"ens",name:"Battle Theme (ensemble)",lv:[1,5,5],fx:l=>[["atk",15+5*l],["def",15*l]]},
-  // Acoustic Rhythm: Earth, Water, Fire and Wind resistance +3% a level (damage taken from monsters of those elements); its status
-  // ailment resistance isn't part of the farming maths
-  {k:"acoustic",job:"Bard",one:"ens",name:"Acoustic Rhythm (ensemble)",lv:[1,5,5],fx:l=>[["pb_res4",3*l]],
-    eff:l=>`Damage from Earth, Water, Fire and Wind monsters −${3*l}%, status ailment resistance +${5*l}% (not counted)`},
-  {k:"mental",job:"Bard",one:"ens",name:"Mental Sensing (ensemble)",lv:[1,5,5],fx:l=>[["exp_base",10+10*l],["exp_job",10+10*l]]},
-  // Wind Walker: Zero's skill text and the client give no numbers; these are the values reported for it (2026-12-12): FLEE +1 per 2 levels,
-  // movement speed +2% a level (movement isn't part of the farming maths)
-  {k:"windWalker",job:"Hunter",name:"Wind Walker",lv:[1,10,10],fx:l=>[["flee",Math.ceil(l/2)]],eff:l=>`FLEE +${Math.ceil(l/2)}, movement speed +${2*l}% (not counted)`},
-  {k:"epoison",job:"Assassin",name:"Enchant Poison",el:"Poison",fx:()=>[],eff:"Weapon element Poison"},
-  {k:"adren",job:"Blacksmith",name:"Adrenaline Rush",w:AXE_MACE,lv:[1,5,5],fx:l=>[["aspd_mod",6],["aspd_percent",10],["hit",5+3*l]],how:"axes and maces; HIT +5 + 3 per level from Zero's skill text"},
-  // a party Sage's Endow: your weapon's element (both hands) at no cost to you, and +1% a level to your spells of that element. One at
-  // a time (a new Endow replaces the old one). It and an Element tile (converter, your own skill) are one weapon element: the last one
-  // ticked stays (an older save with both still lets the Element tile win, see pEndow in model.js)
-  ...[["endowFire","Endow Blaze","Fire"],["endowWater","Endow Tsunami","Water"],["endowWind","Endow Tornado","Wind"],["endowEarth","Endow Quake","Earth"]]
-    .map(([k,name,el])=>({k,job:"Sage",name,el,lv:[1,5,5],fx:()=>[],eff:l=>`Weapon element ${el}, ${el} spells +${l}%`})),
-  // a party Sage's ground skill you stand in (Zero's skill text, Lv 1 to 5): its element's damage +10/14/17/19/20%, on your physical
-  // attacks and spells of that element (gel, read in bonusParts, model.js), and a stat line. Ground skills don't overlap: one at a time
-  ...[["volcano","Volcano","Fire",l=>[["atk",5+5*l],["matk",5+5*l]]],["deluge","Deluge","Water",l=>[["hp_percent",[0,5,9,12,14,15][l]]]],
-    ["whirlwind","Whirlwind","Wind",l=>[["flee",3*l]]]].map(([k,name,gel,fx])=>({k,job:"Sage",name,gel,lv:[1,5,5],fx,
-    eff:l=>`${gel} damage +${PB_GROUND_PCT[l]}%, `+fx(l).map(([t,v])=>PB_LABEL[t]?PB_LABEL[t](v):`${t.toUpperCase()} +${v}`).join(", ")}))];
-const PB_GROUND_PCT=[0,10,14,17,19,20];
-// the heading a job's buffs go under: a Priest's with the Acolyte's
-const PB_GROUPS={Acolyte:"Acolyte / Priest",Priest:"Acolyte / Priest",Merchant:"Merchant / Blacksmith",Blacksmith:"Merchant / Blacksmith",Bard:"Bard / Dancer",Dancer:"Bard / Dancer"};
-const pbGroup=j=>PB_GROUPS[j]||j;
-// the headings' order
-const PB_ORDER=["Swordsman","Acolyte / Priest","Merchant / Blacksmith","Bard / Dancer","Hunter","Assassin","Rogue","Sage"];
-// each buff's skill, for its icon
-const PB_ICON={blessing:"blessing",clementia:"clementia",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",assumptio:"assumptio",canto:"cantocandidus",riff:"impressive-riff",adren:"adrenaline-rush",endowFire:"endow-blaze",endowWater:"endow-tsunami",endowWind:"endow-tornado",endowEarth:"endow-quake",volcano:"volcano",deluge:"deluge",whirlwind:"whirlwind",
-  gloria:"gloria",magnificat:"magnificat",suffragium:"suffragium",aspersio:"aspersio",uproar:"crazy-uproar",pthrust:"power-thrust",tablature:"perfect-tablature",
-  strings:"magic-strings",lutie:"song-of-lutie",ballet:"focus-ballet",ladyLuck:"lady-luck",gypsy:"gypsys-kiss",battleTheme:"battle-theme",mental:"mental-sensing",epoison:"enchant-poison",windWalker:"wind-walker",acoustic:"acoustic-rhythm",provoke:"provoke",wperfect:"weapon-perfection",
-  signum:"signum-crucis",mindBreaker:"mind-breaker",divHelm:"divest-helm",divShield:"divest-shield",divArmor:"divest-armor",divWeapon:"divest-weapon"};
-const pbuffOf=c=>{if(!c.pbuffs||typeof c.pbuffs!=="object")c.pbuffs={};return c.pbuffs};
-const pbLv=(b,o)=>b.lv?Math.min(b.lv[1],Math.max(b.lv[0],num(o.lv,b.lv[2]))):0;
-// what it does at level lv (the level you typed, else the default)
-const PB_LABEL={aspd_percent:v=>`ASPD +${v}%`,aspd_mod:v=>`potion/skill value ${v}`,hp:v=>`Max HP +${v}`,vit_def_percent:v=>`VIT DEF +${v}%`,heal_pct:v=>`Heal received +${v}%`,hp_percent:v=>`Max HP +${v}%`,
-  sp_percent:v=>`Max SP +${v}%`,perfect_dodge:v=>`Perfect Dodge +${v}`,crit_dmg:v=>`Critical damage +${v}%`,exp_base:v=>`EXP +${v}%`,exp_job:()=>"",
-  pb_phys:v=>`Physical damage +${v}%`,pb_vct:v=>`Variable cast time −${v}%`,pb_acd:v=>`Global delay −${v}%`,pb_sp_cost:v=>`SP consumption ${v}%`,pb_sp_regen2:()=>"Natural SP regen ×2"};
-const pbEff=(b,lv=b.lv?b.lv[2]:0)=>(typeof b.eff==="function"?b.eff(lv):b.eff)||b.fx(lv).map(([t,v])=>PB_LABEL[t]?PB_LABEL[t](v):`${t.toUpperCase()} +${v}`).filter(Boolean).join(", ")+(b.how?` (${b.how})`:"");
 // the tile's text, an element named in it ("Weapon element Fire", "Fire damage +20%") in its colour as elsewhere
 const pbEffHtml=(b,lv)=>esc(pbEff(b,lv)).replace(new RegExp(`\\b(${AE.join("|")})\\b(?= damage| spells| and | monsters(?!')|$|,)`,"g"),'<span class="el $1">$1</span>');
-// a buff counts when ticked and it fits your weapon. It doesn't stack with the same buff switched on under Your skills, and
-// Clementia (the advanced Blessing) replaces Blessing, Canto Candidus (the advanced Increase AGI) replaces Increase AGI: a character
-// has one of each pair, so ticking one unticks the other, and it replaces your own Blessing / Increase AGI from the Skills card too
-const PB_SELF={blessing:"blessing",incAgi:"increase-agility",angelus:"angelus",impositio:"impositio-manus",adren:"adrenaline-rush",volcano:"volcano",deluge:"deluge",whirlwind:"whirlwind",
-  pthrust:"power-thrust",tablature:"perfect-tablature",ladyLuck:"lady-luck",ballet:"focus-ballet",battleTheme:"battle-theme"},PB_OVER={blessing:"clementia",incAgi:"canto"};
-const PB_PAIRS=[["blessing","clementia"],["incAgi","canto"]];
-const pbTicked=(k,c)=>!!(pbuffOf(c)[k]||{}).on;
-// your own Skills card buff (skills.js skillEffects) that a ticked advanced buff from others replaces
-const pbOverOwn=(slug,c)=>{const k=Object.keys(PB_SELF).find(x=>PB_SELF[x]===slug);return !!(k&&PB_OVER[k]&&pbTicked(PB_OVER[k],c))};
-const pbOn=(b,c)=>{if(!pbTicked(b.k,c)||(b.w&&!b.w.includes(c.weapon)))return false;const own=PB_SELF[b.k];
-  if(own&&(c.buffs||{})[own]&&skLv(c,own))return false;return !(PB_OVER[b.k]&&pbTicked(PB_OVER[b.k],c))};
-function aspdBuffLines(c=C()){const out=[];if(c.potOn){const k=potKey(c);if(k)out.push(["aspd_mod",null,null,ASPD_POT[k].mod])}
-  PBUFF.forEach(b=>{if(pbOn(b,c))b.fx(pbLv(b,pbuffOf(c)[b.k])).forEach(([t,v])=>out.push([t,null,null,v]))});return out}
-// what raises your ASPD, for its tile in Your numbers: the potion, the buffs from others and your own Skills card buffs that have ASPD lines
-const ASPD_LINE_T=["aspd","aspd_percent","aspd_mod","agi"];
-function aspdFrom(c=C()){const out=[];if(c.potOn){const k=potKey(c);if(k)out.push(ASPD_POT[k].name)}
-  PBUFF.forEach(b=>{if(pbOn(b,c)&&b.fx(pbLv(b,pbuffOf(c)[b.k])).some(([t])=>ASPD_LINE_T.includes(t)))out.push(b.name.replace(/ \(.*\)$/,""))});
-  if(hasTree(c)){const S=skOf(state.job);Object.keys(c.buffs||{}).forEach(k=>{if(c.buffs[k]&&SK_BUFF[k]&&S[k]&&skLv(c,k)&&!pbOverOwn(k,c)&&(!SK_BUFF[k].w||SK_BUFF[k].w.includes(c.weapon))
-    &&skillEffects({...c,buffs:{[k]:true}}).buffStat.some(([t])=>ASPD_LINE_T.includes(t)))out.push(S[k].name.trim())})}
-  return out}
-// one line type summed over the buffs from others that count (Assumptio's Heal received % for consSum)
-const pbSum=(t,c=C())=>aspdBuffLines(c).reduce((a,b)=>a+(b[0]===t?b[3]:0),0);
-// status-window mode: the typed numbers are read with consumables off, so their effect is added here into EFF (see cf).
-// Unticking "addOnTop" says the typed numbers already include them, so nothing is added
-const addOnTop=c=>c.mode!=="build"&&c.addOnTop!==false;
-function applyConsumables(){EFF=null;const c=C();if(!addOnTop(c))return;const lines=[...consLines().lines,...(SKFX?SKFX.buffStat:[]),...aspdBuffLines(c)];if(!lines.length)return;
-  const A={};lines.forEach(([t,,,v])=>A[t]=(A[t]||0)+v);const g=k=>A[k]||0,f=Math.floor;
-  // stat buffs move status ATK / MATK / HIT / FLEE / DEF / CRIT / ASPD through the same formulas (only for stats you typed);
-  // "STR +10%" is a share of the typed stat plus the flat bonuses, rounded down as in build.js
-  const stAdd=k=>{const t=statVal(c,k);return g(k)+(t!=null?Math.floor((t+g(k))*g(k+"_percent")/100):0)};
-  const tmp={...c,st:{...(c.st||{})},intTxt:c.intTxt};STATS.forEach(k=>{const v=stAdd(k);if(v&&statVal(c,k)!=null)tmp.st[k]=`${c.st[k]}+${v}`});
-  {const v=stAdd("int");if(v)tmp.intTxt=`${c.intTxt||0}+${v}`}
-  const b0=derived(c),b1=derived(tmp),d=k=>(b1[k]||0)-(b0[k]||0);
-  const parts=t=>{const p=String(t||"0").split("+").map(x=>parseFloat(x)||0);return [p[0]||0,p.slice(1).reduce((a,x)=>a+x,0)]};
-  const [as,ag]=parts(c.atkTxt),[ms,mg]=parts(c.matkTxt),[ds,dh]=parts(c.defTxt);
-  // ATK % isn't in the status window: it goes to atkPct, which the damage model adds next to the race / size cards
-  const atkSt=as+d("atk"),atkGear=ag+g("atk");
-  const matkSt=ms+d("matk"),matkTot=matkSt+mg+g("matk"); // MATK % isn't in the window either: matkPct
-  // ASPD as in build.js: stat term and potion/skill value × AGI/200 go into ASPD1, then ASPD % and flat ASPD, rounded down
-  let aspd=num(c.aspd,170)+d("aspdTerm")+g("aspd_mod")*(statVal(tmp,"agi")||0)/200;const a1=aspd;aspd=Math.min(BUILD.aspdCap(c.baseLv),Math.floor(aspd+(195-aspd)*g("aspd_percent")/100+g("aspd")+1e-9));
-  // its parts, for Show the working (js/model.js aspdWk)
-  const aspdWk={typed:num(c.aspd,170),term:d("aspdTerm"),mod:g("aspd_mod"),agi:statVal(tmp,"agi")||0,a1,pct:g("aspd_percent"),flat:g("aspd"),aspd};
-  const vit0=statVal(c,"vit"),vit1=statVal(tmp,"vit"),int0=statVal(c,"int"),int1=statVal(tmp,"int");
-  // Angelus's VIT-based DEF % goes on the soft DEF (needs the VIT you typed)
-  const vitDef=vit1!=null?BUILD.vitDefAdd(vit1,g("vit_def_percent")):0;
-  const hp=num(c.maxHp)>0?f((num(c.maxHp)*(vit0!=null?(100+vit1)/(100+vit0):1)+g("hp"))*(1+g("hp_percent")/100)):c.maxHp;
-  const sp=num(c.maxSp)>0?f((num(c.maxSp)*(100+int1)/(100+int0)+g("sp"))*(1+g("sp_percent")/100)):c.maxSp;
-  EFF={atkTxt:`${atkSt}+${atkGear}`,matkTxt:`${matkSt}+${matkTot-matkSt}`,hitTxt:String(sumStat(c.hitTxt)+d("hit")+g("hit")),fleeTxt:String(sumStat(c.fleeTxt)+d("flee")+g("flee")),
-    atkPct:num(c.atkPct)+g("atk_percent"),matkPct:num(c.matkPct)+g("matk_percent"),defTxt:`${ds+d("def")+vitDef}+${dh+g("def")}`,crit:num(c.crit)+d("crit")+g("crit"),aspd,aspdWk,maxHp:hp,maxSp:sp,st:tmp.st,intTxt:tmp.intTxt}}
+// the Lv box sets the level. With a skill tree it raises the skill (and what it needs) or lowers it, which the tree refuses while a
+// learned skill still needs it (returns why); without one it is the box's own level. Picking a level casts the skill again
+function setConvLv(el,lv){const s=convSk(el),c=C();if(!s)return null;lv=Math.max(1,Math.min(s.max,Math.round(num(lv))));setConvItem(el,false);
+  if(!hasTree(c)){c.convLv={...(c.convLv||{}),[el]:lv};return null}
+  if(lv>skLv(c,s.slug)){raiseSkill(c,s.slug,lv);return null}return lowerSkill(c,s.slug,lv)}
+// the Element tiles (Buffs): each element's skill (learned) and converter, one ticked at a time
+function renderConvTiles(c=C()){const now=c.converters&&convFixed()?convFixed()+(convSkLv(convFixed())>0&&convItemOn(convFixed())?":item":""):"";
+  const item=el=>{const id=(CONV_ITEMS[el]||{ids:[]}).ids[0];return [el+(convSkLv(el)>0?":item":""),el,/converter/.test(convName(el))||convSkLv(el)>0?`${el} converter`:convName(el),id?itemIcon(id):""]};
+  const rows=[...convEls().flatMap(el=>convSkLv(el)>0?[[el,el,convSk(el).name.trim(),iconHtml("skill",convSk(el).slug)],...(CONV_ITEMS[el]?[item(el)]:[])]:[item(el)])];
+  $("convTiles").innerHTML=rows.map(([v,el,name,ico])=>`<div class="eqrow" data-conv="${v}"><label class="bar pbName"><input type="checkbox" data-f="on" ${v===now?"checked":""}>${ico}${esc(name)}</label>
+    <span class="note">Weapon element <span class="el ${el}">${el}</span></span></div>`).join("")}
 function renderCons(){const c=C(),it=consItemsOf(c),ac=acctBuffsOf();
   // Blessing of Yggdrasil: the item's icon (23481, from the MVP Subjugation Reward Boxes), opening its details
   $("yggIcon").innerHTML=`<a href="#" data-info="item:23481" title="Blessing of Yggdrasil">${itemIcon(23481)}</a>`;
@@ -439,21 +141,6 @@ const EQ_KINDS=[["race","Damage to race",true],["size","Damage to size",true],["
   ["exp","EXP gained from monsters"],["expRace","EXP gained from race"],["spCost","Skill SP consumption"],["spRec","SP recovery (natural regen)"],["hpRec","HP recovery (natural regen)"]];
 const EQ_TARGETS={race:()=>RACES,size:()=>[["S","Small"],["M","Medium"],["L","Large"]],ele:()=>AE,kind:()=>[["boss","Boss"],["normal","Normal"]],group:()=>[["Boulder Dwarf","Boulder Dwarves"]],
   ignRace:()=>RACES,ignSize:()=>EQ_TARGETS.size(),ignEle:()=>AE,ignKind:()=>EQ_TARGETS.kind(),myEle:()=>AE,critRace:()=>RACES,takenRace:()=>RACES,takenSize:()=>EQ_TARGETS.size(),takenEle:()=>AE,takenKind:()=>[["boss","Boss"],["normal","Normal"]],expRace:()=>RACES};
-// older saves had one race / size / element box each; turn them into rows once
-const eqOf=c=>{if(!Array.isArray(c.eq))c.eq=[];
-  [["raceSel","racePct","raceType","race"],["sizeSel","sizePct","sizeType","size"],["elSel","elPct","elType","ele"]].forEach(([s,p,t,by])=>{
-    if(c[s]&&num(c[p]))c.eq.push({by,t:c[s],ch:c[t]||"both",v:num(c[p])});delete c[s];delete c[p];delete c[t]});return c.eq};
-const IGN_BY={ignRace:"race",ignSize:"size",ignEle:"ele",ignKind:"kind"};
-function eqToBx(c){const o={phys:{all:0,race:{},size:{},ele:{},kind:{},group:{}},magic:{all:0,race:{},size:{},ele:{},kind:{},group:{}},myEle:{},critRace:{},taken:{race:{},size:{},ele:{},kind:{}},exp:{all:0,race:{}},spCost:0,spRec:0,hpRec:0,
-    ign:{def:{race:{},size:{},ele:{},kind:{}},mdef:{race:{},size:{},ele:{},kind:{}}}};
-  const add=(m,k,v)=>{m[k]=(m[k]||0)+v};
-  eqOf(c).forEach(r=>{const v=num(r.v);if(!v)return;
-    if(["race","size","ele","kind","group"].includes(r.by)){if(r.ch!=="magic")add(o.phys[r.by],r.t,v);if(r.ch!=="phys")add(o.magic[r.by],r.t,v)}
-    else if(r.by==="all"){if(r.ch!=="magic")o.phys.all+=v;if(r.ch!=="phys")o.magic.all+=v}
-    // ignore rows: Physical is DEF, Magic is MDEF
-    else if(IGN_BY[r.by]){if(r.ch!=="magic")add(o.ign.def[IGN_BY[r.by]],r.t,v);if(r.ch!=="phys")add(o.ign.mdef[IGN_BY[r.by]],r.t,v)}
-    else if(r.by==="myEle")add(o.myEle,r.t,v);else if(r.by==="critRace")add(o.critRace,r.t,v);else if(r.by.startsWith("taken"))add(o.taken[{takenRace:"race",takenSize:"size",takenEle:"ele",takenKind:"kind"}[r.by]],r.t,v);
-    else if(r.by==="exp")o.exp.all+=v;else if(r.by==="expRace")add(o.exp.race,r.t,v);else if(r.by==="spCost")o.spCost+=v;else if(r.by==="spRec")o.spRec+=v;else if(r.by==="hpRec")o.hpRec+=v});return o}
 // "Fill from gear": the lines the gear saved in Build from gear gives (gear, cards, affixes, stones, Taming Ring, other special
 // equipment; not consumables or buffs), one row per bonus. A bonus with different physical and magic values gets a row for each
 const setSaved=b=>{const sp=b.special||{};return Object.keys(b.gear||{}).length>0||Object.values(b.stones||{}).some(Boolean)||!!sp.ring||!!sp.shield||(sp.own||[]).length>0||Object.values(sp.costume||{}).some(Boolean)};
@@ -998,7 +685,7 @@ function renderBuild(){const c=C(),on=c.mode==="build";
   $("statPanel").hidden=on;
   $("checkPanel").hidden=!on; // in Advanced: only Build from gear has totals to check
   if(!on)return;renderAltBar(c);renderEquipWin();renderStorage(c);const b=buildOf(c);renderStatWin(c);
-  const r=BUILD_LAST;if(!r)return;const jb=r.jobBonus;
+  const r=MX.build;if(!r)return;const jb=r.jobBonus;
   $("jobBonusNote").textContent=`Job Lv ${r.fields.jobLv} bonus: `+BUILD.STAT6.map(k=>`${k.toUpperCase()} +${jb[k]}`).join(" · ")+(BUILD.curve(state.job,"hp",num(c.baseLv))==null?" · no HP/SP table for this job, type Max HP/SP after switching back":"");
   // check against the game: type the in-game totals, see the difference per stat
   const ck=b.check||{},rows=CHECKS.map(([k,label,get])=>{const mine=get(r.fields),g=ck[k];const d=g!=null&&g!==""&&mine!=null?num(g)-mine:null;
@@ -1006,7 +693,7 @@ function renderBuild(){const c=C(),on=c.mode==="build";
   if(!$("checkGrid").contains(document.activeElement))$("checkGrid").innerHTML=rows;
   // cards the Character tab's Cards rows model from your gear: listed as counted there, not as missing
   // the other gear set's own notes while the table shows it
-  const un=editAlt(c)?(x=>x?withSnap(x,()=>BUILD_LAST.unmodelled):[])(altChar(c,altIdx(c))):r.unmodelled;
+  const un=editAlt(c)?(x=>x?withSnap(x,()=>MX.build.unmodelled):[])(altChar(c,altIdx(c))):r.unmodelled;
   // auto-cast cards: their auto-cast line (the Auto-cast row), not their other lines
   const inRow=x=>CARD_ROW.some(n=>x.startsWith(n+":"))&&(state.job==="Sage"||!x.startsWith("Dark Priest Card:"))||CARD_AC.some(y=>x.startsWith(y.name+" Card:"))&&/autocast|auto spell/i.test(x)||HIT_AC.some(y=>x.startsWith(y.name+" Card:"))&&/auto-?cast/i.test(x)||CARD_DROPS.some(y=>x.startsWith(y.name+" Card:"))||["Marine Sphere Card:","Poison Spore Card:","Pirate Skeleton Card:"].some(n=>x.startsWith(n)),
     inRows=[...new Set(un.filter(inRow).map(x=>x.split(":")[0]))],rest=un.filter(x=>!inRow(x));
@@ -1022,7 +709,7 @@ ROOTQ("[data-cmode]").forEach(x=>x.addEventListener("click",()=>{const c=C(),to=
 // the status window, drawn like the game's: each base stat with − / +, what job and gear add to it, and what the next point costs;
 // the status points left at this Base Lv under it, and the numbers the window shows beside the stats
 const STAT_NAME=k=>k[0].toUpperCase()+k.slice(1);
-function renderStatWin(c){const el=$("statWin"),b=buildOf(c),r=BUILD_LAST,lv=num(c.baseLv)||1,f=r&&r.fields;
+function renderStatWin(c){const el=$("statWin"),b=buildOf(c),r=MX.build,lv=num(c.baseLv)||1,f=r&&r.fields;
   if(!el.firstChild)el.innerHTML=`<div class="ewHead">Status</div><div class="swBody"><div class="swStats">${BUILD.STAT6.map(k=>`<span class="swK" data-swk="${k}">${STAT_NAME(k)}</span>
     <span class="swIn" data-swk="${k}"><button type="button" data-bsd="${k}" data-d="-1" aria-label="Lower base ${k.toUpperCase()}" title="Shift: 10">−</button><input data-bs="${k}" type="number" min="1" max="99" aria-label="Base ${k.toUpperCase()}"><button type="button" data-bsd="${k}" data-d="1" aria-label="Raise base ${k.toUpperCase()}" title="Shift: 10">+</button></span>
     <span class="swAdd" data-swk="${k}" data-bsadd="${k}"></span><span class="swCost" data-swk="${k}" data-bscost="${k}"></span>`).join("")}</div><dl class="swDer"></dl></div><div class="swNext" aria-live="polite"></div><div class="swFoot"></div>`;
@@ -1047,7 +734,7 @@ const STAT_NEXT={k:null,left:0,t:0};
 // Both copies leave out the values typed under Check against the game: a typed Max HP would hide what VIT adds
 function statNextDiff(c,k){const cp=()=>{const y=JSON.parse(JSON.stringify(c));delete buildOf(y).check;return y},w=cp(),x=cp(),b=buildOf(x),v=Math.max(1,num(b.base[k])||1);
   if(v>=99)return null;b.base[k]=v+1;
-  const one=y=>withSnap(y,()=>{const o=gearStats(),r=BUILD_LAST;if(r){o.def=sumStat(cf("defTxt"));o.mdef=r.status.softMdef+r.hardMdef}return o});
+  const one=y=>withSnap(y,()=>{const o=gearStats(),r=MX.build;if(r){o.def=sumStat(cf("defTxt"));o.mdef=r.status.softMdef+r.hardMdef}return o});
   const a=one(w),z=one(x);
   return [...GEAR_CMP.slice(0,8),["def","DEF",1],["mdef","MDEF",1],...GEAR_CMP.slice(8)].map(([key,label,up,d,where])=>{const p=a[key],q=z[key];
     if(p==null||q==null||!isFinite(p)||!isFinite(q))return null;const dv=q-p;if(Math.abs(dv)<(d?Math.pow(10,-d)/2:0.5))return null;
@@ -1100,7 +787,7 @@ $("gearTable").addEventListener("change",e=>{const tr=e.target.closest("tr[data-
 $("checkGrid").addEventListener("input",e=>{const k=e.target.dataset.ck;if(!k)return;const b=buildOf(C());b.check=b.check||{};
   if(e.target.value==="")delete b.check[k];else b.check[k]=num(e.target.value);save();renderAll();
   // refresh just the difference marks while typing, so the box keeps focus
-  CHECKS.forEach(([kk,,get])=>{const inp=$("checkGrid").querySelector(`[data-ck="${kk}"]`),mark=inp.nextElementSibling,g=b.check[kk],mine=BUILD_LAST?get(BUILD_LAST.fields):null;
+  CHECKS.forEach(([kk,,get])=>{const inp=$("checkGrid").querySelector(`[data-ck="${kk}"]`),mark=inp.nextElementSibling,g=b.check[kk],mine=MX.build?get(MX.build.fields):null;
     const d=g!=null&&mine!=null?g-mine:null;if(mark)mark.remove();if(d!=null)inp.insertAdjacentHTML("afterend",`<span class="${Math.abs(d)<0.5?"good":"bad"}">${d===0?"✓":(d>0?"+":"")+fmtP(+d.toFixed(1))}</span>`)})});
 // Take off on a gear row, and Take off all under the table
 $("gearTable").addEventListener("click",e=>{const x=e.target.closest("[data-off]");if(!x)return;const c=C();gearOff(c,gearSet(c),x.dataset.off);save();renderGearTable();renderAll()});
