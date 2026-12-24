@@ -88,7 +88,7 @@ const memFirst=g=>ESSENCES.filter(x=>x.tier===1&&(MEM_ESSENCE[g].first||[]).incl
 const ENCH_HINT="One random enchant in card slot 4 for 100,000 zeny. Reset: 100,000 zeny (about 30% to break the piece) or a Zelstar (safe).";
 // Expeditionary Force gear takes two; what players report on Global (24 December 2026) that the staff's dialogue doesn't say is marked so
 const ENCH_HINT2="Two random enchants, card slots 3 and 4, rolled one at a time for 100,000 zeny each. Reset: 100,000 zeny (about 30% to break the piece) or a Zelstar (safe). Players report you can reset only once both slots are filled, and it clears both.";
-const ENCH_TWO="On Global a +9 armor can get a Job Essence in both slots; players report even the same one twice.";
+const ENCH_TWO="On Global a +9 armor can get a Job Essence in both slots, even the same one twice.";
 const ENCH_FIRST="1st-job essences come from the First Job Officer (prt_in 135, 35), 2nd-job ones from the Second Job Officer (prt_in 135, 28). The 1st-job ones' chances aren't known.";
 function renderEnchants(){const g=$("enchGear").value||"expedition",veg=g==="veggie",sel=$("enchPool");sel.disabled=veg;
   // Expeditionary Force armor at +9 has a pool of its own for slot 3
