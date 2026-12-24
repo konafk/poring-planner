@@ -1,4 +1,4 @@
-# Runs every tests/*.test.mjs file with plain node (no dependencies), checks every tools/*.py script compiles, and clicks through the page in Chromium.
+# Runs every tests/*.test.mjs file with plain node (no dependencies), checks every tools/*.py script compiles, runs tests/tools' Python tests, and clicks through the page in Chromium.
 name: Tests
 
 on:
@@ -26,6 +26,8 @@ jobs:
           done
       - name: Check the data exporters compile
         run: python3 -m py_compile tools/*.py
+      - name: Test the data exporters' shared code
+        run: python3 -m unittest discover tests/tools
 
   # The real page in Chromium: every tab, search, the theme button and phone width (tests/browser/smoke.mjs)
   # Ubuntu 24.04: ubuntu-latest moved to 26.04 (5 Nov 2026), which Playwright 1.56.1 can't install Chromium on

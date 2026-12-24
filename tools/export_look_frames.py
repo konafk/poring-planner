@@ -31,16 +31,14 @@ changes per frame from it), x, y (from the effect's middle), left, right, top, b
 degrees, opacity 0-255].
 Writes data/looks/index.js too (LOOK_FILES: which keys exist). Standard library only.
 """
-import base64, hashlib, json, os, struct, sys
+import base64, functools, hashlib, json, os, struct, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import export_sprites  # noqa: E402
+import export_minimaps, export_sprites, pixels  # noqa: E402
 from export_sprites import ROOT, BODIES, SEX, ONE_SEX, JOBS, PECO, spr_read, png_gray, pack  # noqa: E402
 from export_minimaps import DesGrf  # noqa: E402
 from export_costume_sprites import png_rgba, robe_spr, LUA, ACC, ROBE, WEAPON, SHIELD, SHIELD_NAMES  # noqa: E402
 from export_costume_sprites import hat_effects  # noqa: E402
-from export_icons import shrink  # noqa: E402
-from export_minimaps import bmp_rgba  # noqa: E402
 from lua51 import run, call  # noqa: E402
 
 # the client's action types, by the keys js/lookanim.js's LOOK_ACTS names them with ("attack" is the first of the three attack
@@ -97,14 +95,51 @@ def act_read(b):
     return acts
 
 
-def export(grf, path, indexed, out_js, png_dir, key, spr=None, pngs=None):
-    """Write one piece (path: its SPR/ACT without the extension; spr: its SPR, if not beside it) as data/looks/<key>.js (+ its sheet in
-    png_dir, named by its contents, and added to the set pngs); its size, or None (the size counts a sheet only the first time)."""
+def write(path, data):
+    """Write a file unless it already has these contents. Several processes can write the same sheet: each writes its own copy, then
+    puts it in place in one step."""
+    try:
+        with open(path, "rb") as f:
+            if f.read() == data:
+                return
+    except OSError:
+        pass
+    os.makedirs(os.path.dirname(path), exist_ok=True); part = f"{path}.{os.getpid()}"
+    with open(part, "wb") as f:
+        f.write(data)
+    for wait in range(20):
+        try:
+            os.replace(part, path); return
+        except PermissionError:      # another process (or OneDrive) has it open just now
+            time.sleep(0.05 * (wait + 1))
+    os.replace(part, path)
+
+
+@functools.lru_cache(8)
+def images(spr):
+    """spr_read(), remembered for the last few: a garment has the same pictures on most jobs, one after the other here."""
+    return spr_read(spr)
+
+
+@functools.lru_cache(8)
+def picture_sheet(spr, used, indexed):
+    """An SPR's images numbered in used, on one sheet: ([[x, y, w, h] each], the sheet's PNG)."""
+    imgs, _ = images(spr); sheet = [(imgs[k][0], imgs[k][1], imgs[k][3] if indexed else imgs[k][2]) for k in used]
+    at, px, H = pack(sheet)
+    return ([[*at[i], sheet[i][0], sheet[i][1]] for i in range(len(sheet))],
+            png_gray(export_sprites.SHEET_W, H, px) if indexed else png_rgba(export_sprites.SHEET_W, H, px))
+
+
+def export(job):
+    """Write one piece, (path: its SPR/ACT without the extension, indexed, the data file, its sheet's folder, its key, spr: its SPR if not
+    beside it), as data/looks/<key>.js (+ its sheet, named by its contents): (the data file's size, the sheet's path or None, the sheet's
+    size), or None when the client has no such sprite."""
+    path, indexed, out_js, png_dir, key, spr = job; grf = export_minimaps.GRF
     spr = spr or path + ".spr"
     if not grf.has(spr) or not grf.has(path + ".act"):
         return None
     try:
-        imgs, npal = spr_read(grf.read(spr)); acts = act_read(grf.read(path + ".act"))
+        raw = grf.read(spr); imgs, npal = images(raw); acts = act_read(grf.read(path + ".act"))
     except Exception:
         return None
     # the images the kept actions use, renumbered onto the sheet; bodies and hair keep only their palette images, as indices
@@ -114,9 +149,7 @@ def export(grf, path, indexed, out_js, png_dir, key, spr=None, pngs=None):
     if not used:
         return None
     num = {k: i for i, k in enumerate(used)}
-    sheet = [(imgs[k][0], imgs[k][1], imgs[k][3] if indexed else imgs[k][2]) for k in used]
-    at, px, H = pack(sheet)
-    data = png_gray(export_sprites.SHEET_W, H, px) if indexed else png_rgba(export_sprites.SHEET_W, H, px)
+    cells, data = picture_sheet(raw, tuple(used), indexed)
     act = {}
     for name, t in ACTIONS.items():
         dirs = []
@@ -128,48 +161,37 @@ def export(grf, path, indexed, out_js, png_dir, key, spr=None, pngs=None):
                 fr.append([ls, anchor])
             dirs.append({"d": delay, "f": fr})
         act[name] = dirs
-    piece = {"img": [[*at[i], sheet[i][0], sheet[i][1]] for i in range(len(sheet))], "act": act}
+    piece = {"img": cells, "act": act}
     if indexed:
         piece["sheet"] = "data:image/png;base64," + base64.b64encode(data).decode()
     else:
         # the same pictures go on many pieces (a garment's on most jobs, a headgear's on both genders): one file for each, named by its
         # contents, so a new picture is a new name and an old one isn't read from a cache
         out_png = os.path.join(png_dir, hashlib.sha1(data).hexdigest()[:16] + ".png")
-        new = pngs is not None and out_png not in pngs
-        if pngs is not None:
-            pngs.add(out_png)
-        if not os.path.exists(out_png):
-            os.makedirs(png_dir, exist_ok=True)
-            open(out_png, "wb").write(data)
+        write(out_png, data)
         piece["sheet"] = os.path.relpath(out_png, ROOT).replace(os.sep, "/")
-        if not new:
-            data = b""
-    os.makedirs(os.path.dirname(out_js), exist_ok=True)
     js = "LOOKS_ADD(" + json.dumps(key) + "," + json.dumps(piece, separators=(",", ":")) + ");\n"
-    open(out_js, "w", encoding="utf-8", newline="\n").write(js)
-    return len(js) + (0 if indexed else len(data))
+    write(out_js, js.encode("utf-8"))
+    return (len(js), None, 0) if indexed else (len(js), out_png, len(data))
 
 
 def texture(b, added, tint=(255, 255, 255)):
     """An effect's picture, a BMP or a TGA, in its layer's tint, as (w, h, RGBA); added: its brightness becomes its opacity, as it's added to what's behind."""
     if b[:2] == b"BM":
-        w, h, rows = bmp_rgba(b); px = bytearray(v for r in rows for c in r for v in c)
+        w, h, px = pixels.bmp(b)
     else:
         w, h, bpp, desc = struct.unpack_from("<HHBB", b, 12); n = bpp // 8; o = 18 + b[0]
         if b[2] != 2:
             raise ValueError("not a plain TGA")
-        px = bytearray(w * h * 4)
-        for y in range(h):
-            row = o + (y if desc & 0x20 else h - 1 - y) * w * n
-            for x in range(w):
-                s = row + x * n; px[(y * w + x) * 4:(y * w + x) * 4 + 4] = bytes([b[s + 2], b[s + 1], b[s], b[s + 3] if n == 4 else 255])
+        px = bytearray(w * h * 4); px[3::4] = b"\xff" * (w * h); line = w * n
+        b = b"".join(b[o + y * line:o + (y + 1) * line] for y in (range(h) if desc & 0x20 else range(h - 1, -1, -1)))
+        for c, at in enumerate((2, 1, 0, 3)[:n]):
+            px[c::4] = b[at::n]
     if tint != (255, 255, 255):
         for c, v in enumerate(tint):
             px[c::4] = bytes(x * v // 255 for x in px[c::4])
     if added:
-        for k in range(0, len(px), 4):
-            m = max(px[k:k + 3])
-            px[k:k + 4] = bytes([*(v * 255 // m for v in px[k:k + 3]), m * px[k + 3] // 255]) if m and px[k + 3] else bytes(4)
+        px = pixels.black_to_clear(px)
     return w, h, px
 
 
@@ -201,19 +223,18 @@ def export_effect(grf, res, out_js, png_dir, key):
     num, sheet = {}, []
     for (t, how), (w, h) in size.items():
         im = texture(grf.read(find(folder + "\\" + t)), *how); W, H = min(im[0], round(w * 1.5)), min(im[1], round(h * 1.5))
-        num[t, how] = len(sheet); sheet.append(shrink(im, max(1, W), max(1, H)))
+        num[t, how] = len(sheet); sheet.append(pixels.shrink(im, max(1, W), max(1, H)))
     at, px, H = pack(sheet); data = png_rgba(export_sprites.SHEET_W, H, px)
     r = lambda v: round(v, 3)
     layers = [[[num[t.lower(), how] for t in tex],
                [[k[0], k[1], r(k[2] - (320 if k[1] == 0 else 0)), r(k[3] - (240 if k[1] == 0 else 0)), r(k[12]), r(k[13]), r(k[16]), r(k[19]),
                  r(k[20]), k[21], r(k[22]), r(k[23] * 360 / 1024), r(k[27])] for k in keys], int(how[0])] for tex, keys, how in raw]
     out_png = os.path.join(png_dir, hashlib.sha1(data).hexdigest()[:16] + ".png")
-    os.makedirs(png_dir, exist_ok=True); os.makedirs(os.path.dirname(out_js), exist_ok=True)
-    open(out_png, "wb").write(data)
+    write(out_png, data)
     piece = {"img": [[*at[i], s[0], s[1]] for i, s in enumerate(sheet)], "fps": fps, "max": last, "layers": layers,
              "sheet": os.path.relpath(out_png, ROOT).replace(os.sep, "/")}
     js = "LOOKS_ADD(" + json.dumps(key) + "," + json.dumps(piece, separators=(",", ":")) + ");\n"
-    open(out_js, "w", encoding="utf-8", newline="\n").write(js)
+    write(out_js, js.encode("utf-8"))
     return len(js) + len(data), out_png
 
 
@@ -231,12 +252,10 @@ def main():
     if only and os.path.exists(index_path):          # keep the other kinds' lists
         s = open(index_path, encoding="utf-8").read()
         files.update(json.JSONDecoder().raw_decode(s, s.index("{", s.index("const LOOK_FILES=")))[0])
-    sizes = {}
+    sizes, jobs = {}, []
 
     def put(kind, key, path, indexed, spr=None):
-        n = export(grf, path, indexed, js(kind, key), png(kind), kind + "/" + key, spr, pngs.get(kind))
-        if n:
-            files[kind].append(key); sizes[kind] = sizes.get(kind, 0) + n
+        jobs.append((kind, key, (path, indexed, js(kind, key), png(kind), kind + "/" + key, spr)))
 
     if only in (None, "body"):
         files["body"] = []
@@ -291,6 +310,14 @@ def main():
                     for sx, ko in SEX.items():
                         if kind == "body" and ONE_SEX.get(job, sx) == sx:
                             put("shield", f"{view}-{key}-{sx}", f"{SHIELD}{body}\\{body}_{ko}{SHIELD_NAMES[view]}", False)
+    # every piece on its own, over the cores; a sheet several pieces share counts once
+    done = pixels.pool(export, [j for _, _, j in jobs], export_minimaps.open_client, (os.path.join(client, "data.grf"),), 24)
+    for (kind, key, _), got in zip(jobs, done):
+        if got:
+            n, sheet, size = got; files[kind].append(key)
+            if sheet and sheet not in pngs[kind]:
+                pngs[kind].add(sheet); n += size
+            sizes[kind] = sizes.get(kind, 0) + n
     if only in (None, "effect"):
         s = open(os.path.join(ROOT, "data", "costumelooks.js"), encoding="utf-8").read()
         looks = json.JSONDecoder().raw_decode(s, s.index("{", s.index("const COSTUME_LOOKS=")))[0]

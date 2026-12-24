@@ -23,6 +23,9 @@ Also writes img/job-icons.png, each job's icon from the client (data\\texture\\�
 """
 import base64, json, os, struct, sys, zlib
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pixels  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # the page's job names, and the body sprite name the client uses for each (Bard is male only, Dancer female only)
 JOBS = {"Novice": "초보자", "Swordsman": "검사", "Mage": "마법사", "Archer": "궁수", "Acolyte": "성직자", "Merchant": "상인", "Thief": "도둑",
@@ -111,27 +114,13 @@ def spr_read(b):
     for _ in range(npal):
         w, h = struct.unpack_from("<HH", b, p); p += 4
         if ver >= 0x201:  # runs of index 0 are stored as 0, count
-            n = struct.unpack_from("<H", b, p)[0]; p += 2; src, idx, q = b[p:p + n], bytearray(), 0; p += n
-            while q < len(src):
-                c = src[q]; q += 1
-                if c == 0:
-                    idx += bytes(src[q]); q += 1
-                else:
-                    idx.append(c)
+            n = struct.unpack_from("<H", b, p)[0]; p += 2; idx = pixels.runs(b[p:p + n]); p += n
         else:
             idx = b[p:p + w * h]; p += w * h
-        px, ipx = bytearray(w * h * 4), bytearray(w * h * 4)
-        for i, c in enumerate(idx[:w * h]):
-            if c:
-                px[i * 4:i * 4 + 3] = pal[c * 4:c * 4 + 3]; px[i * 4 + 3] = 255; ipx[i * 4:i * 4 + 4] = bytes([c, c, c, 255])
-        imgs.append((w, h, px, ipx))
+        imgs.append((w, h, *pixels.paletted(idx, pal, w * h)))
     for _ in range(nrgba):  # ABGR, bottom row first
-        w, h = struct.unpack_from("<HH", b, p); p += 4; px = bytearray(w * h * 4)
-        for y in range(h):
-            for x in range(w):
-                a, bl, g, r = b[p + ((h - 1 - y) * w + x) * 4:p + ((h - 1 - y) * w + x) * 4 + 4]
-                px[(y * w + x) * 4:(y * w + x) * 4 + 4] = bytes([r, g, bl, a])
-        p += w * h * 4; imgs.append((w, h, px, None))
+        w, h = struct.unpack_from("<HH", b, p); p += 4
+        imgs.append((w, h, pixels.abgr_flipped(b[p:p + w * h * 4], w, h), None)); p += w * h * 4
     return imgs, npal
 
 
@@ -197,34 +186,23 @@ def draw(spr, act, indexed=False):
     R = max(p[0] + p[2] for p in parts); B = max(p[1] + p[3] for p in parts)
     OW, OH = R - L, B - T; out = bytearray(OW * OH * 4)
     for x0, y0, W, H, w, h, px, mirror, rgba in parts:
-        for y in range(H):
-            for x in range(W):
-                sxp = (W - 1 - x) if mirror else x
-                s = ((y * h // H) * w + sxp * w // W) * 4
-                if px[s + 3] < 128:
-                    continue
-                o = ((y0 - T + y) * OW + x0 - L + x) * 4
-                out[o:o + 4] = bytes([px[s] * rgba[0] // 255, px[s + 1] * rgba[1] // 255, px[s + 2] * rgba[2] // 255, 255])
+        pixels.over(out, OW, x0 - L, y0 - T, W, H, *pixels.layer(pixels.resample((w, h, px), W, H, bool(mirror)), rgba[:3]))
     return (OW, OH, out, L, T), anchor
 
 
 def crop(img):
     """Cut img to the pixels it draws, keeping where it draws from."""
-    w, h, px, L, T = img
-    ys = [y for y in range(h) if any(px[(y * w + x) * 4 + 3] for x in range(w))]
-    xs = [x for x in range(w) if any(px[(y * w + x) * 4 + 3] for y in range(h))]
-    if not xs:
+    w, h, px, L, T = img; box = pixels.bounds(img)
+    if not box:
         return img
-    x0, x1, y0, y1 = xs[0], xs[-1] + 1, ys[0], ys[-1] + 1; W = x1 - x0; out = bytearray(W * (y1 - y0) * 4)
-    for y in range(y0, y1):
-        out[(y - y0) * W * 4:(y - y0 + 1) * W * 4] = px[(y * w + x0) * 4:(y * w + x1) * 4]
-    return W, y1 - y0, out, L + x0, T + y0
+    x0, y0, x1, y1 = box
+    return x1 - x0, y1 - y0, bytearray(b"".join(px[(y * w + x0) * 4:(y * w + x1) * 4] for y in range(y0, y1))), L + x0, T + y0
 
 
 def png_gray(w, h, px):
     """A greyscale PNG of the red channel, 0 transparent: the palette indices of index images, read back exactly by a canvas."""
     chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
-    raw = b"".join(b"\0" + bytes(px[(y * w + x) * 4] if px[(y * w + x) * 4 + 3] else 0 for x in range(w)) for y in range(h))
+    raw = pixels.grey(w, h, px)
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0))
             + chunk(b"tRNS", b"\0\0") + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 

@@ -26,8 +26,9 @@ minimap or no box in the client are left out and printed. Standard library only.
 import json, os, struct, sys, zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from export_spawns import DATA, js_object, lua_data
-from export_sprites import ROOT, Grf
+import pixels  # noqa: E402
+from export_spawns import DATA, js_object, lua_data  # noqa: E402
+from export_sprites import ROOT, Grf  # noqa: E402
 
 UI = "data\\texture\\유저인터페이스\\"
 MAPDIR = UI + "map\\"
@@ -61,16 +62,35 @@ def permute(b, table, src_off=0, dst_off=0):
     return out
 
 
+def bit_table(table, src_off, dst_off, n):
+    """permute() as lookups: for each of the n source bytes and each value it can have, the bits it sets, as an 8-byte number."""
+    out = []
+    for i in range(n):
+        t = [0] * 256
+        for v in range(1, 256):
+            low = v & -v
+            t[v] = t[v ^ low] | t[low] if v != low else int.from_bytes(permute(bytes(v if k == i else 0 for k in range(8)), table, src_off, dst_off), "big")
+        out.append(t)
+    return out
+
+
+IP, FP, TP = bit_table(IP_T, 0, 0, 8), bit_table(FP_T, 0, 0, 8), bit_table(TP_T, 0, 4, 4)
+# the substitution and the permutation after it at once: what each six bits of the expanded half change in the other half
+SP = [[TP[i][S_T[i][e] & keep] for e in range(64)] for i in range(4) for keep in (0xf0, 0x0f)]
+
+
 def des_block(b):
-    b = permute(b, IP_T)
-    e = [((b[7] << 5) | (b[4] >> 3)) & 0x3f, ((b[4] << 1) | (b[5] >> 7)) & 0x3f, ((b[4] << 5) | (b[5] >> 3)) & 0x3f,
-         ((b[5] << 1) | (b[6] >> 7)) & 0x3f, ((b[5] << 5) | (b[6] >> 3)) & 0x3f, ((b[6] << 1) | (b[7] >> 7)) & 0x3f,
-         ((b[6] << 5) | (b[7] >> 3)) & 0x3f, ((b[7] << 1) | (b[4] >> 7)) & 0x3f]
-    s = bytes((S_T[i][e[i * 2]] & 0xf0) | (S_T[i][e[i * 2 + 1]] & 0x0f) for i in range(4)) + bytes(4)
-    t = permute(s, TP_T, 0, 4)
-    for i in range(4):
-        b[i] ^= t[i + 4]
-    return permute(b, FP_T)
+    v = 0
+    for t, x in zip(IP, b):
+        v |= t[x]
+    r = v & 0xffffffff; w = (r & 1) << 33 | r << 1 | r >> 31    # the right half with its neighbours' bits around it
+    x = 0
+    for i, t in enumerate(SP):
+        x ^= t[w >> (28 - i * 4) & 0x3f]
+    v ^= x << 32; out = 0
+    for t, x in zip(FP, v.to_bytes(8, "big")):
+        out |= t[x]
+    return out.to_bytes(8, "big")
 
 
 def grf_decode(buf, flags, csize):
@@ -111,43 +131,40 @@ class DesGrf(Grf):
 
 def bmp_rgba(b):
     """A BMP's pixels as (w, h, rows of (r, g, b, a)), magenta (the client's see-through colour) at alpha 0."""
-    off, = struct.unpack("<I", b[10:14]); hsize, w, h = struct.unpack("<Iii", b[14:26]); bpp, = struct.unpack("<H", b[28:30])
-    pal = b[14 + hsize:off]
-    stride = (w * bpp // 8 + 3) // 4 * 4
-    rows = []
-    for y in range(abs(h)):
-        r = b[off + (abs(h) - 1 - y if h > 0 else y) * stride:][:stride]
-        if bpp == 8:
-            px = [(pal[i * 4 + 2], pal[i * 4 + 1], pal[i * 4]) for i in r[:w]]
-        elif bpp in (24, 32):
-            n = bpp // 8
-            px = [(r[x * n + 2], r[x * n + 1], r[x * n]) for x in range(w)]
-        else:
-            raise ValueError(f"{bpp}-bit BMP")
-        rows.append([(c[0], c[1], c[2], 0 if c[0] >= 0xfe and c[1] <= 3 and c[2] >= 0xfe else 255) for c in px])
-    return w, abs(h), rows
+    w, h, px = pixels.bmp(b); it = iter(zip(px[0::4], px[1::4], px[2::4], px[3::4]))
+    return w, h, [[next(it) for _ in range(w)] for _ in range(h)]
 
 
-def png(w, h, rows):
+def png(w, h, px):
     """A paletted PNG when the picture has 256 colours or fewer (the minimaps do), else RGBA."""
     chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
-    cols = {}
-    for r in rows:
-        for c in r:
-            cols.setdefault((0, 0, 0, 0) if c[3] == 0 else c, len(cols))
-            if len(cols) > 256:
-                break
+    view = memoryview(px).cast("I"); seen = dict.fromkeys(view); rgba = {v: v.to_bytes(4, sys.byteorder) for v in seen}
+    rgba = {v: c if c[3] else bytes(4) for v, c in rgba.items()}; cols = list(dict.fromkeys(rgba.values()))
     if len(cols) <= 256:
         order = sorted(cols, key=lambda c: c[3])  # see-through first, so tRNS is one byte
-        idx = {c: i for i, c in enumerate(order)}
-        raw = b"".join(b"\0" + bytes(idx[(0, 0, 0, 0) if c[3] == 0 else c] for c in r) for r in rows)
-        body = chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 3, 0, 0, 0)) + chunk(b"PLTE", b"".join(bytes(c[:3]) for c in order))
+        idx = {c: i for i, c in enumerate(order)}; at = {v: idx[c] for v, c in rgba.items()}
+        flat = bytes(map(at.__getitem__, view)); raw = b"".join(b"\0" + flat[y * w:(y + 1) * w] for y in range(h))
+        body = chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 3, 0, 0, 0)) + chunk(b"PLTE", b"".join(c[:3] for c in order))
         if order[0][3] == 0:
             body += chunk(b"tRNS", b"\0")
     else:
-        raw = b"".join(b"\0" + bytes(v for c in r for v in c) for r in rows)
+        raw = b"".join(b"\0" + bytes(px[y * w * 4:(y + 1) * w * 4]) for y in range(h))
         body = chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
     return b"\x89PNG\r\n\x1a\n" + body + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+
+
+def open_client(path):
+    """Each process's own open archive (pixels.pool)."""
+    global GRF
+    GRF = DesGrf(path)
+
+
+def write_map(job):
+    """One map's picture, (map code, its file's name in the client): the code, the picture's checksum and its size."""
+    key, code = job; data = png(*pixels.bmp(GRF.read(MAPDIR + code + ".bmp")))
+    with open(os.path.join(OUT, key + ".png"), "wb") as f:
+        f.write(data)
+    return key, f"{zlib.crc32(data) & 0xFFFFFFFF:08x}", len(data)  # the page asks for the picture with this, so a new one isn't read from an old cache
 
 
 def jpeg_size(b):
@@ -222,17 +239,15 @@ def main():
     names = {**spawns, **town}
     wms = worlds(grf, names)
     os.makedirs(OUT, exist_ok=True)
-    sums, missing, total = {}, [], 0
+    jobs, missing = [], []
     for key, row in names.items():
         code = next((c for c in [row[0], *row[2:], key, ALIAS.get(key)] if c and grf.has(MAPDIR + c + ".bmp")), None)
         if not code:
             missing.append(key)
             continue
-        data = png(*bmp_rgba(grf.read(MAPDIR + code + ".bmp")))
-        with open(os.path.join(OUT, key + ".png"), "wb") as f:
-            f.write(data)
-        sums[key] = f"{zlib.crc32(data) & 0xFFFFFFFF:08x}"  # the page asks for the picture with this, so a new one isn't read from an old cache
-        total += len(data)
+        jobs.append((key, code))
+    done = pixels.pool(write_map, jobs, open_client, (os.path.join(client, "data.grf"),))
+    sums, total = {key: v for key, v, _ in done}, sum(n for _, _, n in done)
     for f in os.listdir(OUT):
         if f.endswith(".png") and f[:-4] not in sums:
             os.remove(os.path.join(OUT, f))

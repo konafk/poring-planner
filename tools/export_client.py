@@ -61,9 +61,10 @@ yet. A sheet with the same pictures as before isn't rewritten.
 import json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import export_minimaps, pixels  # noqa: E402
 from export_spawns import DATA, lua_data  # noqa: E402
 from export_icons import (ROOT, CARD_W, CARD_H, CARD_COLS, GEAR_W, GEAR_H, GEAR_COLS, ITEM_COLS, MOB_W, MOB_H, MOB_COLS,  # noqa: E402
-                          SKILL_W, SKILL_H, SKILL_COLS, ids, keys, pairs, shrink, sheet, fit)
+                          SKILL_W, SKILL_H, SKILL_COLS, ids, keys, pairs, shrink, sheet_job, fit)
 from export_itemtext import clean  # noqa: E402
 from lua_tables import load as load_lua  # noqa: E402
 from check_client import EQUIP_PROPS, MOB_BOSSES, in_text, zero_name  # noqa: E402
@@ -396,12 +397,7 @@ def scaled(img, W, H):
     w, h, px = img
     if W <= w and H <= h:
         return shrink(img, W, H)
-    out = bytearray(W * H * 4)
-    for y in range(H):
-        for x in range(W):
-            s = ((y * h // H) * w + x * w // W) * 4; o = (y * W + x) * 4
-            out[o:o + 4] = px[s:s + 4]
-    return W, H, out
+    return W, H, pixels.resample(img, W, H)
 
 
 ITEM_TAG = re.compile(r"<ITEM>\[.*?\]<INFO>(\d+)</INFO></ITEM>")  # a name can hold brackets itself: "[Clock Casket[1]]"
@@ -536,15 +532,14 @@ def card_names(grf):
     return out
 
 
-def pictures(grf, names, folder, opaque=False):
+def pictures(grf, names, folder):
     """{id: (w, h, RGBA bytearray)} for each {id: picture name} the GRF has under texture\\유저인터페이스\\<folder>."""
-    from export_minimaps import UI, bmp_rgba
+    from export_minimaps import UI
     out = {}
     for i, n in names.items():
         bmp = UI + folder + "\\" + (n or "") + ".bmp"
         if n and grf.has(bmp):
-            w, h, px = bmp_rgba(grf.read(bmp))
-            out[i] = (w, h, bytearray(x for r in px for p in r for x in (*p[:3], 255 if opaque else p[3])))
+            out[i] = pixels.bmp(grf.read(bmp))
     return out
 
 
@@ -573,6 +568,32 @@ def sheet_cells(a):
     return out
 
 
+SHEETS = []
+
+
+def write_sheets(art, archive):
+    """Write the sheets art_sheet() lined up, over the cores, and put their checksums in art."""
+    for (kind, _), v in zip(SHEETS, pixels.pool(sheet_job, [a for _, a in SHEETS], *archive)):
+        art[kind]["v"] = v
+
+
+def card_picture(job):
+    """One card's picture, (its BMP in the client, W, H): shrunk to W x H, see-through nowhere."""
+    bmp, W, H = job; w, h, px = pixels.bmp(export_minimaps.GRF.read(bmp)); px[3::4] = b"\xff" * (w * h)
+    return shrink((w, h, px), W, H)
+
+
+def sprite_picture(base):
+    """A monster's or an NPC's sprite standing (base: its SPR/ACT without the extension), at HD times the size the page shows it."""
+    from export_sprites import draw, crop
+    grf = export_minimaps.GRF; img = draw(grf.read(base + ".spr"), grf.read(base + ".act"))[0]
+    if img:
+        w, h, px, _, _ = crop(img)
+        # the size the page shows it (fitted to MOB_W x MOB_H, never enlarged), drawn at HD times that
+        k = min(1, MOB_W / w, MOB_H / h)
+        return scaled((w, h, px), max(1, round(w * k * HD)), max(1, round(h * k * HD)))
+
+
 def art_sheet(kind, want, drawn, W, H, cols, hd, before=None):
     """data/client.js's art for one sheet, written to img/<kind>-client.png: the pictures drawn ({id: picture, at hd times W x H}) in
     want's order. With --keep-art, before is the sheet's art as it was: its pictures stay, drawn only adds the ones it didn't have, and
@@ -584,7 +605,8 @@ def art_sheet(kind, want, drawn, W, H, cols, hd, before=None):
     if before and got == before["ids"] and os.path.exists(os.path.join(ROOT, file)):
         v = before["v"]
     else:
-        v = sheet([drawn[i] for i in got], W * hd, H * hd, cols, os.path.join(ROOT, file))
+        v = None    # drawn at the end with the others, side by side (write_sheets)
+        SHEETS.append((kind, ([drawn[i] for i in got], W * hd, H * hd, cols, os.path.join(ROOT, file))))
     return {"file": file, "v": v, "w": W, "h": H, "cols": cols, "ids": got, **({"hd": hd} if hd > 1 else {})}
 
 
@@ -712,8 +734,8 @@ def main():
         items[i] = [name, category(name, d, st), clean(ls)]
         if items[i][1] == "Card" and (row := card_row(i, v, st, affix.get(i))):
             new_cards.append(row); text[i] = desc(ls)
-    from export_minimaps import DesGrf
-    wanted = {}
+    from export_minimaps import UI
+    wanted, archive = {}, (export_minimaps.open_client, (os.path.join(client, "data.grf"),))
     grf, art, res = DesGrf(os.path.join(client, "data.grf")), {}, {i: d.get("identifiedResourceName") for i, d in data.items()}
     card_ids, gear_ids = [c["id"] for c in cards], [e["id"] for e in eq] + [g["id"] for g in gear]
     other = sorted(({i for f, c in [("items.js", "ITEMN"), ("recipes.js", "RECIPE_ITEMN"), ("consumables.js", "CONSUM"), ("recovery.js", "RECOVERY"),
@@ -726,9 +748,12 @@ def main():
             ("card", card_ids + [i for i, x in items.items() if x[1] == "Card"], card_names(grf), "cardbmp", (CARD_W, CARD_H, CARD_COLS), True),
             ("gear", gear_ids, res, "item", (GEAR_W, GEAR_H, GEAR_COLS), False),
             ("item", other, res, "item", (GEAR_W, GEAR_H, ITEM_COLS), False)):
-        pics = pictures(grf, {i: names.get(i) for i in want}, folder, opaque=card)
         k = HD if card else 1
-        drawn = {i: shrink(p, W * k, H * k) if card else p for i, p in pics.items() if card or p[0] <= 32 and p[1] <= 32}
+        if card:
+            bmps = {i: b for i in want if names.get(i) and grf.has(b := UI + folder + "\\" + names[i] + ".bmp")}
+            drawn = dict(zip(bmps, pixels.pool(card_picture, [(b, W * k, H * k) for b in bmps.values()], *archive, 8)))
+        else:
+            drawn = {i: p for i, p in pictures(grf, {i: names.get(i) for i in want}, folder).items() if p[0] <= 32 and p[1] <= 32}
         art[kind] = art_sheet(kind, want, drawn, W, H, cols, k, before.get(kind))
         wanted[kind] = len(want)
     # every skill's icon from the client, as for cards, gear and items; roz.prontera.info's sheet (skillDb) is the fallback
@@ -746,7 +771,6 @@ def main():
     if unreleased:
         print(f"  no icon in the client, left out: {', '.join(unreleased)}")
     # monsters: the new ones asked for, and a picture of every one the client spawns (the planner's too)
-    from export_sprites import draw, crop
     src = open(os.path.join(DATA, "mobs.js"), encoding="utf-8").read()
     ours = [int(k) for k in re.findall(r'\[(\d+),\s*"', src[src.index("const MOBS="):src.index("].map(")])]
     spawned = monsters(grf, os.path.join(client, "data.grf"))
@@ -758,18 +782,18 @@ def main():
     # the spawn table's without its C1_ to C5_
     sprite = lambda i: sprites.get(i) or (re.sub(r"^c\d_", "", spawned[i]["sprite"].lower()) if i in spawned and spawned[i]["sprite"] else None)
 
-    def sprite_pic(s, folders):
-        base = next((f + s for f in folders if grf.has(f + s + ".spr") and grf.has(f + s + ".act")), "") if s else ""
-        img = base and draw(grf.read(base + ".spr"), grf.read(base + ".act"))[0]
-        if img:
-            w, h, px, _, _ = crop(img)
-            # the size the page shows it (fitted to MOB_W x MOB_H, never enlarged), drawn at HD times that
-            k = min(1, MOB_W / w, MOB_H / h)
-            return scaled((w, h, px), max(1, round(w * k * HD)), max(1, round(h * k * HD)))
+    base_of = lambda s, folders: next((f + s for f in folders if grf.has(f + s + ".spr") and grf.has(f + s + ".act")), "") if s else ""
+    faces = {}
+
+    def sprite_pics(bases):
+        """Draw the sprites that aren't yet, over the cores."""
+        new = [b for b in dict.fromkeys(bases) if b and b not in faces]
+        faces.update(zip(new, pixels.pool(sprite_picture, new, *archive, 4)))
 
     # a sprite is under the monster folder, or for some (Peco Peco Egg, Thief Bugs) the NPC one
-    picture = lambda i: sprite_pic(sprite(i), (MOB_SPR, NPC_SPR))
+    picture = lambda i: faces.get(base_of(sprite(i), (MOB_SPR, NPC_SPR)))
     pic_ids = ours + [m["id"] for m in mobs]
+    sprite_pics(base_of(sprite(i), (MOB_SPR, NPC_SPR)) for i in pic_ids)
     drawn = {i: p for i in pic_ids if (p := picture(i))}
     # every other monster the page shows, in a drop list or spawned: one whose sprite another has (an enhanced version: the client draws
     # Furious Zombie, C4_ZOMBIE, as a Zombie) takes that one's picture (mobPic, js/build-ui.js mobPicId); else its own sprite is drawn
@@ -787,6 +811,8 @@ def main():
     has_pic = lambda i: i in drawn or i in db_pics
     owner = {sprite(i): i for i in reversed(pic_ids) if has_pic(i) and sprite(i)}
     mob_pic = {}
+    sprite_pics(base_of(s, (MOB_SPR, NPC_SPR)) for i in sorted(set(shown) - set(pic_ids)) if (s := sprite(i)) not in owner
+                and i not in (before.get("mob") or {}).get("ids", []))
     for i in sorted(set(shown) - set(pic_ids)):
         s = sprite(i)
         if s and s in owner:
@@ -803,9 +829,12 @@ def main():
     navi = open(os.path.join(DATA, "navi.js"), encoding="utf-8").read()
     looks = sorted({r[4] for rs in json.JSONDecoder().raw_decode(navi, navi.index("{", navi.index("const NAVI_NPCS=")))[0].values()
                     for r in rs if len(r) > 4})
-    npc_pics = {i: p for i in looks if i not in (before.get("npc") or {}).get("ids", []) and (p := sprite_pic(sprites.get(i), (NPC_SPR, MOB_SPR)))}
+    new = {i: base_of(sprites.get(i), (NPC_SPR, MOB_SPR)) for i in looks if i not in (before.get("npc") or {}).get("ids", [])}
+    sprite_pics(new.values())
+    npc_pics = {i: faces[b] for i, b in new.items() if b and faces[b]}
     art["npc"] = art_sheet("npc", looks, npc_pics, MOB_W, MOB_H, MOB_COLS, HD, before.get("npc"))
     wanted["npc"] = len(looks)
+    write_sheets(art, archive)
     # every monster the client spawns: [name, level], for the monster list's levels and the drop lists (the database's are often another
     # server's: Baphomet Lv 105 for the client's 81, Extra Joker 126 for 105)
     mob_lv = {i: [m["name"], m["lv"]] for i, m in sorted(spawned.items())}

@@ -29,7 +29,7 @@ img/costume-robe-<job>.png (RGBA, packed in rows). Standard library only.
 import json, os, re, struct, sys, zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import export_sprites  # noqa: E402
+import export_minimaps, export_sprites, pixels  # noqa: E402
 from export_sprites import ROOT, BODIES, SEX, ONE_SEX, draw, crop, pack  # noqa: E402
 from export_minimaps import DesGrf  # noqa: E402
 from export_spawns import lua_data  # noqa: E402
@@ -66,12 +66,9 @@ def robe_spr(grf, name, path):
 
 def png_rgba(w, h, px):
     """An RGBA PNG, each row filtered by the difference from the pixel to its left (smaller for sprites' flat colours)."""
-    rows = []
-    for y in range(h):
-        r = px[y * w * 4:(y + 1) * w * 4]
-        rows.append(b"\1" + bytes([r[i] if i < 4 else (r[i] - r[i - 4]) & 0xFF for i in range(len(r))]))
+    raw = pixels.filtered(w, h, px)
     chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"".join(rows), 9))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9))
             + chunk(b"IEND", b""))
 
 
@@ -81,6 +78,38 @@ def write_sheet(images, path):
     data = png_rgba(export_sprites.SHEET_W, H, px)
     open(path, "wb").write(data)
     return at, f"{zlib.crc32(data) & 0xFFFFFFFF:08x}", len(data)
+
+
+def drawn(path, spr=None):
+    """The sprite at path (no extension; spr: its SPR, if not beside it) standing, cropped, and its anchor; None if the client has
+    no such sprite, "blank" if it has one that draws nothing standing and facing you."""
+    grf = export_minimaps.GRF; spr = spr or path + ".spr"
+    if not grf.has(spr) or not grf.has(path + ".act"):
+        return None
+    try:
+        img, anchor = draw(grf.read(spr), grf.read(path + ".act"))
+    except Exception:
+        return None
+    return (crop(img), anchor) if img and img[0] and img[1] else "blank"
+
+
+def garment_sheet(job):
+    """One body's garments, (the sheet's file, [(garment's view, gender, its folder, the body's sprite name, the body's row in
+    data/sprites.js)]), on their sheet: (its checksum, its size, {view: {gender: [x, y, w, h, left, top]}}), or None with nothing to draw."""
+    file, pieces = job; images, at = [], {}; grf = export_minimaps.GRF
+    for view, sx, name, body, bj in pieces:
+        path = f"{ROBE}{name}\\{SEX[sx]}\\{body}_{SEX[sx]}"
+        r = drawn(path, robe_spr(grf, name, path))
+        if not isinstance(r, tuple) or not bj:
+            continue
+        (w, h, px, L, T), a = r
+        dx, dy = (bj[6] - a[0], bj[7] - a[1]) if a else (0, 0)
+        images.append((w, h, px)); at.setdefault(view, {})[sx] = (len(images) - 1, L + dx, T + dy)
+    if not images:
+        return None
+    export_sprites.SHEET_W = 512
+    where, v, size = write_sheet(images, os.path.join(ROOT, *file.split("/")))
+    return v, size, {str(view): {sx: [*where[k], images[k][0], images[k][1], l, t] for sx, (k, l, t) in g2.items()} for view, g2 in at.items()}
 
 
 def main():
@@ -110,18 +139,6 @@ def main():
     s = open(os.path.join(ROOT, "data", "sprites.js"), encoding="utf-8").read()
     sprites = json.JSONDecoder().raw_decode(s, s.index("{", s.index("const JOB_SPRITES=")))[0]
 
-    def drawn(path, spr=None):
-        """The sprite at path (no extension; spr: its SPR, if not beside it) standing, cropped, and its anchor; None if the client has
-        no such sprite, "blank" if it has one that draws nothing standing and facing you."""
-        spr = spr or path + ".spr"
-        if not grf.has(spr) or not grf.has(path + ".act"):
-            return None
-        try:
-            img, anchor = draw(grf.read(spr), grf.read(path + ".act"))
-        except Exception:
-            return None
-        return (crop(img), anchor) if img and img[0] and img[1] else "blank"
-
     items, heads, robes, missing = {}, {}, {}, []
     for i, slots in sorted({**costumes, **gear}.items()):
         if i in HAT_EFFECTS:
@@ -148,10 +165,12 @@ def main():
 
     # headgear: one sprite per gender
     images, head_at = [], {}
+    archive = export_minimaps.open_client, (os.path.join(client, "data.grf"),)
+    pics = iter(pixels.pool(drawn, [f"{ACC}{ko}\\{ko}{acc_names[view]}" for view in heads for ko in SEX.values()], *archive, 16))
     for view in heads:
         name = acc_names[view]
         for sx, ko in SEX.items():
-            r = drawn(f"{ACC}{ko}\\{ko}{name}")
+            r = next(pics)
             if not r:
                 missing.append(f"{ko}{name}"); continue
             # behind the head (Low Ponytails), an effect starting blank (Ifrit's Breath) or seen only sitting (Pool, Sunbeds): nothing
@@ -168,30 +187,12 @@ def main():
     print(f"headgear: {len(head_at)} views, {len(images)} sprites, sheet {export_sprites.SHEET_W} wide, {size // 1024} KB")
 
     # garments: per body (each job, and each 2nd job's transcendent look) and gender
-    export_sprites.SHEET_W = 512
-    robe_sheets, total = {}, 0
-    for key, job, body, kind in BODIES:
-        images, robe_at = [], {}
-        for view in robes:
-            name = call(g["ReqRobSprName_V2"], [view, False])[0] if "ReqRobSprName_V2" in g else robe_names[view]
-            for sx, ko in SEX.items():
-                if ONE_SEX.get(job, sx) != sx:
-                    continue
-                path = f"{ROBE}{name}\\{ko}\\{body}_{ko}"
-                r = drawn(path, robe_spr(grf, name, path))
-                bj = sprites[kind].get(job, {}).get(sx)
-                if not isinstance(r, tuple) or not bj:
-                    continue
-                (w, h, px, L, T), a = r
-                dx, dy = (bj[6] - a[0], bj[7] - a[1]) if a else (0, 0)
-                images.append((w, h, px)); robe_at.setdefault(view, {})[sx] = (len(images) - 1, L + dx, T + dy)
-        if not images:
-            continue
-        file = f"img/costume-robe-{key.lower().replace('+', '-trans').replace('~', '-ride').replace('@', '-peco')}.png"
-        at, v, size = write_sheet(images, os.path.join(ROOT, *file.split("/")))
-        total += size
-        robe_sheets[key] = {"file": file, "v": v, "at": {str(view): {sx: [*at[k], images[k][0], images[k][1], l, t] for sx, (k, l, t) in g2.items()}
-                                                         for view, g2 in robe_at.items()}}
+    names = {view: call(g["ReqRobSprName_V2"], [view, False])[0] if "ReqRobSprName_V2" in g else robe_names[view] for view in robes}
+    files = {key: f"img/costume-robe-{key.lower().replace('+', '-trans').replace('~', '-ride').replace('@', '-peco')}.png" for key, *_ in BODIES}
+    done = pixels.pool(garment_sheet, [(files[key], [(view, sx, names[view], body, sprites[kind].get(job, {}).get(sx)) for view in robes for sx in SEX
+                                                     if ONE_SEX.get(job, sx) == sx]) for key, job, body, kind in BODIES], *archive)
+    robe_sheets = {key: {"file": files[key], "v": r[0], "at": r[2]} for (key, *_), r in zip(BODIES, done) if r}
+    total = sum(r[1] for r in done if r)
     top = [view for view in robes if call(g["IsTopLayer"], [view])[0]]
     print(f"garments: {len(robes)} robes, {len(robe_sheets)} body sheets, {total // 1024} KB in all")
     # where each effect goes: hatEffectPos up from the head (-11 is the feet), hatEffectPosX to the side, behind the character or over it

@@ -22,6 +22,11 @@ Standard library only: PNGs are decoded and written here (8-bit and paletted, no
 sheets are written with a palette of up to 255 colours, which keeps the card pictures small.
 """
 import json, os, re, struct, sys, time, urllib.error, urllib.request, zlib
+from collections import Counter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pixels  # noqa: E402
+from pixels import shrink  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, "tools", "cache", "icons")
@@ -164,34 +169,18 @@ def png_read(b):
     return w, h, out
 
 
-def shrink(img, W, H):
-    """Area-average img down to W x H (colours weighted by alpha, so transparent edges don't darken)."""
-    w, h, px = img; out = bytearray(W * H * 4)
-    for oy in range(H):
-        y0, y1 = oy * h // H, max(oy * h // H + 1, (oy + 1) * h // H)
-        for ox in range(W):
-            x0, x1 = ox * w // W, max(ox * w // W + 1, (ox + 1) * w // W)
-            r = g = b = a = n = 0
-            for y in range(y0, y1):
-                for x in range(x0, x1):
-                    o = (y * w + x) * 4; al = px[o + 3]
-                    r += px[o] * al; g += px[o + 1] * al; b += px[o + 2] * al; a += al; n += 1
-            o = (oy * W + ox) * 4
-            if a: out[o:o + 4] = bytes([r // a, g // a, b // a, a // n])
-    return W, H, out
-
-
 def quantize(px):
     """A palette of up to 255 colours for RGBA pixels (median cut, weighted by pixel count; exact when there are fewer colours) and each
     pixel's index into it, with index 0 for transparent pixels (the images' alpha is all or nothing, bar a few card corners)."""
-    count = {}
-    for i in range(0, len(px), 4):
-        if px[i + 3] >= 128:
-            k = bytes(px[i:i + 3]); count[k] = count.get(k, 0) + 1
+    # each different pixel once, in the order they first come up (a tie between colours goes by it)
+    seen = Counter(memoryview(px).cast("I")); rgba = {v: v.to_bytes(4, sys.byteorder) for v in seen}; count = {}
+    for v, n in seen.items():
+        if rgba[v][3] >= 128:
+            count[rgba[v][:3]] = count.get(rgba[v][:3], 0) + n
 
     def box(cs):  # (score to split by, channel to split on, colours)
-        r = [max(c[0][j] for c in cs) - min(c[0][j] for c in cs) for j in range(3)]
-        return (max(r) * sum(c[1] for c in cs) if len(cs) > 1 else -1), r.index(max(r)), cs
+        r = [max(ch) - min(ch) for ch in zip(*(c for c, _ in cs))]
+        return (max(r) * sum(n for _, n in cs) if len(cs) > 1 else -1), r.index(max(r)), cs
 
     boxes = [box(list(count.items()))]
     while len(boxes) < 255 and max(b[0] for b in boxes) > 0:
@@ -204,7 +193,7 @@ def quantize(px):
         n = sum(c[1] for c in cs)
         pal.append(bytes(sum(c[0][k] * c[1] for c in cs) // n for k in range(3)))
         for c in cs: lut[c[0]] = len(pal) - 1
-    idx = bytes(lut[bytes(px[i:i + 3])] if px[i + 3] >= 128 else 0 for i in range(0, len(px), 4))
+    at = {v: lut[c[:3]] if c[3] >= 128 else 0 for v, c in rgba.items()}; idx = bytes(map(at.__getitem__, memoryview(px).cast("I")))
     return b"".join(pal), idx
 
 
@@ -217,13 +206,8 @@ def fit(img, W, H):
 def sheet(imgs, W, H, cols, path):
     """Cells W x H, left to right then down; an image of another size is centred in its cell (and cropped)."""
     rows = max(1, (len(imgs) + cols - 1) // cols); SW = W * cols; px = bytearray(SW * H * rows * 4)
-    for k, (w, h, src) in enumerate(imgs):
-        cx, cy = k % cols * W + (W - w) // 2, k // cols * H + (H - h) // 2
-        for y in range(h):
-            for x in range(w):
-                tx, ty = cx + x, cy + y
-                if k % cols * W <= tx < (k % cols + 1) * W and k // cols * H <= ty < (k // cols + 1) * H:
-                    o, s = (ty * SW + tx) * 4, (y * w + x) * 4; px[o:o + 4] = src[s:s + 4]
+    for k, img in enumerate(imgs):
+        pixels.paste(px, SW, (k % cols * W, k // cols * H, W, H), img)
     # a paletted PNG: a quarter of the size of RGBA, and the card pictures look the same at this size
     pal, idx = quantize(px)
     raw = b"".join(b"\0" + idx[y * SW:(y + 1) * SW] for y in range(H * rows))
@@ -233,6 +217,11 @@ def sheet(imgs, W, H, cols, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, "wb").write(png)
     return f"{zlib.crc32(png) & 0xFFFFFFFF:08x}"  # the page asks for the sheet with this, so a new sheet isn't read from an old cache
+
+
+def sheet_job(args):
+    """sheet() for pixels.pool."""
+    return sheet(*args)
 
 
 def main():
