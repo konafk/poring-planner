@@ -144,6 +144,16 @@ WRAP = ("Wrapping Attendant", "payon 163,96")
 EXCHANGES.update({100192: (*WRAP, [[717, 500]], "Gemstone Pouch Exchange", "Misc"),
                   100193: (*WRAP, [[715, 500]], "Gemstone Pouch Exchange", "Misc"),
                   100194: (*WRAP, [[716, 500]], "Gemstone Pouch Exchange", "Misc")})
+# The Alchemist's "Potion Box Exchange" (since 24 December 2026): a box of 20 for 20 of that potion and a fee, the same for event potions
+# ("They're potions from an event!"), which make [Event] boxes. The two shops as seen in game (the user's screenshots, 24 December 2026).
+# In Prontera (prt_in), Geffen (geffen_in 63,172) and Comodo (cmd_in01 72,182): written with Prontera's
+ALCH, EXCHANGE_FEE = ("Alchemist", "prt_in 129,67"), {}
+for box, event_box, potion, event_potion, fee in [(108772, 107721, 501, 11570, 550), (108773, 107722, 502, 11569, 750),
+                                                  (108774, 107723, 503, 11566, 1400), (108775, 107724, 504, 11565, 6500),
+                                                  (108776, 108777, 505, 11572, 6500)]:
+    EXCHANGES.update({box: (*ALCH, [[potion, 20]], "Potion Box Exchange", "Misc"),
+                      event_box: (*ALCH, [[event_potion, 20]], "Potion Box Exchange", "Misc")})
+    EXCHANGE_FEE.update({box: fee, event_box: fee})
 # a second NPC for an item EXCHANGES already has: [(item id, (NPC, where, what it takes, its menu, category))]
 EXCHANGES_ALSO = [(984, (*KANT, [[756, 5]], "Process refining stones", "Forging")),
                   (985, (*KANT, [[757, 5]], "Process refining stones", "Forging")),
@@ -523,7 +533,8 @@ def npc_recipes(grf, client):
     if later:
         print(f"  in the dialogue but not offered yet, left out: {later}")
     made = [r for (npc, i), r in sorted(out.items()) if npc not in offered or i in offered[npc]]
-    swaps = [{"cat": cat, "type": "npc", "id": i, "n": 1, "lv": None, "mats": mats, "npc": [npc, at], "swap": menu, "max": EXCHANGE_MAX.get(npc)}
+    swaps = [{"cat": cat, "type": "npc", "id": i, "n": 1, "lv": None, "mats": mats, "fee": EXCHANGE_FEE.get(i), "npc": [npc, at], "swap": menu,
+              "max": EXCHANGE_MAX.get(npc)}
              for i, (npc, at, mats, menu, cat) in [*EXCHANGES.items(), *EXCHANGES_ALSO]]
     return [{k: x for k, x in r.items() if x is not None or k == "lv"} for r in made + hat_quests(client, quests) + swaps]
 

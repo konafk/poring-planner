@@ -4220,10 +4220,10 @@ t("equipment window: gear named as the game shows it, and the job's look (Bards 
 
 t("Recipes: search by item or material, the popup's Made from and Used in, and every item's icon", () => {
   // Cooking from the client's cookbooks (60 dishes, Lv 1–10) in place of the database's 29, the Tip Box's 6 potions and 4 fruit juices,
-  // and the 5 Jellostones, 8 Expedition and 16 Expeditionary Force pieces, 5 Mithril crafts, and the client's 51 NPC crafts (the 2 Februs offers on Global, the Hat Maker's 2, 33 hat quests, the Quartermaster's two helms and Helm Scroll,
+  // and the 5 Jellostones, 8 Expedition and 16 Expeditionary Force pieces, 5 Mithril crafts, and the client's 61 NPC crafts (the 2 Februs offers on Global, the Hat Maker's 2, 33 hat quests, the Quartermaster's two helms and Helm Scroll,
   // Jade's 3 Gemstone swaps, Puchuchartan's 4 elemental ores, Oridecon and Elunium at Tadde, Kantstaff and Christopher Gillenlow, whose Oridecon replaces the database's,
-  // Yakt's Blacksmith Blessing, Brewer Burkel's daily Nordfeld Beer, and the Wrapping Attendant's 3 gemstone pouches)
-  assert.equal(run(`RECIPES.filter(r=>r.cat!=="Cooking").length-1+60+10+34+58`), run(`RECIPE_LIST.length`));
+  // Yakt's Blacksmith Blessing, Brewer Burkel's daily Nordfeld Beer, the Wrapping Attendant's 3 gemstone pouches, and the Alchemist's 10 potion boxes)
+  assert.equal(run(`RECIPES.filter(r=>r.cat!=="Cooking").length-1+60+10+34+68`), run(`RECIPE_LIST.length`));
   assert.equal(run(`recipeNpc(RECIPE_LIST.find(r=>r.id===6635))`), "Yakt (Exchange with Zelstar) · moc_para01 22,35");    // Blacksmith Blessing
   assert.equal(run(`JSON.stringify(RECIPE_LIST.find(r=>r.id===6635).mats)`), "[[1002357,30],[25399,10]]");
   assert.equal(run(`RECIPE_LIST.filter(r=>r.id===984).map(recipeNpc).join("|")`), "Tadde (Process refining stones) · izlude 145,122|Kantstaff (Process refining stones) · prt_mk 153,162|Christopher Gillenlow (Make Oridecon) · prontera 179,184");  // Oridecon: no database row
@@ -4233,6 +4233,9 @@ t("Recipes: search by item or material, the popup's Made from and Used in, and e
   assert.equal(run(`JSON.stringify(RECIPE_LIST.find(r=>r.id===716).mats)`), "[[717,2]]");
   assert.equal(run(`recipeNpc(RECIPE_LIST.find(r=>r.id===100192))`), "Wrapping Attendant (Gemstone Pouch Exchange) · payon 163,96");  // Blue Gemstone Pouch
   assert.equal(run(`JSON.stringify([100192,100193,100194].map(i=>RECIPE_LIST.find(r=>r.id===i).mats))`), "[[[717,500]],[[715,500]],[[716,500]]]");
+  assert.equal(run(`recipeNpc(RECIPE_LIST.find(r=>r.id===108775))`), "Alchemist (Potion Box Exchange) · prt_in 129,67");          // White Potion 20ea Box
+  assert.equal(run(`JSON.stringify([108772,108773,108774,108775,108776].map(i=>RECIPE_LIST.find(r=>r.id===i)).map(r=>[r.mats[0][0],r.mats[0][1],r.fee]))`), "[[501,20,550],[502,20,750],[503,20,1400],[504,20,6500],[505,20,6500]]");
+  assert.equal(run(`JSON.stringify([107721,107722,107723,107724,108777].map(i=>RECIPE_LIST.find(r=>r.id===i)).map(r=>[itemName(r.mats[0][0]),r.fee]))`), '[["[NFS] Red Potion",550],["[NFS] Orange Potion",750],["[NFS] Yellow Potion",1400],["[NFS] White Potion",6500],["[NFS] Blue Potion",6500]]');
   assert.equal(run(`recipeNpc(RECIPE_LIST.find(r=>r.id===990))`), "Puchuchartan (Elemental Fusion) · umbala 219,188");    // Red Blood
   assert.equal(run(`JSON.stringify(RECIPE_LIST.find(r=>r.id===990).mats)`), "[[904,20]]");
   // what a player makes: the skill and every job whose tree has it, or a dish's cookbook; none for an NPC's
@@ -4653,6 +4656,12 @@ t("What's new: the 24 December update (its MVPs' maps), the 10 December one (Lut
   }
   assert.equal(run("JSON.stringify(NEWS[2].highlights.find(h=>h[0]==='Find the Santa')[4].map(w=>w[0]))"), '["2026-12-05","2026-12-12","2026-12-19","2026-12-26"]');
   assert.equal(run("JSON.stringify(NEWS[1].highlights.find(h=>h[0]==='Card Exchange')[4])"), '[["2026-12-10","2026-12-24"]]');
+  // a title goes without its spots: they're listed under it, with their places when there are several
+  const spots = t => run(`newsTitle(${JSON.stringify(t)})+"|"+newsSpots(${JSON.stringify(t)}).replace(/<[^>]*>/g,"")`);
+  assert.equal(spots("Winda the Messenger (xmas 131, 153)"), "Winda the Messenger|/navi xmas 131/153");
+  assert.equal(spots("Clerk Molden (aldebaran 136, 132), gone"), "Clerk Molden, gone|/navi aldebaran 136/132");
+  assert.equal(spots("Joh · Payon (payon 177, 107) and Morroc (morocc 167, 97)"), "Joh · Payon and Morroc|Payon /navi payon 177/107 · Morroc /navi morocc 167/97");
+  assert.equal(spots("On the MVP tracker"), "On the MVP tracker|");
   // a spot shows as a /navi command to copy, in every update: none is left without its map
   assert.match(run(`newsText("Winda the Messenger (xmas 131, 153) & co")`), /^Winda the Messenger <a [^>]*data-copynavi="\/navi xmas 131\/153"[^>]*>\/navi xmas 131\/153<\/a> &amp; co$/);
   assert.equal(run(`JSON.stringify(NEWS).match(/\\((?:\\w+ )?\\d+, \\d+ (?:or|and) [^)]*\\)|\\(\\d{1,3}, \\d{1,3}\\)|\\/navi /g)`), null);

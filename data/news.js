@@ -9,7 +9,8 @@
 //   cards in this order: a row with ids shows each item's name as a link (a lone id with a name shows that name), else the name,
 //   sections: [[key, name, intro, true for the one the floors go in]], the page's big parts in order,
 //   highlights: [name, text, mark ("mob:id", "item:id" or a few characters), what it opens on the tab (an element's id), its days if it's for a time ([[first, last]], UTC+0)]: Home's banner}
-// A spot in any text is written with its in-game map code, "(xmas 131, 153)": the tab shows it as /navi xmas 131/153, a click copies it
+// A spot in any text is written with its in-game map code, "(xmas 131, 153)": the tab shows it as /navi xmas 131/153, a click copies it.
+// One in a title shows on the first line under it
 const NEWS=[
 {when:"2026-12-24",name:"Izlude memorial & Lutie MVPs",
  floorTitle:"Where the new MVPs are",
@@ -75,9 +76,11 @@ const NEWS=[
     ["26 and 27 December",[[[],"Find the Santa","The last weekend: find Santa on both days."]]],
     ["To 31 December",[[[],"9 Days Advent Calendar","The last code is out on 24 December. Redeem them all by 31 December 2026 (UTC+0)."]]]]},
   {id:"newsBoxing",sec:"other",name:"Potion and gemstone boxing",
-   intro:"From the update post and the client's item text. A new way to carry less. A gemstone pouch takes just its 500 gemstones, as the shop shows in game. Potions take a fee too: the Alchemist says \"as long as you have the money and potions\", but no amount is known yet.",
-   groups:[["Alchemist · potions",[[[],"Prontera (prt_in 129, 67) · Geffen (geffen_in 63, 172) · Comodo (cmd_in01 72, 182)","Packs your potions into boxes of 20."],
-      [[108772,108773,108774,108775,108776],"","20 potions in a box that weighs 0."]]],
+   intro:"From the update post and the client's item text. A new way to carry less. The costs are as the two shops show them in game: potions take a fee, gemstones don't.",
+   groups:[["Alchemist · potions",[[[],"Where they are","Prontera (prt_in 129, 67), Geffen (geffen_in 63, 172) and Comodo (cmd_in01 72, 182)."],
+      [[108772,107721],"","20 Red Potions and 550 zeny. Every box weighs 0. Potions from an event go into the [Event] box, for the same fee."],
+      [[108773,107722],"","20 Orange Potions and 750 zeny."],[[108774,107723],"","20 Yellow Potions and 1,400 zeny."],
+      [[108775,107724],"","20 White Potions and 6,500 zeny."],[[108776,108777],"","20 Blue Potions and 6,500 zeny."]]],
     ["Wrapping Attendant · gemstones",[[[],"By the item shop of any major town","The client also has one in Morroc, Payon and a few fields."],
       [[100193,100194,100192],"","500 gemstones of one color in a pouch of weight 5. Costs those 500 gemstones."]]]]},
   {id:"newsReset24",sec:"other",name:"Reset Cat",
@@ -190,7 +193,7 @@ const NEWS=[
       [[25425,25426],"","The daily quests' drops. Deleted when the event ends."]]]]},
   {id:"newsSnowy",sec:"events",name:"Snowy Gifts Login Event",
    intro:"From its event post and the client. 3 to 24 December (UTC+0).",
-   groups:[["Ribello · once a day",[[[],"Prontera (prontera 146, 86) · Lutie (xmas 146, 134)","The post's two spots. Lutie's is from 10 December. The client also has Ribello in Alberta (alberta 119, 65), Geffen (geffen 122, 62), Morroc (morocc 154, 97) and Payon (payon 183, 104)."],
+   groups:[["Ribello · once a day",[[[],"Where they are","Prontera (prontera 146, 86) and Lutie (xmas 146, 134) are the post's two spots. Lutie's is from 10 December. The client also has Ribello in Alberta (alberta 119, 65), Geffen (geffen 122, 62), Morroc (morocc 154, 97) and Payon (payon 183, 104)."],
       [[108658],"","Choose \"I'd like to receive a gift!\" for one a day. Each holds an [Event] Snowy Gift Token and one random reward."]]],
     ["The bag's random reward",[[[23657,662,23725,12048,12059,12062,12045,539,530,529],"","The post's list. It gives no chances."]]],
     ["Token exchange · \"I'd like to exchange tokens.\"",[[[20231],"","15 tokens. Upper, no bonus. The event has 22 days, so a bag every day is enough, with 7 tokens to spare."],
