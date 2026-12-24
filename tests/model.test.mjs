@@ -4653,6 +4653,9 @@ t("What's new: the 24 December update (its MVPs' maps), the 10 December one (Lut
   }
   assert.equal(run("JSON.stringify(NEWS[2].highlights.find(h=>h[0]==='Find the Santa')[4].map(w=>w[0]))"), '["2026-12-05","2026-12-12","2026-12-19","2026-12-26"]');
   assert.equal(run("JSON.stringify(NEWS[1].highlights.find(h=>h[0]==='Card Exchange')[4])"), '[["2026-12-10","2026-12-24"]]');
+  // a spot shows as a /navi command to copy, in every update: none is left without its map
+  assert.match(run(`newsText("Winda the Messenger (xmas 131, 153) & co")`), /^Winda the Messenger <a [^>]*data-copynavi="\/navi xmas 131\/153"[^>]*>\/navi xmas 131\/153<\/a> &amp; co$/);
+  assert.equal(run(`JSON.stringify(NEWS).match(/\\((?:\\w+ )?\\d+, \\d+ (?:or|and) [^)]*\\)|\\(\\d{1,3}, \\d{1,3}\\)|\\/navi /g)`), null);
 });
 
 t("daily quests: a day runs 04:00 to 04:00 UTC, ticks are per character and clear when the day turns", () => {
