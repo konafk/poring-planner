@@ -10,7 +10,8 @@ const SITE_UPDATES=[
     "Daily quests: A Mischievous Errand and Beasts in the Snow, in Lutie to the 7 January maintenance",
     "Items and Stylist: the update's new items, boxes and costumes, Gift of Snow, Snow Powder and Night Sky over Lutie with their effects",
     "Items and Recipes: what boxing costs, 550 to 6,500 zeny for 20 potions at the Alchemist and 500 gemstones for a pouch at the Wrapping Attendant",
-    "What's new: every NPC and portal has its /navi command, a click copies it, and the monsters and items named in the text show their icon and open their details"]},
+    "What's new: every NPC and portal has its /navi command, a click copies it, and the monsters and items named in the text show their icon and open their details",
+    "Memorial dungeons and What's new: Expeditionary Force enchants as players report them, with up to two Job Essences on a +9 armor and a reset only once both slots are filled"]},
   {date:"2026-12-23",items:[
     "Roadmap: the 24 December update, with the Izlude memorial dungeon (moved up from January), the MVPs Hatii and Stormy Knight, and the Christmas and year-end events; level 90 stays in January",
     "Roadmap: the Noah's Tube collaboration, due in November, is crossed out as maybe cancelled",

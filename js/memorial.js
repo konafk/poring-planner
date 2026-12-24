@@ -83,11 +83,14 @@ function renderMemorials(){const box=l=>l.map(x=>`<div>${memItem(x)}</div>`).joi
     <td>${[].concat(at).map(a=>`<div>${naviTag(a)}</div>`).join("")}</td><td class="name">${esc(what)}</td></tr>`).join("")}
 // each Job Essence a gear's +9 armor rolls: {x: the essence, v: its %}
 const memEssences=g=>{const m=MEM_ESSENCE[g];return ESSENCES.filter(x=>x.tier===m.tier).map(x=>({x,v:m.lv[/Lv\.(\d)$/.exec(x.name)[1]]})).filter(e=>e.v)};
-const ENCH_HINT="One random enchant in card slot 4 (Expeditionary Force gear: one in slot 3 too) for 100,000 zeny each. Reset: 100,000 zeny (about 30% to break the piece) or a Zelstar (safe).";
+const ENCH_HINT="One random enchant in card slot 4 for 100,000 zeny. Reset: 100,000 zeny (about 30% to break the piece) or a Zelstar (safe).";
+// Expeditionary Force gear takes two; what players report on Global (24 December 2026) that the staff's dialogue doesn't say is marked so
+const ENCH_HINT2="Two random enchants, card slots 3 and 4, rolled one at a time for 100,000 zeny each. Reset: 100,000 zeny (about 30% to break the piece) or a Zelstar (safe). Players report you can reset only once both slots are filled, and it clears both.";
+const ENCH_TWO="Players report that on Global a +9 armor can get a Job Essence in both slots, even the same one twice.";
 function renderEnchants(){const g=$("enchGear").value||"expedition",veg=g==="veggie",sel=$("enchPool");sel.disabled=veg;
   // Expeditionary Force armor at +9 has a pool of its own for slot 3
   {const o=sel.querySelector('[value="armor3"]');if(o){o.hidden=o.disabled=!(MEM_ENCHANT[g]||{}).armor3;if(o.disabled&&sel.value==="armor3")sel.value="armor"}}
-  $("enchHint").textContent=veg?`One random line in card slot 4, on the one you're wearing, for ${fmtN(VEGGIE_ENCHANT.mats[0][2])} ${VEGGIE_ENCHANT.mats[0][1]} and ${fmtN(VEGGIE_ENCHANT.zeny)} zeny: ${VEGGIE_ENCHANT.ok}% success (other Zero servers report a failure breaks it). Reset: ${fmtN(VEGGIE_ENCHANT.reset)} zeny, also ${VEGGIE_ENCHANT.ok}%. No chances per line yet.`:ENCH_HINT;
+  $("enchHint").textContent=veg?`One random line in card slot 4, on the one you're wearing, for ${fmtN(VEGGIE_ENCHANT.mats[0][2])} ${VEGGIE_ENCHANT.mats[0][1]} and ${fmtN(VEGGIE_ENCHANT.zeny)} zeny: ${VEGGIE_ENCHANT.ok}% success (other Zero servers report a failure breaks it). Reset: ${fmtN(VEGGIE_ENCHANT.reset)} zeny, also ${VEGGIE_ENCHANT.ok}%. No chances per line yet.`:g==="expeditionary"?ENCH_HINT2:ENCH_HINT;
   if(veg){$("enchFxHead").hidden=true;$("enchEssences").innerHTML=`For ${VEGGIE_ENCHANT.gear.map(memName).join(" or ")}.`;
     $("enchRows").innerHTML=VEGGIE_ENCHANT.lines.map(l=>`<tr><td class="name">${esc(l)}</td><td>–</td></tr>`).join("");return}
   const p=sel.value||"armor",rows=MEM_ENCHANT[g][p],armor=p==="armor";
@@ -96,7 +99,8 @@ function renderEnchants(){const g=$("enchGear").value||"expedition",veg=g==="veg
   // the essence row lists each Job Essence the client has; the Ninja's (the rest of the row's %) stay hidden while Ninja isn't in the game
   const es=memEssences(g),esSum=Math.round(es.reduce((t,e)=>t+e.v,0)*1000)/1000;
   $("enchRows").innerHTML=rows.map(([l,v])=>l!=="essence"?line(esc(l),v,""):es.map(e=>line(memName([e.x.id,e.x.name]),e.v,e.x.t)).join("")).join("");
-  $("enchEssences").textContent=armor?`Job Essences together: ${esSum}%. Pick the one you get from the Armor row's affix list on the Character tab.`:""}
+  $("enchEssences").textContent=armor?`Job Essences together: ${esSum}%. Pick the one you get from the Armor row's affix list on the Character tab.${g==="expeditionary"?` ${ENCH_TWO} Add a row for each.`:""}`
+    :p==="armor3"?`${ENCH_TWO} The chance of one in slot 3 isn't known: this list is the Taiwan server's, where slot 3 has none, so Global's chances here may differ.`:""}
 function renderMem(){renderJello();renderMemorials()}
 const jelloSave=()=>{save();renderJello()};
 $("jelloCard").addEventListener("input",e=>{const J=jello(),d=e.target.dataset,v=Math.max(0,Math.round(num(e.target.value)));
