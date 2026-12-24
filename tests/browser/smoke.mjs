@@ -3,6 +3,7 @@
 //   npm i --no-save playwright && npx playwright install chromium && node tests/browser/smoke.mjs
 // (where Playwright is installed globally instead: NODE_PATH="$(npm root -g)" node tests/browser/smoke.mjs)
 import { createRequire } from "module";
+import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import assert from "assert/strict";
 
@@ -29,6 +30,26 @@ async function goTab(page, tab) {
   await b.click();
 }
 
+// in the page: after an edit on one tab, the tabs whose cards aren't what they'd be drawn from scratch (a card missing from render.js TAB_CARDS)
+const staleTabs = async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), stale = [];
+  const set = (id, v) => { const e = document.getElementById(id); e.value = v; for (const n of ["input", "change"]) e.dispatchEvent(new Event(n, { bubbles: true })); };
+  // Where to farm is drawn just after Home and Session open (farmLater)
+  const go = async k => { showTab(k); if (k === "home" || k === "track") await wait(400); };
+  const text = k => [...document.querySelectorAll("[data-tab]")].filter(e => e.dataset.tab.split(" ").includes(k)).map(e => e.textContent
+    + [...e.querySelectorAll("input:not([type=time]),select,textarea")].map(i => `|${i.type === "checkbox" ? i.checked : i.value}`).join("") + [...e.querySelectorAll("[hidden]")].map(x => "~" + x.id).join("")).join("").replace(/\d\d:\d\d(:\d\d)?/g, "T");
+  const edits = [["char", () => { set("st_dex", "55"); set("baseLv", "66"); }], ["char", () => set("job", "Knight"), true], ["track", () => { cur().entries.push({ t: Date.now(), lv: 66, pct: 50 }); save(); renderAll(); }, true]];
+  for (const [at, edit, back] of edits) {
+    await go(at); edit();
+    const ks = [...new Set([...document.querySelectorAll("[data-tabbtn]")].map(b => b.dataset.tabbtn))].filter(k => k !== "mvp" && k !== "daily"), shown = {};   // those two have clocks
+    if (back) ks.reverse();                                          // Session and Reference before Character: each shares a card with it
+    for (const k of ks) { await go(k); shown[k] = text(k); }
+    // from scratch: every card, whatever tabs TAB_CARDS gives it. After all the tabs were read, as it brings the other tabs' cards up to date too
+    for (const k of ks) { await go(k); TAB_CARDS.forEach(x => x.at = null); renderAll(); drawCards(null); if (text(k) !== shown[k]) stale.push(`${k} after an edit on ${at}`); }
+  }
+  return stale;
+};
+
 try {
   await t("every tab opens its own panel, with no script errors", async () => {
     const { page, errs } = await open();
@@ -38,6 +59,20 @@ try {
       assert.ok(shown.length && shown.every(ts => ts.includes(tab)), `tab ${tab}`);   // a tab can have several panels, and a panel several tabs: only its own show
       assert.equal(await page.getAttribute(`[data-tabbtn="${tab}"]`, "aria-selected"), "true");
     }
+    assert.deepEqual(errs, []);
+    await page.close();
+  });
+
+  await t("a tab opened after an edit on another one shows what it would drawn from scratch", async () => {
+    const { page, errs } = await open(), bk = JSON.parse(readFileSync(fileURLToPath(new URL("../fixtures/backup-2-accounts.json", import.meta.url)), "utf8"));
+    await page.evaluate(bk => {
+      STALE = true;                                                    // the page writes nothing more until it reloads
+      localStorage.setItem(ACCT_KEY, JSON.stringify({ list: bk.accounts.map(a => ({ id: a.id, name: a.name })), active: bk.active }));
+      bk.accounts.forEach(a => localStorage.setItem(acctKey(a.id), JSON.stringify(a.data)));
+    }, bk);
+    await page.reload();
+    await page.waitForFunction("DREW_ALL&&state.sessions.length>0");
+    assert.deepEqual(await page.evaluate(staleTabs), []);
     assert.deepEqual(errs, []);
     await page.close();
   });

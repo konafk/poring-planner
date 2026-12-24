@@ -261,9 +261,10 @@ function renderStart(){const box=$("startCard"),c=C(),s=cur(),n=s.entries.length
   box.querySelectorAll("[data-step]").forEach(li=>li.classList.toggle("done",!!done[li.dataset.step]));
   // the Session tab's tiles wait for the first entry instead of showing nine dashes
   $("tCurLv").closest(".tiles").classList.toggle("noData",!n)}
-function renderTracker(){renderStart();
-  // at the max base level base EXP stops counting, so the quick Log EXP box (the + button, L) goes away
-  document.documentElement.classList.toggle("maxLv",atMaxLv());$("dieBtn").textContent=`Died −${diePct()}%`;
+// what shows whichever tab is open: Home's get started card, and at the max base level base EXP stops counting, so the quick Log EXP box
+// (the + button, L) goes away
+function renderAnyTab(){renderStart();document.documentElement.classList.toggle("maxLv",atMaxLv())}
+function renderTracker(){renderAnyTab();$("dieBtn").textContent=`Died −${diePct()}%`;
   const s=cur(),st=stats(s);
   if(document.activeElement!==$("partyN"))$("partyN").value=partyN(s);$("partyBonus").value=partyBonus(s);
   $("partyNote").textContent=partyN(s)>1?`Each kill gives you ${partyPct(s)}% of its EXP (party of ${partyN(s)}). Even Share only works within 15 base levels.`:"";
@@ -1145,10 +1146,18 @@ function renderMap(){
   $("mapTable").querySelector("tbody").innerHTML=withMobbed(mp,()=>MAPMOBS[mp].slice().sort((a,b)=>b.n-a.n).map(({m,n})=>{const x=r&&r.el2?withEl(r.el2,()=>mobRow0(m,w)):mobRow(m,w);
     return `<tr data-id="${m.id}" class="${cur().mobIds.includes(m.id)?"sel":""}" style="${isSkipped(m)?"opacity:.55":""}"><td class="name">${mobIcon(m.id,1,"il")}<a href="#" data-info="mob:${m.id}">${esc(m.name)}</a> <button type="button" class="small" data-sessmob="${m.id}">${cur().mobIds.includes(m.id)?"− Session":"+ Session"}</button>${BOSS_PILL(m)}${m.boss?"":` <button type="button" class="small" data-skip="${m.id}">${isSkipped(m)?"Unskip":"Skip"}</button>`}</td><td>≈${spN(n)}</td><td>${m.boss?"–":isSkipped(m)?"skipped":Math.round(n/tot*100)+"%"}</td><td>${m.lv}</td><td>${m.el?`<span class="el ${m.el}">${m.el} ${m.elv}</span>`:"–"}</td><td>${(el=>elRateHtml(el,elemMult(m,el)))((r&&r.el2)||x.el2||atkEl())}</td><td>${m.size||"–"}</td><td>${m.race||"–"}</td><td class="${x.mult>100?"good":x.mult<=0?"bad":""}">${x.mult<=0?"can't hurt":Math.round(x.mult)+"%"}</td><td>${dphCell(x.hit)}</td><td>${isFinite(x.sec)?x.sec.toFixed(1)+"s":"–"}</td><td>${dieCell(x.mob)}</td><td>${fmtExp(m)}</td><td>${m.boss?"–":susCell(withEl((r&&r.el2)||x.el2,()=>susMob(m,w)))}</td></tr>`}).join(""));
 }
-// the open tab (showTab sets it) and the GEN each tab's heavy cards were drawn at: renderAll draws only the open tab's (Where to farm
-// and the Monsters table took ~150 ms on every Character edit while hidden), and opening a tab redraws them only after a save
+// the open tab (showTab sets it) and the GEN each tab's heavy cards were drawn at: renderAll draws only the open tab's, and opening a tab
+// redraws them only after a save (Where to farm once the tab shows: farmLater, start.js)
 let TAB_ON=null,DREW_ALL=false;const DRAWN={};
 const draw=(k,f)=>{DRAWN[k]=GEN;f()},redraw=(k,f)=>{if(DRAWN[k]!==GEN)draw(k,f)};
+// the lighter cards, with the tabs each is on, in the order they're drawn. renderAll draws the open tab's (all of them before a tab is open)
+// and leaves the rest as they were: opening a tab (showTab) draws its cards if there was a redraw or a save since. A card put on another tab
+// as well has to say so here, or it goes stale there; tests/browser/smoke.mjs compares every tab with one drawn from scratch
+const TAB_CARDS=[{tabs:["char"],f:()=>renderBuild()},{tabs:["char"],f:()=>hsCompare()},{tabs:["char","track"],f:()=>renderChar()},{tabs:["track"],f:()=>renderTracker()},
+  {tabs:["track"],f:()=>renderRecovery()},{tabs:["maps"],f:()=>renderMap()},{tabs:["ref","char"],f:()=>renderRef()},{tabs:["exp"],f:()=>renderExp()}];
+// DRAWS counts the redraws. at: the save, the redraw and, for a card on two tabs (parts of it draw only while they show), the tab it was drawn at
+let DRAWS=0;
+const drawCards=t=>TAB_CARDS.forEach(x=>{if(t&&!x.tabs.includes(t))return;const at=[GEN,DRAWS,x.tabs.length>1?t:""].join("/");if(x.at!==at){x.at=at;x.f()}});
 function renderAll(){rowPass(renderAll0)}
-function renderAll0(){stampPrices();const sgTree=deriveChar();ROOTQ('[data-sg="sfLv"],[data-sg="boltLv"],[data-sg="hsLv"],[data-sg="dbLv"]').forEach(i=>{i.disabled=sgTree;i.title=sgTree?"Set by the Skills card":""});ROOTQ("[data-sgbolt]").forEach(i=>i.disabled=sgTree&&!skLv(C(),SG_BOLT[i.dataset.sgbolt]));renderBuild();hsCompare();renderSessions();renderChar();renderTracker();const t=TAB_ON;if(t==="maps")renderMobs();if(t==="track"||t==="home")draw("best",renderBest);renderRecovery();if(t==="healcalc"&&typeof renderHealCalc==="function")renderHealCalc();if(t==="aspd"&&typeof renderAspdCalc==="function")renderAspdCalc();if(t==="track")draw("hunt",renderHunt);if(t==="market")renderPrices();if(t==="items")draw("items",renderItems);if(t==="equip"&&typeof renderEquipDb==="function")draw("equip",renderEquipDb);if(t==="cards"&&typeof renderCardDb==="function")draw("cards",renderCardDb);renderMap();renderRef();renderExp();if(t==="home"&&typeof renderHome==="function")renderHome();snapEst();DREW_ALL=true}
+function renderAll0(){stampPrices();const sgTree=deriveChar();ROOTQ('[data-sg="sfLv"],[data-sg="boltLv"],[data-sg="hsLv"],[data-sg="dbLv"]').forEach(i=>{i.disabled=sgTree;i.title=sgTree?"Set by the Skills card":""});ROOTQ("[data-sgbolt]").forEach(i=>i.disabled=sgTree&&!skLv(C(),SG_BOLT[i.dataset.sgbolt]));DRAWS++;const t=TAB_ON;if(t&&t!=="track")renderAnyTab();renderSessions();drawCards(t);if(t==="maps")renderMobs();if(t==="track"||t==="home")draw("best",renderBest);if(t==="healcalc"&&typeof renderHealCalc==="function")renderHealCalc();if(t==="aspd"&&typeof renderAspdCalc==="function")renderAspdCalc();if(t==="track")draw("hunt",renderHunt);if(t==="market")renderPrices();if(t==="items")draw("items",renderItems);if(t==="equip"&&typeof renderEquipDb==="function")draw("equip",renderEquipDb);if(t==="cards"&&typeof renderCardDb==="function")draw("cards",renderCardDb);if(t==="home"&&typeof renderHome==="function")renderHome();snapEst();DREW_ALL=true}
 

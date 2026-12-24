@@ -468,7 +468,8 @@ function aspdFrom(c=C()){const out=[];if(c.potOn){const k=potKey(c);if(k)out.pus
     &&skillEffects({...c,buffs:{[k]:true}}).buffStat.some(([t])=>ASPD_LINE_T.includes(t)))out.push(S[k].name.trim())})}
   return out}
 // one line type summed over the buffs from others that count (Assumptio's Heal received % for consSum)
-const pbSum=(t,c=C())=>aspdBuffLines(c).reduce((a,b)=>a+(b[0]===t?b[3]:0),0);
+const pbSums=()=>{const v={};aspdBuffLines(C()).forEach(([t,,,n])=>v[t]=(v[t]||0)+n);return v};
+const pbSum=t=>passOf("pb",pbSums)[t]||0;
 // status-window mode: the typed numbers are read with consumables off, so their effect is added here into MX.eff (see cf).
 // Unticking "addOnTop" says the typed numbers already include them, so nothing is added
 const addOnTop=c=>c.mode!=="build"&&c.addOnTop!==false;

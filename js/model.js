@@ -546,8 +546,9 @@ const vitPct=()=>C().mode!=="build"&&CRD().vitata?num(CRD().spBonus):0;
 // consumables' and buffs from others' lines the status window doesn't show (parseCons and PBUFF in derive.js): "SP consumption −x%" and HP / SP restored over time
 // (only your own rows make them; summed once per change of those rows, as regen is asked for on every monster)
 let CONS_SUM={k:null,v:{}};
-const consSum=t=>{const c=C(),rows=ownRows(c),k=rows.map(r=>r.eff).join("\n");
-  if(CONS_SUM.k!==k){const v={};rows.forEach(r=>parseCons(r.eff).lines.forEach(([x,,,n])=>v[x]=(v[x]||0)+num(n)));CONS_SUM={k,v}}return (CONS_SUM.v[t]||0)+pbSum(t)};
+const consSums=()=>{const c=C(),rows=ownRows(c),k=rows.map(r=>r.eff).join("\n");
+  if(CONS_SUM.k!==k){const v={};rows.forEach(r=>parseCons(r.eff).lines.forEach(([x,,,n])=>v[x]=(v[x]||0)+num(n)));CONS_SUM={k,v}}return CONS_SUM.v};
+const consSum=t=>(passOf("cons",consSums)[t]||0)+pbSum(t);
 const spCostMul=()=>{const c=C();return Math.max(0,1+(c.bx?num(c.bx.spCost):0)/100+(MX.fx?MX.fx.spCost:0)/100+vitPct()/100+consSum("sp_cost_percent")/100+pbSum("pb_sp_cost")/100)};
 // SP / HP per second from consumables such as Small Mana Potion (5% of Max SP every 5 s); like cards it keeps going when you're overweight
 const consSPPerSec=()=>consSum("sp_regen")+consSum("sp_regen_pct")*num(cf("maxSp"))/100;
@@ -1199,7 +1200,8 @@ function entryJobLvs(s){
 const W_NOREGEN=0.7;
 // weight picked up per kill: each drop you loot (auto loot) × its weight (data/weights.js) × its chance, with your drop bonus and the level-gap penalty
 const dropW=(m,id,ch)=>looted(id)?(ITEMW[id]||0)*Math.min(100,ch*dropMul()*penMul(m))/100:0;
-const weightKill=m=>(m.drops||[]).reduce((a,[id,ch])=>a+dropW(m,id,ch),0)+cardDrops(m).reduce((a,[id,ch])=>looted(id)?a+(ITEMW[id]||0)*ch/100:a,0);
+const weightKill=m=>{const W=passOf("weight",()=>new Map());let v=W.get(m);if(v===undefined)W.set(m,v=weightKill0(m));return v};
+const weightKill0=m=>(m.drops||[]).reduce((a,[id,ch])=>a+dropW(m,id,ch),0)+cardDrops(m).reduce((a,[id,ch])=>looted(id)?a+(ITEMW[id]||0)*ch/100:a,0);
 // Max Weight (roz.prontera.info stat planner): 2000 + job bonus + 30 per STR point you put in (job, gear and buff STR don't count)
 // + 200 per level of Enlarge Weight Limit (Merchant) and of Increase Capacity (taught by the KP shop's Gym Membership, kept forever)
 const JOB_WEIGHT={Novice:0,Swordsman:800,Mage:200,Archer:600,Acolyte:400,Merchant:800,Thief:400,Knight:800,Crusader:800,Wizard:400,Sage:400,
@@ -1218,17 +1220,22 @@ const tripInfo=(m,w)=>withMob(m,()=>{if(!wOn())return null;const wk=weightKill(m
 // the same monsters many times over (a monster on several maps, each converter). Keyed by the monster, the walking and everything else the
 // model works on (mxKey, js/calc.js, so a new input can't be left out), and dropped when the pass ends. The character is looked up once a pass
 let ROW_MEMO=null;
-function rowPass(fn){if(ROW_MEMO)return fn();ROW_MEMO=new WeakMap();try{return withChar(C(),fn)}finally{ROW_MEMO=null}}
+function rowPass(fn){if(ROW_MEMO)return fn();ROW_MEMO=new WeakMap();PASS=new WeakMap();try{return withChar(C(),fn)}finally{ROW_MEMO=PASS=null}}
 function mobRow0(m,w){if(!ROW_MEMO)return mobRow0x(m,w);
-  const k=w+"|"+mxKey();
-  let mm=ROW_MEMO.get(m);if(!mm)ROW_MEMO.set(m,mm=new Map());let r=mm.get(k);if(!r)mm.set(k,r=mobRow0x(m,w));return r}
-const mobRow0x=(m,w)=>withMob(m,()=>mobRow00(m,w));
-function mobRow00(m,w){
-  const raw=rawFight(m),sec=fightSec(m,raw),def=defense(m),tot=sec+w,epk=killExp(m),jpk=killJobExp(m),ok=isFinite(tot)&&tot>0;
+  let mm=ROW_MEMO.get(m);if(!mm)ROW_MEMO.set(m,mm=new Map());const key=mxKey(),k=w+"|"+key;let r=mm.get(k);
+  // the fight is the same however far you walk to it: the EXP Hunter's rows (your walking) and the Zeny Hunter's (0) share it
+  if(!r){let f=mm.get(key);if(!f)mm.set(key,f=withMob(m,()=>mobFight(m)));mm.set(k,r=fightRow(f,w))}return r}
+const mobRow0x=(m,w)=>withMob(m,()=>fightRow(mobFight(m,w),w));
+// a fight with w seconds of walking to the next one
+function fightRow(f,w){const tot=f.sec+w,ok=isFinite(tot)&&tot>0;
+  return {sec:f.sec,tot,epm:ok?f.epk/tot*60:0,epk:f.epk,jpm:ok?f.jpk/tot*60:0,jpk:f.jpk,...f.rest,zk:f.zk,zc:f.zc,hc:f.hc,sph:f.sph,zph:ok?f.zk/tot*3600-f.hc:0,raw:f.raw,def:f.def}}
+// everything about killing one that doesn't depend on the walking. w: only for the working (WK), whose steps go through to the time a kill
+function mobFight(m,w=0){
+  const raw=rawFight(m),sec=fightSec(m,raw),def=defense(m),epk=killExp(m),jpk=killJobExp(m);
   // zk: zeny per kill after what the skills use up; hc: SP items, ASPD potion and ground buffs per hour; zph: net zeny per hour
   // sph: SP items per hour (what huntCostHr counts)
-  const zc=skillZeny(m),zk=zenyKill(m)-zc,sph=wkM(itemsPerSec)*3600,hc=sph*spItemPrice()+hourCostHr(),zph=ok?zk/tot*3600-hc:0,epm=ok?epk/tot*60:0,uses=wkM(usesPerKill,m);
-  if(WK){wk("time","+ walking to the next one",w,"s",walkSrcTxt());wk("time","= time a kill",tot,"s");
+  const zc=skillZeny(m),zk=zenyKill(m)-zc,sph=wkM(itemsPerSec)*3600,hc=sph*spItemPrice()+hourCostHr(),uses=wkM(usesPerKill,m);
+  if(WK){const {tot,epm,zph}=fightRow({sec,epk,jpk,zk,hc},w),ok=isFinite(tot)&&tot>0;wk("time","+ walking to the next one",w,"s",walkSrcTxt());wk("time","= time a kill",tot,"s");
     const tk=k=>wk(k,"Time a kill",tot,"s","fighting + walking: its own working is under Time a kill");
     tk("exp");wk("exp",ok?"= EXP a minute: EXP a kill ÷ time a kill × 60":"= no EXP: you can't kill it",epm);
     if(zc)wk("zeny","− what the attack uses up a kill",zc,"","catalysts, arrows, zeny skills, support casts");wk("zeny","= zeny a kill",zk);tk("zeny");
@@ -1236,7 +1243,7 @@ function mobRow00(m,w){
       if(hourCostHr())wk("zeny","− ASPD potion, ground buffs and weapon endows an hour",hourCostHr())}
     wk("zeny","= zeny an hour",zph)}
   // hit: your hit on it (yourHit), mob: its hits on you and the hits to die (mobHit)
-  return {sec,tot,epm,epk,jpm:ok?jpk/tot*60:0,jpk,hitc:wkM(hitChance,m),mult:hitPctOf(m),uses,hit:wkM(yourHit,m,uses),mob:wkM(mobHit,m),dodge:dodge(m),hpm:hpLossPerMin(m,def),hpi:hpItemsPerMin(m,def),hpt:hpTakenPerMin(m,def),...poisonOf(m,def),zk,zc,hc,sph,zph,raw,def};
+  return {sec,epk,jpk,rest:{hitc:wkM(hitChance,m),mult:hitPctOf(m),uses,hit:wkM(yourHit,m,uses),mob:wkM(mobHit,m),dodge:dodge(m),hpm:hpLossPerMin(m,def),hpi:hpItemsPerMin(m,def),hpt:hpTakenPerMin(m,def),...poisonOf(m,def)},zk,zc,hc,sph,raw,def};
 }
 // map averages, weighted by spawn counts; monsters you can't hurt are skipped (you walk past them). With a possible rampage on the map
 const mapStats0=(mp,w)=>withMobbed(mp,()=>mapStats00(mp,w));

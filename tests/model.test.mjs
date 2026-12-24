@@ -5120,4 +5120,17 @@ osiris pvp`;
   run(`mvpSave(o=>{o.servers.skadi.t={};o.servers.skadi.h={}})`);
 });
 
+t("a redraw draws the open tab's cards, and opening another tab draws the ones it left", () => {
+  const r = JSON.parse(run(`(()=>{const keep=[TAB_ON,DREW_ALL,TAB_CARDS.map(x=>[x.f,x.at])],log=[];TAB_CARDS.forEach((x,i)=>x.f=()=>log.push(i));
+    const of=f=>{log.length=0;f();return [...log]},on=t=>TAB_CARDS.flatMap((x,i)=>x.tabs.includes(t)?[i]:[]);
+    try{TAB_ON=null;const all=of(renderAll);TAB_ON="char";const char=of(renderAll),again=of(()=>drawCards("char")),exp=of(()=>drawCards("exp")),exp2=of(()=>drawCards("exp"));GEN++;const saved=of(()=>drawCards("exp"));
+      return JSON.stringify({n:TAB_CARDS.length,all,char,again,exp,exp2,saved,on:{char:on("char"),exp:on("exp")},ref:of(()=>drawCards("ref")),back:of(()=>{GEN--;drawCards("char")}),shared:TAB_CARDS.flatMap((x,i)=>x.tabs.length>1&&x.tabs.includes("char")?[i]:[])})}
+    finally{[TAB_ON,DREW_ALL]=keep;TAB_CARDS.forEach((x,i)=>[x.f,x.at]=keep[2][i])}})()`));
+  assert.equal(r.all.length, r.n);                                             // no tab open yet: every card
+  assert.deepEqual(r.char, r.on.char); assert.deepEqual(r.again, []);          // the open tab's, once
+  assert.deepEqual(r.exp, r.on.exp); assert.deepEqual(r.exp2, []);             // left by that redraw, so drawn as its tab opens
+  assert.deepEqual(r.saved, r.on.exp);                                         // and again after a save
+  assert.ok(r.ref.length && r.shared.every(i => r.char.includes(i)));
+});
+
 console.log(`${n} tests passed`);

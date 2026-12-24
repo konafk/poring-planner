@@ -6,7 +6,8 @@ const SITE_UPDATES=[
     "Roadmap: the 24 December update, with the Izlude memorial dungeon (moved up from January), the MVPs Hatii and Stormy Knight, and the Christmas and year-end events; level 90 stays in January",
     "Roadmap: the Noah's Tube collaboration, due in November, is crossed out as maybe cancelled",
     "Character: Improve Concentration no longer counts part of its own DEX and AGI twice, so its numbers are slightly lower",
-    "Compare gear: a set with another type of weapon now gets that weapon's masteries, ASPD and buffs, not your current one's"]},
+    "Compare gear: a set with another type of weapon now gets that weapon's masteries, ASPD and buffs, not your current one's",
+    "Faster: every change redraws quicker, most of all on the Session, Home and Monsters & maps tabs"]},
   {date:"2026-12-22",items:[
     "Skill damage table: Meteor Storm, Envenom, Blitz Beat, Falcon Assault, Martyr's Reckoning, Guillotine Fist, Turn Undead and Duple Light added",
     "New attacks: Arrow Repel, Phantasmic Arrow, Charge Attack, Raging Palm Strike, the Glacier Fist combo, and Earth Spike for Mage",

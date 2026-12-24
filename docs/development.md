@@ -33,7 +33,7 @@ Plain scripts that `index.html` loads in this order. They share one global scope
 | `state.js` | Storage and accounts, saved state and its migrations, small helpers. |
 | `derive.js` | What a character's stats, skills, buffs, food and gear come to: the tables (`PBUFF`, `CONS_PRESETS`, `ASPD_T`…) and the steps (`skillEffects`, `applyBuild`, `applyConsumables`), run in order by `deriveChar`. |
 | `model.js` | With `calc.js` and `derive.js` it needs no page (`tests/calc.test.mjs` loads them without one): read the character with `C()`, the job with `JOB()` and the settings with `SET()`, and add an input to `MX` rather than a new global. Damage, SP, defence and Sage models, maps (and which are open, from the roadmap) and the tracker maths. Damage per hit and hits to die (`yourHit`, `mobHit`, `mobSkillHit`) reuse `dmgPerHit` / `hitRange` / `critMul` and `mobHitDmg`, and ride on each monster's row (`mobRow0`: `hit`, `mob`). |
-| `render.js` | Draws the Character, Session and Monsters & maps tabs. |
+| `render.js` | Draws the Character, Session and Monsters & maps tabs. `renderAll` redraws after a change: it works the character out (`deriveChar`), then draws only the open tab's cards; `TAB_CARDS` says which tabs each card is on, and opening a tab draws the ones left behind (`drawCards`). Within one redraw (`rowPass`), each monster's fight and what your buffs add up to are worked out once (`mobRow0`, `passOf`). |
 | `events.js` | Input handlers, the log form, accounts, sessions, backups, the share link and the column picker. |
 | `skills.js` | The Skills card and the Skill tree tab. |
 | `build-ui.js` | Build mode, consumables and the equipment stats rows. |
