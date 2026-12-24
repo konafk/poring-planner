@@ -4656,6 +4656,10 @@ t("What's new: the 24 December update (its MVPs' maps), the 10 December one (Lut
   }
   assert.equal(run("JSON.stringify(NEWS[2].highlights.find(h=>h[0]==='Find the Santa')[4].map(w=>w[0]))"), '["2026-12-05","2026-12-12","2026-12-19","2026-12-26"]');
   assert.equal(run("JSON.stringify(NEWS[1].highlights.find(h=>h[0]==='Card Exchange')[4])"), '[["2026-12-10","2026-12-24"]]');
+  // a monster or item named in the text opens its details, under the name it has in the game (or its plural)
+  assert.match(run(`newsTitle("15 {mob:1246|Christmas Cookies} (xmas 1, 2)")`), /^15 <a [^>]*data-info="mob:1246"[^>]*><span>.+Christmas<\/span> Cookies<\/a>$/);
+  assert.equal(run(`[...JSON.stringify(NEWS).matchAll(/\\{(mob|item):(\\d+)\\|([^{}|]+)\\}/g)].filter(([,k,id,nm])=>{const n=k==="mob"?(MOB_BY_ID.get(+id)||{}).name:itemName(+id);return !n||![n,n+"s",n+"es"].includes(nm)}).map(m=>m[0]).join()`), "");
+  assert.equal(run(`NEWS.every(n=>n.cards.every(c=>!/[{}]/.test((c.intro||"")+c.groups.map(g=>newsTitle(g[0])+g[1].map(r=>newsTitle(r[1])+newsText(r[2])).join("")).join(""))))`), true);
   // a title goes without its spots: they're listed under it, with their places when there are several
   const spots = t => run(`newsTitle(${JSON.stringify(t)})+"|"+newsSpots(${JSON.stringify(t)}).replace(/<[^>]*>/g,"")`);
   assert.equal(spots("Winda the Messenger (xmas 131, 153)"), "Winda the Messenger|/navi xmas 131/153");

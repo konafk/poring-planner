@@ -1413,7 +1413,7 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 .newsCollab{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 28px}
 .newsGrp{display:flex;flex-direction:column;min-width:0}
 .newsGrp .secHead{padding:10px 0 2px}
-.newsGrp .navi{white-space:nowrap}
+.newsGrp .navi,.newsRef>span{white-space:nowrap}
 .newsSpots{padding-bottom:4px}
 @media (max-width:600px){.newsMob{grid-template-columns:auto minmax(0,1fr) 2.4rem;gap:2px 8px}.newsMob>.note{display:none}.newsMob>.ico{grid-row:1 / 3}
   .newsMob>a{grid-column:2;grid-row:1}.newsMob>.mono{grid-column:3;grid-row:1}.newsBar{grid-column:2 / -1;grid-row:2}

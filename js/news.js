@@ -2,10 +2,12 @@
 // planner uses (MAPMOBS), every bar on one scale; monster and card names open the details popup, map names the Map card ----
 // text as HTML, with each spot in it, "(xmas 131, 153)", as a Navigation command a click copies: /navi xmas 131/153
 const NEWS_AT=/\(([a-z][a-z0-9_]+) (\d+), (\d+)\)/g,newsAt=(_,mp,x,y)=>naviCopy(naviCmd(`${mp} ${x} ${y}`));
-const newsText=t=>esc(t).replace(NEWS_AT,newsAt);
+// a monster or item named in the text, "{mob:1243|Sasquatch}", as its icon and name, opening its details (the icon stays with the first word)
+const newsRefs=h=>h.replace(/\{(mob|item):(\d+)\|([^{}| ]+)([^{}|]*)\}/g,(_,kind,id,nm,rest)=>`<a href="#" class="newsRef" data-info="${kind}:${id}"><span>${kind==="mob"?mobIcon(+id,.7,"il"):itemIcon(+id,1,"il")}${nm}</span>${rest}</a>`);
+const newsText=t=>newsRefs(esc(t).replace(NEWS_AT,newsAt));
 // a title (a row's or a group's) goes without its spots: they're the first line of what's under it, each with its place when there are
 // several ("Payon /navi payon 177/107 · Morroc /navi morocc 167/97")
-const newsTitle=t=>esc(t.replace(NEWS_AT,"").replace(/ +(?=[ ,:]|$)/g,""));
+const newsTitle=t=>newsRefs(esc(t.replace(NEWS_AT,"").replace(/ +(?=[ ,:]|$)/g,"")));
 const newsSpots=t=>{const at=[...t.matchAll(NEWS_AT)];
   return at.map((m,i)=>{const from=i?at[i-1].index+at[i-1][0].length:0,place=t.slice(from,m.index).split(/ · | and /).pop().trim();
     return (at.length>1&&place?esc(place)+" ":"")+newsAt(...m)}).join(" · ")};
