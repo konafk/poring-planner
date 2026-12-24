@@ -1,7 +1,7 @@
 // ---- Your numbers: the window beside the Character tab's cards (or floating over the page) ----
 // Total abilities first: every bonus from gear, cards, affixes, sets, skills and buffs added up (Build from gear's sums, MX.build.acc),
 // then the bonuses that only count for some skills or monsters, then the lines the model can't add up. The farming numbers (kill time,
-// EXP and zeny, filled in by renderChar in js/render.js) come last, since they need a monster or a map picked.
+// EXP and zeny, filled in by renderCharTiles in js/char.js) come last, since they need a monster or a map picked.
 // Each section opens and closes (state.numWin.secs); Float puts the window over the page, dragged by its title (state.numWin)
 
 // the added-up bonuses, in the status window's order: [label, value, "%", good when >0 (false: good when <0)], and for the lines that

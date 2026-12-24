@@ -1,5 +1,5 @@
 // ---- Equipment and Cards tabs: every item in data/equipment.js and data/cards.js, filtered and sorted, with an Equip button that
-// asks which gear set (your gear or one of the other gear sets, build.js / build-ui.js) it goes in, and for a card which item and card slot ----
+// asks which gear set (your gear or one of the other gear sets, build.js / gearsets.js) it goes in, and for a card which item and card slot ----
 // what a bonus line's type reads as; a type ending in _percent shows a %
 const FX_LABEL={str:"STR",agi:"AGI",vit:"VIT",int:"INT",dex:"DEX",luk:"LUK",all_stats:"All stats",atk:"ATK",matk:"MATK",hit:"HIT",flee:"FLEE",crit:"CRIT",
   perfect_dodge:"Perfect Dodge",perfect_hit:"Perfect HIT",def:"DEF",mdef:"MDEF",hp:"MaxHP",sp:"MaxSP",aspd:"ASPD",aspd_mod:"ASPD",atk_percent:"ATK",matk_percent:"MATK",

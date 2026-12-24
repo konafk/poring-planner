@@ -111,7 +111,7 @@ const skPlan=()=>{if(SKP_OK.has(state.skPlan))return state.skPlan;const p=state.
   p.skills=Object.fromEntries(Object.entries(p.skills).filter(([j])=>SKILLS[j]).map(([j,L])=>[j,Object.fromEntries(Object.entries(objOr(L)).filter(([k,v])=>skOf(j)[k]&&+v>0).map(([k,v])=>[k,Math.min(skOf(j)[k].max,Math.round(+v))]))]));return p};
 const planOf=()=>{const p=skPlan();return {skills:grantSkills(p.skills[p.job]||(p.skills[p.job]={}),p.job)}};
 const SKP_TIP={id:"skpTip",slug:null,pin:null};
-// the Job picker: each job's look and icon (classPicker, js/build-ui.js), made the first time the tab draws
+// the Job picker: each job's look and icon (classPicker, js/look.js), made the first time the tab draws
 let skpPick=null;
 // fresh: the Job button's looks get new random hair (each time the tab opens)
 function renderSkPlan(fresh){const p=skPlan(),job=p.job,L=planOf().skills,trees=treesOf(job),mine=state.chars[job],second=SECOND(job),jl=p.jobLv[job]||JOB_MAX2;

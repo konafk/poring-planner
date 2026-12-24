@@ -67,7 +67,7 @@ KNOWN=knownOf(state);
 if(!JOBS[state.job])state.job="Novice";
 if(!state.chars||typeof state.chars!=="object")state.chars={};
 // per character: learned skill levels and the build-mode "Check against the game" values are numbers; anything else is dropped
-// other gear sets: build.alts, as many as you add up to ALT_MAX (build-ui.js); a set's name is at most SET_NAME_MAX characters
+// other gear sets: build.alts, as many as you add up to ALT_MAX (gearsets.js); a set's name is at most SET_NAME_MAX characters
 const ALT_MAX=10,SET_NAME_MAX=30;
 // saved loadouts (build.loadouts: {name, gear, stones, special}) became named gear sets. Each comes in as a set of its own, or names the
 // set that already has the same gear (when that set has no name); the ones that don't fit in ALT_MAX sets wait in build.loadouts until a set is removed
