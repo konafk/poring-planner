@@ -3,6 +3,7 @@ its slot (Special Equipment).
 
     python tools/export_costumes.py            # fetch what isn't cached, then write data/costumes.js
     python tools/export_costumes.py --refresh  # refetch every costume's record
+    python tools/export_costumes.py --offline  # no database: keep the slots data/costumes.js has, add the client's new costumes
 
 Costumes are the items data/clientitems.js lists as "Costume". Each one's slot is in the community database's item record
 (/api/items/<id>: slot, such as "Lower Head" or "Upper/Mid Head", else the "Position : ..." line of its description; cached like
@@ -54,6 +55,12 @@ def client_costumes(field=2):
     return {int(k): v[field] or "" for k, v in json.JSONDecoder().raw_decode(src, i)[0]["items"].items() if v[1] == "Costume"}
 
 
+def kept_slots():
+    """The slots data/costumes.js already has, {item id: [costume slots]}."""
+    src = open(os.path.join(ROOT, "data", "costumes.js"), encoding="utf-8").read()
+    return {int(i): json.loads(s) for i, s in re.findall(r"(\d+):(\[[^\]]*\])", src[src.index("const COSTUMES="):src.index("};")])}
+
+
 def slots_of(slot):
     """"Upper/Mid Head" -> ["upper", "middle"], "All Head Slots" -> all three; [] when no stone slot is named."""
     slot = (slot or "").lower()
@@ -70,6 +77,8 @@ def main():
     refresh = "--refresh" in sys.argv
     client = sys.argv[sys.argv.index("--client") + 1] if "--client" in sys.argv else r"C:\Gravity\RagnarokZero"
     ids, out, odd = costume_ids(), {}, {}
+    if "--offline" in sys.argv:
+        ids, out = [], kept_slots()
     for n, i in enumerate(ids, 1):
         cached = os.path.exists(os.path.join(CACHE, f"db_item_{i}.json"))
         rec = item(i, refresh)
@@ -89,7 +98,8 @@ def main():
     for i, t in sorted(client_costumes().items()):
         if i in out or i in odd:
             continue
-        pos = re.search(r"(?:Position|Location)\s*:\s*([^\n]+)", t)
+        # some texts have the whole stat block on one line: "Position : Garment Weight : 0"
+        pos = re.search(r"(?:Position|Location)\s*:\s*([^\n]+?)(?=\s+(?:Weight|DEF|Defense|Required Level|Equippable by)\s*:|\n|$)", t)
         if pos and (s := slots_of(pos.group(1))):
             out[i] = s
         else:

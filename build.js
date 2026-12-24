@@ -255,8 +255,9 @@ const BUILD=(()=>{
     return {armor:"armor",garment:"garment",shoes:"shoes"}[slot]||null}
   // the options a row offers, with the min–max for its gear (over every kind it rolls as); every option when its gear has no
   // pool. Options the database has no affix for ("Other": special enchants, like a dungeon's gear) go on every part
-  // the armors the Enchant Staff gives a Job Essence: Subjugation Team's Armor, Expedition's Armor, Expedition's Robe
-  const ESS_ARMOR=new Set([15220,15221,15222]);
+  // the armors the Enchant Staff gives a Job Essence: Subjugation Team's Armor, Expedition's Armor and Robe, and the four Expeditionary
+  // Force ones
+  const ESS_ARMOR=new Set([15220,15221,15222,15223,15224,15225,15226]);
   function optChoices(slot,it){const gk=optGear(slot,it),ks=gk?gk.split("+"):[],other=x=>!Object.keys(x.gear).length;
     if(!ks.some(k=>OPTIONS.some(x=>x.gear[k])))return OPTIONS.filter(x=>!x.ess).map(x=>({...x,range:null}));
     return OPTIONS.filter(x=>x.ess?ks.includes("armor")&&!!it&&ESS_ARMOR.has(+it.id):other(x)||ks.some(k=>x.gear[k])).map(x=>{const rs=ks.map(k=>x.gear[k]).filter(Boolean);

@@ -5,11 +5,13 @@
 // Search also matches the materials, so a drop finds what it turns into. Every item opens its details (js/info.js), which list the
 // recipes that make it and the ones that use it. The Memorial category comes from data/memorial.js: 5 Jello Fragments into their
 // Jellostone at the Memory Craftsman's Workshop, the Equipment Enhancer's Expedition pieces from a Subjugation Team piece, Faintly Glowing
-// Crystals and Jellostones, and Mithril and the Oath rings and earrings from the hard mode boxes' Mithril Ore and gems ----
+// Crystals and Jellostones, its Expeditionary Force pieces from an Expedition piece (rep: the amounts are only reported, and say so), and Mithril and the Oath rings and earrings from the hard mode boxes' Mithril Ore and gems ----
 const MEMORIAL_RECIPES=typeof JELLO==="undefined"?[]:[
   ...JELLO.map(j=>({cat:"Memorial",type:"npc",id:j.stone[0],n:1,lv:null,mats:[[j.frag[0],JELLO_PER_STONE]],npc:JELLO_NPC})),
   ...EXPEDITION.map(x=>({cat:"Memorial",type:"npc",id:x.id,n:1,lv:null,
     mats:[[x.from[0],1],[EXPEDITION_CRYSTALS[0],EXPEDITION_CRYSTALS[2]],...Object.entries(x.stones).map(([id,k])=>[+id,k])],npc:EXPEDITION_NPC})),
+  ...EXPEDITIONARY.map(x=>({cat:"Memorial",type:"npc",id:x.id,n:1,lv:null,rep:true,
+    mats:[[x.from[0],1],[EXPEDITIONARY_CRYSTALS[0],EXPEDITIONARY_CRYSTALS[2]],...Object.entries(x.stones).map(([id,k])=>[+id,k])],npc:EXPEDITION_NPC})),
   ...MEM_CRAFTS.map(x=>({cat:"Memorial",type:"npc",id:x.id,n:1,lv:null,mats:x.mats.map(([id,,k])=>[id,k]),npc:x.npc}))];
 // Cooking from the client's cookbooks (data/cookbooks.js: every dish Lv 1–10, lv the cookbook's level) in place of the community
 // database's, which lacks Fried Sweet Potato and Lv 6–10 and has Honey Herbal Tea at 10 Honey (the book: 2)
@@ -65,7 +67,7 @@ const recipeNpc=r=>r.npc?`${r.npc[0]}${recipeQuest(r)} · ${r.npc[1]}${r.start?`
 const recipeNaviAt=place=>{const at=String(place||"").replace(","," "),cmd=at?naviCmd(at):"";
   return cmd?` · <a href="#" class="navi mono" data-copynavi="${esc(cmd)}" title="Copy it, then paste it in the game's chat: the Navigation shows you the way">${esc(cmd)}</a>`:""};
 // the same as HTML, each place as a link
-const recipeNpcHtml=r=>r.npc?`${esc(r.npc[0])}${recipeQuest(r)}${recipeNaviAt(r.npc[1])}${r.start?`<br>starts with ${esc(r.start[0])}${recipeNaviAt(r.start[1])}`:""}`:"";
+const recipeNpcHtml=r=>r.npc?`${esc(r.npc[0])}${recipeQuest(r)}${recipeNaviAt(r.npc[1])}${r.start?`<br>starts with ${esc(r.start[0])}${recipeNaviAt(r.start[1])}`:""}${r.rep?"<br>how many: as reported, not confirmed":""}`:"";
 document.addEventListener("click",async e=>{const a=e.target.closest&&e.target.closest("[data-copynavi]");if(!a)return;e.preventDefault();const t=a.dataset.copynavi;
   try{await navigator.clipboard.writeText(t);showToast(`Copied ${t}: paste it in the game's chat.`)}
   // where the clipboard is refused: select it, try the older copy command, else leave it selected for Ctrl+C

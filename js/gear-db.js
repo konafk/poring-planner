@@ -76,15 +76,18 @@ const notInGamePill=id=>notInGame(id)?` <span class="pill" title="The game clien
 const FROM_TAG={mvp:"MVP",mini:"mini boss"};
 const fromTxt=id=>[...(itemInfo(id).d||[]).map(([mid,n,lv,k,ch])=>`${n} Lv ${lv}${FROM_TAG[k]?` (${FROM_TAG[k]})`:""}${MOB_VARIANT[mid]?` (${MOB_VARIANT[mid]})`:""}${ch!=null?` ${ch}%`:""}`),
   ...(itemInfo(id).q||[]).map(q=>`Quest: ${q}`)].join(", ");
+// who makes it, when an NPC does and nothing drops it (the memorial gear: the Equipment Enhancer)
+const madeBy=id=>{const r=(RECIPES_MAKING[id]||[]).find(r=>r.npc);return r?r.npc[0]:""};
 // the Where to get filter: "mvp", "mini", "normal" (a monster of that kind drops it), "quest", "none" (no known source)
-const fromOk=(id,v)=>{const x=itemInfo(id),d=x.d||[];return !v||(v==="none"?!d.length&&!(x.q||[]).length:v==="quest"?!!(x.q||[]).length:d.some(r=>r[3]===v))};
+const fromOk=(id,v)=>{const x=itemInfo(id),d=x.d||[];return !v||(v==="none"?!d.length&&!(x.q||[]).length&&!madeBy(id):v==="quest"?!!(x.q||[]).length:d.some(r=>r[3]===v))};
 // the column: each monster (a link to its details when the farm tables know it), its level, MVP / mini boss and drop %, then quests
 const MOB_BY_ID=new Map(MOBS.map(m=>[m.id,m]));
 // how many random affixes a monster's drop of a piece of gear comes with (data/client.js dropAffixes), 0 when none are known
 const dropAff=(id,mid)=>((typeof CLIENT!=="undefined"&&CLIENT.dropAffixes||{})[id]||{})[mid]||0;
 const affTxt=n=>n?`${n} affix${n>1?"es":""}`:"";
 const fromHtml=(id,drops=itemInfo(id).d||[])=>[...drops.map(([mid,n,lv,k,ch])=>`${mobIcon(mid,1,"il")}${MOB_BY_ID.has(mid)?`<a href="#" data-info="mob:${mid}">${esc(n)}</a>`:esc(n)} <span class="note">Lv ${lv}${ch!=null?` · ${ch}%`:""}${dropAff(id,mid)?` · ${affTxt(dropAff(id,mid))}`:""}</span>${FROM_TAG[k]?` <span class="pill${k==="mvp"?" mvp":""}">${FROM_TAG[k]}</span>`:""}${VARIANT_PILL(mid)}`),
-  ...(itemInfo(id).q||[]).map(q=>`<span class="pill">${/ Exchange$/.test(q)?"exchange":"quest"}</span> ${esc(q)}`)].join("<br>")||'<span class="muted">no known source</span>';
+  ...(itemInfo(id).q||[]).map(q=>`<span class="pill">${/ Exchange$/.test(q)?"exchange":"quest"}</span> ${esc(q)}`)].join("<br>")
+  ||(madeBy(id)?`<span class="pill">made</span> ${esc(madeBy(id))}`:'<span class="muted">no known source</span>');
 // Item info (every drop of the monsters the farm tables know): the kinds of monster that drop an item, from those monsters (an MVP, a
 // mini boss or another Boss-class one, which counts as a mini boss) and, for gear and cards, the database's full list (MVPs too)
 const dropKinds=id=>new Set([...(ITEM_DROPS[id]||[]).map(d=>d.m.mvp?"mvp":d.m.mini||d.m.boss?"mini":"normal"),...(itemInfo(id).d||[]).map(r=>r[3])]);

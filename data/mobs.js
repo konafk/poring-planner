@@ -40,7 +40,7 @@ const MOBS=[
 [1038,"Osiris",68,75000000,null,null,1],[1039,"Baphomet",105,91182000,null,null,1],[1046,"Doppelganger",92,62923671,7607000,899009,1],[1059,"Mistress",101,2481570,7253274,1285807,1],
 [1086,"Golden Thief Bug",65,68275850,null,null,1],[1087,"Orc Hero",60,68757890,5574520,1137240,1],[1112,"Drake",91,78525000,null,null,1],[1115,"Eddga",84,79568740,17027010,2635132,1],
 [1147,"Maya",55,35851640,null,null,1],[1150,"Moonlight Flower",79,68975825,3548505,696922,1],[1157,"Pharaoh",127,128587500,null,null,1],[1159,"Phreeoni",92,65796617,11445720,1749150,1],
-[1190,"Orc Lord",66,78757000,9280656,1579921,1],[1251,"Knight of Windstorm",92,87009000,null,null,1],[1252,"Garm",98,93749250,43665954,5739183,1],[1272,"Dark Lord",96,57163200,null,null,1],
+[1190,"Orc Lord",66,78757000,9280656,1579921,1],[1251,"Stormy Knight",92,87009000,null,null,1],[1252,"Hatii",98,93749250,43665954,5739183,1],[1272,"Dark Lord",96,57163200,null,null,1],
 [1312,"Turtle General",110,158052800,null,null,1],[1373,"Lord of Death",94,112838250,9861426,1318431,1],[1389,"Dracula",75,52500000,5155920,598455,1],[1418,"Dark Snake Lord",105,173407500,null,null,1],
 [1492,"Incantation Samurai",120,175154400,null,null,1],[1630,"Bacsojin",116,175513800,null,null,1],[1688,"Lady Tanee",112,169344000,null,null,1],
 [1197,"Zombie Prisoner",89,30713,null,null],[1201,"Rybio",98,48701,null,null],[1208,"Wander Man",120,111732,null,null],[1253,"Gargoyle",100,9233,null,null],

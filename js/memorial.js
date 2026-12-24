@@ -1,10 +1,10 @@
 // ---- Memorial dungeons tab: the Jellostone tracker (fragments and stones you have, the stone being crafted and when it's ready), the
-// Expedition, Contingent and Conqueror pieces you want and what they still need, the memorial dungeons and their rewards, and the
+// Expedition, Expeditionary Force and Conqueror pieces you want and what they still need, the memorial dungeons and their rewards, and the
 // memorial gear's enchants (data/memorial.js). Saved per account in state.jello: frag / stone {item id: count}, craft {id: Jellostone,
 // due: ms} or none, want [MEM_LADDER keys], crystals (Faintly Glowing Crystals you have) ----
 const DAY_MS=864e5,WEEKDAY=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const jello=()=>state.jello;
-// future content: the Contingent and Conqueror gear, not out on Global yet. Hidden by default, per device like full width (Settings
+// future content: the Conqueror gear, not out on Global yet. Hidden by default, per device like full width (Settings
 // menu): while hidden, the card is too (the root's "future" class) and its ticked pieces stay saved but don't count
 const KEY_FUTURE="rozero-farm-planner-future";
 let SHOW_FUTURE=(()=>{try{return localStorage.getItem(KEY_FUTURE)==="1"}catch(e){return false}})();
@@ -61,26 +61,29 @@ function renderJello(){const J=jello(),now=Date.now(),wd=new Date(now).getDay(),
     <td class="name">${memUses({...x,crystals:EXPEDITION_CRYSTALS})}</td></tr>`).join("");
   $("expCrystals").value=J.crystals||"";
   $("expCryNote").textContent=cry?`${fmtN(cry)} ${EXPEDITION_CRYSTALS[1]} for the Expedition pieces you want (${EXPEDITION_CRYSTALS[2]} each)${cry>(J.crystals||0)?`: ${fmtN(cry-(J.crystals||0))} to go`:": you have them"}.`:"";
-  renderLater();renderEnchants()}
-// the Contingent or Conqueror pieces, by the rung picked (data/memorial.js LATER_RUNGS), and the crystals the ones you want take
-function renderLater(){const J=jello(),r=LATER_RUNGS[$("laterRung").value]||LATER_RUNGS.contingent;
-  $("laterRows").innerHTML=r.pieces.map(x=>{const on=J.want.includes(x.name);
-    return `<tr${on?' class="sel"':""}><td><input type="checkbox" data-jwant="${esc(x.name)}"${on?" checked":""} aria-label="Want ${esc(x.name)}"></td>
-    <td class="name">${esc(x.name)}</td><td>${x.branch}</td><td class="name">${memName(x.from)}</td><td class="name">${memUses({...x,crystals:r.crystals})}</td></tr>`}).join("");
-  const later=memCrystals().filter(([c])=>c!==EXPEDITION_CRYSTALS);
-  $("laterCryNote").textContent=later.length?`For the Contingent and Conqueror pieces you want: ${later.map(([c,n])=>`${fmtN(n)} ${c[1]}`).join(", ")}.`:""}
+  renderForce();renderLater();renderEnchants()}
+// a piece's row on the Expeditionary Force and Conqueror cards: its tick, branch and what it's made from (key: its item id, else its name)
+const rungRow=(x,crystals)=>{const key=x.id||x.name,on=jello().want.includes(key);
+  return `<tr${on?' class="sel"':""}><td><input type="checkbox" data-jwant="${esc(key)}"${on?" checked":""} aria-label="Want ${esc(x.name)}"></td>
+    <td class="name">${memName([x.id,x.name])}</td><td>${x.branch}</td><td class="name">${memName(x.from)}</td><td class="name">${memUses({...x,crystals})}</td></tr>`};
+// "100 Crystal of Blue Light for the Expeditionary Force pieces you want.", or nothing when you want none
+const rungCrystals=(crystals,rung)=>{const c=memCrystals().find(([x])=>x===crystals);return c?`${fmtN(c[1])} ${crystals[1]} for the ${rung} pieces you want.`:""};
+function renderForce(){$("forceRows").innerHTML=EXPEDITIONARY.map(x=>rungRow(x,EXPEDITIONARY_CRYSTALS)).join("");
+  $("forceCryNote").textContent=rungCrystals(EXPEDITIONARY_CRYSTALS,"Expeditionary Force")}
+function renderLater(){const r=LATER_RUNGS.conqueror;
+  $("laterRows").innerHTML=r.pieces.map(x=>rungRow(x,r.crystals)).join("");$("laterCryNote").textContent=rungCrystals(r.crystals,r.name)}
 // an item with its icon, opening its details (a reward line with no item id, just its text)
 const memName=([id,name])=>id?`${itemIcon(id,1,"il")}${infoLink(infoKind(id),id,name)}`:esc(name);
 // an item in a reward list, with how many
 const memItem=([id,name,n])=>`${memName([id,name])}${n?` <span class="note">${esc(n)}</span>`:""}`;
-function renderMemorials(){
+function renderMemorials(){const box=l=>l.length?l.map(x=>`<div>${memItem(x)}</div>`).join(""):'<span class="muted">not known yet</span>';
   $("memRows").innerHTML=MEMORIALS.map(m=>`<tr><td class="name"><b>${esc(m.name)}</b></td><td>${m.lv}</td><td class="name">${esc(m.npc)}<div>${naviTag(m.at)}</div></td>
-    <td class="name">${m.normal.map(x=>`<div>${memItem(x)}</div>`).join("")}</td><td class="name">${m.hard?m.hard.map(x=>`<div>${memItem(x)}</div>`).join(""):"–"}</td></tr>`).join("");
+    <td class="name">${box(m.normal)}</td><td class="name">${m.hard?box(m.hard):"–"}</td></tr>`).join("");
   $("memNpcs").innerHTML=MEM_NPCS.map(([n,at,what])=>`<tr><td class="name"><b>${esc(n)}</b></td>
     <td>${[].concat(at).map(a=>`<div>${naviTag(a)}</div>`).join("")}</td><td class="name">${esc(what)}</td></tr>`).join("")}
 // each Job Essence a gear's +9 armor rolls: {x: the essence, v: its %}
 const memEssences=g=>{const m=MEM_ESSENCE[g];return ESSENCES.filter(x=>x.tier===m.tier).map(x=>({x,v:m.lv[/Lv\.(\d)$/.exec(x.name)[1]]})).filter(e=>e.v)};
-const ENCH_HINT="One random enchant in card slot 4 for 100,000 zeny. Reset: 10,000,000 zeny (70%) or a Zelstar.";
+const ENCH_HINT="One random enchant in card slot 4 for 100,000 zeny. Reset: 100,000 zeny (about 30% to break the piece) or a Zelstar (safe).";
 function renderEnchants(){const g=$("enchGear").value||"expedition",veg=g==="veggie";$("enchPool").disabled=veg;
   $("enchHint").textContent=veg?`One random line in card slot 4, on the one you're wearing, for ${fmtN(VEGGIE_ENCHANT.mats[0][2])} ${VEGGIE_ENCHANT.mats[0][1]} and ${fmtN(VEGGIE_ENCHANT.zeny)} zeny: ${VEGGIE_ENCHANT.ok}% success (other Zero servers report a failure breaks it). Reset: ${fmtN(VEGGIE_ENCHANT.reset)} zeny, also ${VEGGIE_ENCHANT.ok}%. No chances per line yet.`:ENCH_HINT;
   if(veg){$("enchFxHead").hidden=true;$("enchEssences").innerHTML=`For ${VEGGIE_ENCHANT.gear.map(memName).join(" or ")}.`;
@@ -105,11 +108,11 @@ $("jelloCard").addEventListener("click",e=>{const J=jello(),b=e.target.closest("
     J.frag[f]-=JELLO_PER_STONE;J.craft={id:j.stone[0],due:Date.now()+JELLO_CRAFT_DAYS*DAY_MS};jelloSave();return}
   if(d.jcollect!=null&&J.craft){J.stone[J.craft.id]=(J.stone[J.craft.id]||0)+1;delete J.craft;jelloSave();showToast("Jellostone collected");return}
   if(d.jcancel!=null&&J.craft){const j=JELLO.find(x=>x.stone[0]===J.craft.id);J.frag[j.frag[0]]=(J.frag[j.frag[0]]||0)+JELLO_PER_STONE;delete J.craft;jelloSave()}});
-$("expCard").addEventListener("change",e=>{const J=jello();
-  if(e.target.dataset.jwant){const k=e.target.dataset.jwant,id=/^\d+$/.test(k)?+k:k;J.want=J.want.filter(x=>x!==id);if(e.target.checked)J.want.push(id);jelloSave();return}
+// ticking a piece you want, on any of the three upgrade cards
+const wantTick=e=>{const k=e.target.dataset.jwant;if(!k)return false;const J=jello(),id=/^\d+$/.test(k)?+k:k;J.want=J.want.filter(x=>x!==id);if(e.target.checked)J.want.push(id);jelloSave();return true};
+$("expCard").addEventListener("change",e=>{const J=jello();if(wantTick(e))return;
   if(e.target.id==="expCrystals"){J.crystals=Math.max(0,Math.round(num(e.target.value)));jelloSave()}});
-$("laterCard").addEventListener("change",e=>{if(e.target.id==="laterRung"){renderLater();return}
-  if(e.target.dataset.jwant){const J=jello(),k=e.target.dataset.jwant;J.want=J.want.filter(x=>x!==k);if(e.target.checked)J.want.push(k);jelloSave()}});
+$("forceCard").addEventListener("change",wantTick);$("laterCard").addEventListener("change",wantTick);
 $("enchCard").addEventListener("change",e=>{if(e.target.id==="enchGear"||e.target.id==="enchPool")renderEnchants()});
 (function setupFuture(){const btn=$("futureBtn");
   const set=v=>{SHOW_FUTURE=v;document.documentElement.classList.toggle("future",v);btn.setAttribute("aria-pressed",String(v));btn.querySelector("span").textContent=`Future content: ${v?"shown":"hidden"}`};

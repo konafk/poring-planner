@@ -460,7 +460,7 @@ function mvpDiscordOne(key){const m=MVP_BY_KEY.get(key),now=Date.now(),u=t=>Math
 // normal / n / pve (typos starting with "nor" too) or pvp / pk ----
 const MVP_NICK={1086:["gtb","golden bug","bug","golden thief"],1150:["moonie","moonlight","mf","moon","moonlight flower"],1046:["dopple","doppel","dop","doppleganger","doppelganger"],
   1087:["oh","orc hero","ork hero","hero"],1190:["ol","orc lord","ork lord","lord"],1038:["osi","osiris"],1511:["amon","amon ra","amonra","ar"],1039:["bapho","baph","baphomet"],
-  1147:["maya"],1159:["phree","phreeoni","phre"],1389:["drac","dracula"]};
+  1147:["maya"],1159:["phree","phreeoni","phre"],1389:["drac","dracula"],1251:["stormy","storm knight"],1252:["hati","garm"]};
 const mvpNorm=t=>String(t).toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
 // each nickname (and each MVP's own name) → its monster id, longest first so "orc hero" wins over "hero"
 const mvpNicks=()=>{const ids=[...new Set(MVP_LIST.map(m=>m.id))],out=[];

@@ -496,11 +496,11 @@ function renderBest(){
   renderSpots();syncFarm();
 }
 // ---- render: Where to farm, by zeny ----
-// the memorial items' names (data/memorial.js): reward boxes, Jello Fragments, Jellostones, the Subjugation Team / Expedition gear,
-// Mithril and the Oath rings and earrings
+// the memorial items' names (data/memorial.js): reward boxes, Jello Fragments, Jellostones, the Subjugation Team, Expedition and
+// Expeditionary Force gear, Mithril and the Oath rings and earrings
 const MEM_ITEMN={};
 if(typeof JELLO!=="undefined")[...MEMORIALS.flatMap(m=>[...m.normal,...(m.hard||[])]),...JELLO.flatMap(j=>[j.frag,j.stone]),JELLO_BOX,
-  EXPEDITION_CRYSTALS,...EXPEDITION.flatMap(x=>[[x.id,x.name],x.from]),...MEM_CRAFTS.flatMap(x=>[[x.id,x.name],...x.mats])].forEach(([id,name])=>{if(id)MEM_ITEMN[id]=name});
+  EXPEDITION_CRYSTALS,...EXPEDITION.flatMap(x=>[[x.id,x.name],x.from]),EXPEDITIONARY_CRYSTALS,...EXPEDITIONARY.map(x=>[x.id,x.name]),...MEM_CRAFTS.flatMap(x=>[[x.id,x.name],...x.mats])].forEach(([id,name])=>{if(id)MEM_ITEMN[id]=name});
 const CLIENT_ITEM=typeof CLIENT_ITEMS!=="undefined"?CLIENT_ITEMS:{};
 // drops first, then the recipe, memorial, recovery and skill item tables, then the client's catalog, for the items no monster drops
 const itemName=id=>ITEMN[id]||(typeof RECIPE_ITEMN!=="undefined"&&RECIPE_ITEMN[id])||MEM_ITEMN[id]||(RECOVERY[id]||{}).name||(CONSUM[id]||[])[0]
@@ -562,7 +562,8 @@ const slotKind=s=>s.startsWith("head")?"head":s.startsWith("accessory")?"accesso
 const MKT_CARDS={};
 const cardsFor=g=>{const ks=[...new Set((g.slot||[]).map(slotKind))].sort().join();return MKT_CARDS[ks]||(MKT_CARDS[ks]=(typeof CARDS!=="undefined"?CARDS:[])
   .filter(c=>(c.slot||[]).some(x=>ks.split(",").includes(slotKind(x)))).sort((a,b)=>a.name.localeCompare(b.name)))};
-const memKind=g=>{const m=/^(Subjugation|Expedition)/.exec(g.name||""),s=g.slot||[],part=s.includes("armor")?"armor":s.includes("garment")?"garment":s.includes("footgear")?"shoes":null;
+// (not Expeditionary Force gear: which lines it gets isn't known)
+const memKind=g=>{const m=/^(Subjugation|Expedition)\b/.exec(g.name||""),s=g.slot||[],part=s.includes("armor")?"armor":s.includes("garment")?"garment":s.includes("footgear")?"shoes":null;
   return m&&part&&typeof MEM_ENCHANT!=="undefined"?{set:m[1].toLowerCase(),part}:null};
 const enchantsFor=g=>{const k=g&&memKind(g);if(!k)return [];const P=MEM_ENCHANT[k.set];return [...new Set([...P.low,...P[k.part]].map(x=>x[0]).filter(x=>x!=="essence"))]};
 const EGGS=()=>typeof TAMING_EGGS!=="undefined"?TAMING_EGGS:[];
