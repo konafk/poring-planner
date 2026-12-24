@@ -42,7 +42,7 @@ const staleTabs = async () => {
   for (const [at, edit, back] of edits) {
     await go(at); edit();
     const ks = [...new Set([...document.querySelectorAll("[data-tabbtn]")].map(b => b.dataset.tabbtn))].filter(k => k !== "mvp" && k !== "daily"), shown = {};   // those two have clocks
-    if (back) ks.reverse();                                          // Session and Reference before Character: each shares a card with it
+    if (back) ks.reverse();                                          // Reference before Character: they share a card
     for (const k of ks) { await go(k); shown[k] = text(k); }
     // from scratch: every card, whatever tabs TAB_CARDS gives it. After all the tabs were read, as it brings the other tabs' cards up to date too
     for (const k of ks) { await go(k); TAB_CARDS.forEach(x => x.at = null); renderAll(); drawCards(null); if (text(k) !== shown[k]) stale.push(`${k} after an edit on ${at}`); }

@@ -1,6 +1,6 @@
 // ---- what the character's skills, buffs, food, gear and stats come to ----
 // Data tables and the steps that turn a saved character into the numbers the model (js/model.js) works with: deriveChar at the end runs
-// them in order. No page elements here: the cards that show and change these are in js/build-ui.js, js/skills.js and js/events.js
+// them in order. No page elements here: the cards that show and change these are in js/char.js, js/buffs.js, js/skills.js and js/build-ui.js
 const calcMob=()=>MOBS.find(m=>m.id===(SET().calcMobId||cur().mobIds[0]));
 // the NPC shops that sell it (data/shops.js): [[shop name, [[map, x, y], ...], price, the quest that opens it or undefined], ...],
 // and the cheapest one's price

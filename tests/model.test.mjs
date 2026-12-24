@@ -5133,4 +5133,17 @@ t("a redraw draws the open tab's cards, and opening another tab draws the ones i
   assert.ok(r.ref.length && r.shared.every(i => r.char.includes(i)));
 });
 
+t("every box of a character's field is on the page once, shows the field and is empty at 0 where it should be", () => {
+  const f = JSON.parse(run("JSON.stringify({t:CHAR_TEXT,n:CHAR_NUMS,z:CHAR_NUMS0,a:Object.keys(ATK_FIELDS)})")), all = [...f.t, ...f.n, ...f.z, ...f.a];
+  assert.equal(new Set(all).size, all.length);
+  for (const id of all) assert.equal(html.split(`id="${id}"`).length, 2, `#${id}`);
+  // a page that keeps its elements, unlike the stand-in
+  const r = JSON.parse(run(`(()=>{const c={...C(),st:{}},el={},get=document.getElementById;document.getElementById=id=>el[id]=el[id]||{};[...CHAR_TEXT,...CHAR_NUMS,...CHAR_NUMS0].forEach((k,i)=>c[k]=CHAR_TEXT.includes(k)?"1+"+i:i+1);
+    const read=()=>Object.fromEntries([...CHAR_TEXT,...CHAR_NUMS,...CHAR_NUMS0].map(k=>[k,$(k).value]));
+    try{syncFields(c);const full=read();[...CHAR_NUMS,...CHAR_NUMS0].forEach(k=>c[k]=0);syncFields(c);return JSON.stringify({full,zero:read()})}finally{document.getElementById=get}})()`));
+  [...f.t, ...f.n, ...f.z].forEach((k, i) => assert.equal(String(r.full[k]), f.t.includes(k) ? "1+" + i : String(i + 1), k));
+  for (const k of f.n) assert.equal(String(r.zero[k]), "0", k);
+  for (const k of f.z) assert.equal(r.zero[k], "", k);
+});
+
 console.log(`${n} tests passed`);
