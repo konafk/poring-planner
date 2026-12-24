@@ -138,6 +138,12 @@ EXCHANGES.update({6635: (*YAKT, [[1002357, 30], [25399, 10]], "Exchange with Zel
 # 5 Apple, 2 Gleaming Pebble, 2 Nordium Fragment; "please come back tomorrow"). After it Brewer Telsa sells more (data/shops.js)
 BURKEL = ("Brewer Burkel", "nordfeld 205,142")
 EXCHANGES.update({107452: (*BURKEL, [[507, 5], [512, 5], [1002995, 2], [1002996, 2]], "Nordfeld: Special Beer! daily quest", "Misc")})
+# The Wrapping Attendant's "Gemstone Pouch Exchange" (since 24 December 2026): a pouch of 500 for 500 of that gemstone, no zeny. The shop as
+# seen in game (the user's screenshot, 24 December 2026). One stands by the item shop of any major town: written with Payon's, where navi_npc.lub has it (Morocc's is at 143,101)
+WRAP = ("Wrapping Attendant", "payon 163,96")
+EXCHANGES.update({100192: (*WRAP, [[717, 500]], "Gemstone Pouch Exchange", "Misc"),
+                  100193: (*WRAP, [[715, 500]], "Gemstone Pouch Exchange", "Misc"),
+                  100194: (*WRAP, [[716, 500]], "Gemstone Pouch Exchange", "Misc")})
 # a second NPC for an item EXCHANGES already has: [(item id, (NPC, where, what it takes, its menu, category))]
 EXCHANGES_ALSO = [(984, (*KANT, [[756, 5]], "Process refining stones", "Forging")),
                   (985, (*KANT, [[757, 5]], "Process refining stones", "Forging")),
