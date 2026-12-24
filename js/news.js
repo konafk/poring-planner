@@ -1,5 +1,16 @@
 // ---- What's new tab: the latest game update's highlights (data/news.js). The floors draw their monsters from the spawn data the
 // planner uses (MAPMOBS), every bar on one scale; monster and card names open the details popup, map names the Map card ----
+// text as HTML, with each spot in it, "(xmas 131, 153)", as a Navigation command a click copies: /navi xmas 131/153
+const NEWS_AT=/\(([a-z][a-z0-9_]+) (\d+), (\d+)\)/g,newsAt=(_,mp,x,y)=>naviCopy(naviCmd(`${mp} ${x} ${y}`));
+// a monster or item named in the text, "{mob:1243|Sasquatch}", as its icon and name, opening its details (the icon stays with the first word)
+const newsRefs=h=>h.replace(/\{(mob|item):(\d+)\|([^{}| ]+)([^{}|]*)\}/g,(_,kind,id,nm,rest)=>`<a href="#" class="newsRef" data-info="${kind}:${id}"><span>${kind==="mob"?mobIcon(+id,.7,"il"):itemIcon(+id,1,"il")}${nm}</span>${rest}</a>`);
+const newsText=t=>newsRefs(esc(t).replace(NEWS_AT,newsAt));
+// a title (a row's or a group's) goes without its spots: they're the first line of what's under it, each with its place when there are
+// several ("Payon /navi payon 177/107 · Morroc /navi morocc 167/97")
+const newsTitle=t=>newsRefs(esc(t.replace(NEWS_AT,"").replace(/ +(?=[ ,:]|$)/g,"")));
+const newsSpots=t=>{const at=[...t.matchAll(NEWS_AT)];
+  return at.map((m,i)=>{const from=i?at[i-1].index+at[i-1][0].length:0,place=t.slice(from,m.index).split(/ · | and /).pop().trim();
+    return (at.length>1&&place?esc(place)+" ":"")+newsAt(...m)}).join(" · ")};
 const newsUpdate=n=>ROADMAP.find(u=>u.name===n.name);
 // an item's icon and name, opening its details (the costume tag left off: the group says what they are); gear itemName doesn't know passes its name
 const newsItemLink=(id,nm)=>`<a href="#" data-info="item:${id}">${itemIcon(id,1,"il")}${esc((nm||itemName(id)).replace(/^\[Costume\] /,""))}</a>`;
@@ -32,11 +43,11 @@ function renderNews(){
   // the card with bossGroup lists the field bosses' cards first: the client's text, which floor and boss
   const bossRows=()=>n.bosses.map(([nm,lv,mp,card])=>{const c=itemInfo(card),fl=(n.floors.find(f=>f[0]===mp)||[])[1];return [[card],`${nm} Card`,`${fl?fl+", ":""}from ${nm} (Lv ${lv}).${c&&c.t?" "+c.t:""}`]});
   const card=cb=>{const groups=cb.bossGroup?[[cb.bossGroup,bossRows()],...cb.groups]:cb.groups;
-    return `<section class="card newsCollabCard" id="${cb.id}" data-tab="news"><h2>${esc(cb.name)}</h2>${cb.intro?`<p class="note newsIntro">${esc(cb.intro)}</p>`:""}
-    <div class="newsCollab">${groups.map(([g,rows])=>`<div class="newsGrp"><div class="secHead">${esc(g)}</div><div class="newsList">${rows.map(([ids,nm,t])=>`<div class="newsItem"><b>${ids.length?ids.map(id=>newsItemLink(id,ids.length===1&&nm)).join("<br>"):esc(nm)}</b><span>${esc(t)}</span></div>`).join("")}</div></div>`).join("")}</div></section>`};
+    return `<section class="card newsCollabCard" id="${cb.id}" data-tab="news"><h2>${esc(cb.name)}</h2>${cb.intro?`<p class="note newsIntro">${newsText(cb.intro)}</p>`:""}
+    <div class="newsCollab">${groups.map(([g,rows])=>`<div class="newsGrp"><div class="secHead">${newsTitle(g)}</div>${newsSpots(g)?`<div class="note newsSpots">${newsSpots(g)}</div>`:""}<div class="newsList">${rows.map(([ids,nm,t])=>`<div class="newsItem"><b>${ids.length?ids.map(id=>newsItemLink(id,ids.length===1&&nm)).join("<br>"):newsTitle(nm)}</b><span>${[ids.length?"":newsSpots(nm),newsText(t)].filter(Boolean).join("<br>")}</span></div>`).join("")}</div></div>`).join("")}</div></section>`};
   // the floors card is in the page: it goes back by the head while the sections are drawn again, then into its section
   const fl=$("newsFloorsCard");$("newsHead").after(fl);document.querySelectorAll(".newsSec").forEach(el=>el.remove());
-  fl.insertAdjacentHTML("afterend",secs.map(([k,nm,intro])=>`<section class="newsSec" id="newsSec-${esc(k)}" data-tab="news"><div class="newsSecHead"><h2>${esc(nm)}</h2>${intro?`<p>${esc(intro)}</p>`:""}</div>
+  fl.insertAdjacentHTML("afterend",secs.map(([k,nm,intro])=>`<section class="newsSec" id="newsSec-${esc(k)}" data-tab="news"><div class="newsSecHead"><h2>${esc(nm)}</h2>${intro?`<p>${newsText(intro)}</p>`:""}</div>
     ${(n.cards||[]).filter(cb=>cb.sec===k).map(card).join("")}</section>`).join(""));
   const home=secs.find(x=>x[3]);if(home)$("newsSec-"+home[0]).querySelector(".newsSecHead").after(fl);
   // each section folds from its heading, remembered like a card (state.collapsed, by "news:" and its name)

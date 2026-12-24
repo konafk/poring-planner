@@ -64,8 +64,9 @@ const skillJobs=slug=>{if(SKILL_JOBS[slug])return SKILL_JOBS[slug];let name=slug
 const recipeSkill=r=>{if(r.book)return `Uses ${itemName(r.book)}`;const slug=recipeSkillOf(r);if(!slug)return"";const {name,jobs}=skillJobs(slug);return `${name} skill${jobs.length?` · ${jobs.join(", ")}`:""}`};
 const recipeNpc=r=>r.npc?`${r.npc[0]}${recipeQuest(r)} · ${r.npc[1]}${r.start?` · starts with ${r.start[0]} · ${r.start[1]}`:""}`:"";
 // a place as the game's Navigation command (/navi prontera 50/293): a click copies it, to paste in the game's chat
+const naviCopy=cmd=>`<a href="#" class="navi mono" data-copynavi="${esc(cmd)}" title="Copy it, then paste it in the game's chat: the Navigation shows you the way">${esc(cmd)}</a>`;
 const recipeNaviAt=place=>{const at=String(place||"").replace(","," "),cmd=at?naviCmd(at):"";
-  return cmd?` · <a href="#" class="navi mono" data-copynavi="${esc(cmd)}" title="Copy it, then paste it in the game's chat: the Navigation shows you the way">${esc(cmd)}</a>`:""};
+  return cmd?` · ${naviCopy(cmd)}`:""};
 // the same as HTML, each place as a link
 const recipeNpcHtml=r=>r.npc?`${esc(r.npc[0])}${recipeQuest(r)}${recipeNaviAt(r.npc[1])}${r.start?`<br>starts with ${esc(r.start[0])}${recipeNaviAt(r.start[1])}`:""}`:"";
 document.addEventListener("click",async e=>{const a=e.target.closest&&e.target.closest("[data-copynavi]");if(!a)return;e.preventDefault();const t=a.dataset.copynavi;
