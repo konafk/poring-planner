@@ -112,7 +112,7 @@ const MEM_CRAFTS=[
 {id:28570,name:"Ring of Blue Oath",npc:MEM_CRAFT_NPC,mats:[[25459,"Sapphire of the Blue Sea",15],[25430,"Mithril",10]]},
 {id:28571,name:"Red Oath Ring",npc:MEM_CRAFT_NPC,mats:[[25460,"Ruby Soaked in Blood",15],[25430,"Mithril",10]]}];
 // the enchant in card slot 4 of Subjugation Team and Expedition armor, garments and shoes (Enchant Association staff, prt_in 135 35
-// for Subjugation Team gear, prt_in 135 28 for Expedition and, since 24 December 2026, Expeditionary Force gear, which takes one in card slot 3 too): 100,000 zeny for one random
+// for 1st-job essences, prt_in 135 28 for 2nd-job ones; since 24 December 2026 also Expeditionary Force gear, which takes one in card slot 3 too): 100,000 zeny for one random
 // line; a reset is 100,000 zeny (about 30% to break the piece) or a Zelstar (their dialogue). Its pool depends on the gear and on
 // refine: MEM_ENCHANT[gear][pool] = [[line, %], …]; "essence" rows are the Job Essences, together (see MEM_ESSENCE)
 const MEM_STATS=["STR","AGI","VIT","INT","DEX","LUK"];
@@ -128,7 +128,7 @@ const MEM_ENCHANT={
    shoes:memPool(7.58,3.57,4.90,4.90,4.90,4.90,[[50,4.90],[100,3.50],[200,2.60],[300,1.70],[400,0.80]]),
    armor:[...memPool(5.25,4.90,4.28,4.28,4.28,4.28,[[50,5.25],[100,5.25],[200,5.25],[300,3.50],[400,0.805]]),["essence",1.925]]},
  // the Taiwan server's official table: slots 3 and 4 roll the same lines but for +9 armor, whose slot 3 (armor3) has no Job Essence.
- // On Global players report essences in both slots, the same one twice too (24 December 2026); slot 3's chance isn't known, so armor3 stays Taiwan's
+ // On Global both slots give essences (players' screenshots, 24 December 2026; the same one twice is reported); slot 3's chance isn't known, so armor3 stays Taiwan's
  expeditionary:{low:memPool(6.00,5.00,5.00,5.00,5.00,5.00,[[50,6.00],[100,5.00],[200,3.00]]),
    garment:memPool(7.13,0.89,3.48,3.48,3.48,3.48,[[50,10.70],[100,8.91],[200,7.58],[300,6.31],[400,4.46]]),
    shoes:memPool(7.58,3.57,4.90,4.90,4.90,4.90,[[50,4.90],[100,3.50],[200,2.60],[300,1.70],[400,0.80]]),
@@ -143,7 +143,9 @@ const VEGGIE_ENCHANT={gear:[[19238,"Poring Village Leek"],[19239,"Poring Village
 // the Job Essences on +9 armor (names and effects in data/essences.js), % each by essence level: Subjugation Team armor rolls a 1st
 // job's Lv 1; Expedition and Expeditionary Force armor roll a 2nd job's. What the essences here don't add up to in MEM_ENCHANT is the Ninja's, which the client doesn't have
 // (hidden on the page while Ninja isn't in the game)
-const MEM_ESSENCE={subjugation:{tier:1,lv:{1:2.03}},expedition:{tier:2,lv:{1:0.05,2:0.025}},expeditionary:{tier:2,lv:{1:0.1,2:0.05}}};
+// first: the 1st-job essence levels seen on it: the First Job Officer enchants Lv 70 to 99 gear too, with 1st-job essences (the officer's
+// dialogue), at chances nobody has given; whether Lv.2 ones come up isn't known
+const MEM_ESSENCE={subjugation:{tier:1,lv:{1:2.03}},expedition:{tier:2,lv:{1:0.05,2:0.025}},expeditionary:{tier:2,lv:{1:0.1,2:0.05},first:[1]}};
 // every NPC the tab's memorials, Jellostones, upgrades, crafts and enchants need, for the NPCs card: [name, where ("map x y", or a
 // list when there are several), what they do]
 const MEM_NPCS=[
@@ -154,8 +156,8 @@ const MEM_NPCS=[
 ["Memory Craftsman's Workshop","prontera 48 227","makes a Jellostone from 5 of its Jello Fragment, after a 3-day wait (one at a time)"],
 ["Stone Transmuter","prt_in 118 28","turns a Jellostone you have spare into another with a Zelstar (KP shop)"],
 ["Equipment Enhancer","prt_in 118 34","makes an Expedition piece from a Subjugation Team piece, 50 Faintly Glowing Crystal and Jellostones, and an Expeditionary Force piece from an Expedition piece, Crystal of Blue Light and Jellostones"],
-["Enchant Association staff","prt_in 135 35","enchants Subjugation Team armor, garments and shoes (card slot 4)"],
-["Enchant Association staff","prt_in 135 28","enchants Expedition armor, garments and shoes (card slot 4), and Expeditionary Force ones (card slots 3 and 4)"],
+["First Job Officer","prt_in 135 35","enchants Subjugation Team armor, garments and shoes, and Lv 70 to 99 memorial gear like the Second Job Officer, but a +9 armor can get a 1st-job essence"],
+["Second Job Officer","prt_in 135 28","enchants Expedition armor, garments and shoes (card slot 4), and Expeditionary Force ones (card slots 3 and 4); a +9 armor can get a 2nd-job essence"],
 ["Vegetable Enhancer","prt_fild05 174 238","enchants the Poring Village Leek or Carrot you're wearing (one line, card slot 4) for 50 Jellopy and 20,000 zeny, 70% success; resets it for 20,000 zeny, also 70%"],
 ["Thor's Flame",["prt_in 64 68","alberta_in 18 58","morocc_in 74 35","payon 143 169","geffen_in 102 176","aldeba_in 33 50"],"turns 10 Mithril Ore into a Mithril"],
 ["Mysterious Artisan","morocc_in 76 167","makes the Oath rings and the earrings from 15 of their gem and 10 Mithril, in a week or at once for 10 more Mithril"]];
