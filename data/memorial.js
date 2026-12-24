@@ -46,9 +46,10 @@ const EXPEDITION=[
 {id:28540,name:"Expedition Ring",from:[28539,"Subjugation Team's Ring"],stones:{25472:3}},
 {id:28541,name:"Expedition Magic Ring",from:[28539,"Subjugation Team's Ring"],stones:{25474:3}}];
 // Expeditionary Force gear (base Lv 80, patch of 24 December 2026): the Equipment Enhancer makes it from an Expedition piece, Crystal of Blue
-// Light and Jellostones, two ways to go from each piece, in four branches: melee, ranged, magic and healing. Names, ids and what it's made
-// of are the Global client's; its dialogue has no amounts (the server fills them in), so the 50 crystals and the stones are as reported
-// from other Zero servers (rAthena's Zero data), and the page says so. was: the name reported before the update, which a saved want list can
+// Light and Jellostones, two ways to go from each piece, in four branches: melee, ranged, magic and healing. Names, ids, the
+// crystal and the armor's and garments' stones are the Global client's; its dialogue names no stones for the shoes and accessories, and has
+// no amounts (the server fills them in; no other client table has them), so those are as reported from other Zero servers (rAthena's Zero
+// data), and the page says so. was: the name reported before the update, which a saved want list can
 // still hold (js/state.js). EXPEDITIONARY: id, name, from: [id, name], branch, stones: {Jellostone id: how many}, was
 const EXPEDITIONARY_CRYSTALS=[25475,"Crystal of Blue Light",50];
 const EXPEDITIONARY=[
