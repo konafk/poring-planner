@@ -1,7 +1,7 @@
 // Memorial dungeons, Jellostones and the memorial gear's upgrades and enchants. Made by hand; item names and ids as the Global
 // client has them.
 // MEMORIALS: one row per dungeon: name, lv (base level to enter), npc (who lets you in), at (where they stand), normal / hard: the
-// reward box, [item id or null, name, how many], [] when nobody knows it yet. A party of 7 or more gets more from Orc's Memory, Prontera Culvert and Ant Hell.
+// reward box, [item id or null, name, how many]; mobs: its monsters [id, name], the boss first. A party of 7 or more gets more from Orc's Memory, Prontera Culvert and Ant Hell.
 const MEMORIALS=[
 {name:"Poring Village",lv:30,npc:"Emily",at:"prt_fild05 145 235",
  normal:[[null,"Jello Fragment of the day (Jellostones card)","1"],[19239,"Poring Village Carrot","or"],[19238,"Poring Village Leek",""],
@@ -21,8 +21,14 @@ const MEMORIALS=[
  hard:[[25424,"Faintly Glowing Crystal",""],[757,"Rough Elunium",""],[756,"Rough Oridecon",""],[985,"Elunium",""],[984,"Oridecon",""],
    [25429,"Mithril Ore",""],
    [990,"Red Blood",""],[991,"Crystal Blue",""],[992,"Wind of Verdure",""],[993,"Green Live",""],[25460,"Ruby Soaked in Blood",""]]},
-// 24 December 2026; no reward boxes in the client or the notices yet: [] shows as not known
-{name:"Izlude Undersea Dungeon 2F",lv:80,npc:"Memorial Association Member",at:"prt_fild06 37 197",normal:[],hard:[]}];
+// 24 December 2026. The reward boxes are the Taiwan server's (its official notice for this dungeon, with the items' Global names; no amounts
+// given), which the user says Global shares; mobs: the five names the client got with it, the first the boss (no stats in the client)
+{name:"Izlude Undersea Dungeon 2F",lv:80,npc:"Memorial Association Member",at:"prt_fild06 37 197",
+ mobs:[[20081,"Deep-Sea Coelacanth"],[20085,"Deep-Sea Cornutus"],[20082,"Deep-Sea Marse"],[20083,"Deep-Sea Merman"],[20084,"Deep-Sea Obeaune"]],
+ normal:[[25424,"Faintly Glowing Crystal",""],[25476,"Red Magic Crystal",""],[23649,"Jellopy Fragment Box",""]],
+ hard:[[25424,"Faintly Glowing Crystal",""],[757,"Rough Elunium",""],[756,"Rough Oridecon",""],[985,"Elunium",""],[984,"Oridecon",""],
+   [25429,"Mithril Ore",""],
+   [990,"Red Blood",""],[991,"Crystal Blue",""],[992,"Wind of Verdure",""],[993,"Green Live",""],[25459,"Sapphire of the Blue Sea",""]]}];
 // Poring Village's reward has one Jello Fragment, which one by weekday (day: 1 Monday … 5 Friday; Saturday and Sunday give a Jellopy
 // Fragment Box instead). 5 of a fragment make its Jellostone at the Memory Craftsman's Workshop (prontera 48 227), with a 3-day wait.
 // JELLO: frag / stone: [item id, name]
@@ -47,9 +53,8 @@ const EXPEDITION=[
 {id:28541,name:"Expedition Magic Ring",from:[28539,"Subjugation Team's Ring"],stones:{25474:3}}];
 // Expeditionary Force gear (base Lv 80, patch of 24 December 2026): the Equipment Enhancer makes it from an Expedition piece, Crystal of Blue
 // Light and Jellostones, two ways to go from each piece, in four branches: melee, ranged, magic and healing. Names, ids, the
-// crystal and the armor's and garments' stones are the Global client's; its dialogue names no stones for the shoes and accessories, and has
-// no amounts (the server fills them in; no other client table has them), so those are as reported from other Zero servers (rAthena's Zero
-// data), and the page says so. was: the name reported before the update, which a saved want list can
+// crystal and the armor's and garments' stones are the Global client's; the amounts (its dialogue has none: the server fills them in) and the
+// shoes' and accessories' stones are the Taiwan server's, from its official notice for the dungeon, which Global shares (the user, 24 December 2026). was: the name reported before the update, which a saved want list can
 // still hold (js/state.js). EXPEDITIONARY: id, name, from: [id, name], branch, stones: {Jellostone id: how many}, was
 const EXPEDITIONARY_CRYSTALS=[25475,"Crystal of Blue Light",50];
 const EXPEDITIONARY=[
@@ -107,7 +112,7 @@ const MEM_CRAFTS=[
 {id:28570,name:"Ring of Blue Oath",npc:MEM_CRAFT_NPC,mats:[[25459,"Sapphire of the Blue Sea",15],[25430,"Mithril",10]]},
 {id:28571,name:"Red Oath Ring",npc:MEM_CRAFT_NPC,mats:[[25460,"Ruby Soaked in Blood",15],[25430,"Mithril",10]]}];
 // the enchant in card slot 4 of Subjugation Team and Expedition armor, garments and shoes (Enchant Association staff, prt_in 135 35
-// for Subjugation Team gear, prt_in 135 28 for Expedition and, since 24 December 2026, Expeditionary Force gear, whose pool isn't known): 100,000 zeny for one random
+// for Subjugation Team gear, prt_in 135 28 for Expedition and, since 24 December 2026, Expeditionary Force gear, which takes one in card slot 3 too): 100,000 zeny for one random
 // line; a reset is 100,000 zeny (about 30% to break the piece) or a Zelstar (their dialogue). Its pool depends on the gear and on
 // refine: MEM_ENCHANT[gear][pool] = [[line, %], …]; "essence" rows are the Job Essences, together (see MEM_ESSENCE)
 const MEM_STATS=["STR","AGI","VIT","INT","DEX","LUK"];
@@ -121,7 +126,13 @@ const MEM_ENCHANT={
  expedition:{low:memPool(6.00,5.00,5.00,5.00,5.00,5.00,[[50,6.00],[100,5.00],[200,3.00]]),
    garment:memPool(7.13,0.89,3.48,3.48,3.48,3.48,[[50,10.70],[100,8.91],[200,7.58],[300,6.31],[400,4.46]]),
    shoes:memPool(7.58,3.57,4.90,4.90,4.90,4.90,[[50,4.90],[100,3.50],[200,2.60],[300,1.70],[400,0.80]]),
-   armor:[...memPool(5.25,4.90,4.28,4.28,4.28,4.28,[[50,5.25],[100,5.25],[200,5.25],[300,3.50],[400,0.805]]),["essence",1.925]]}};
+   armor:[...memPool(5.25,4.90,4.28,4.28,4.28,4.28,[[50,5.25],[100,5.25],[200,5.25],[300,3.50],[400,0.805]]),["essence",1.925]]},
+ // the Taiwan server's official table: slots 3 and 4 roll the same lines but for +9 armor, whose slot 3 (armor3) has no Job Essence
+ expeditionary:{low:memPool(6.00,5.00,5.00,5.00,5.00,5.00,[[50,6.00],[100,5.00],[200,3.00]]),
+   garment:memPool(7.13,0.89,3.48,3.48,3.48,3.48,[[50,10.70],[100,8.91],[200,7.58],[300,6.31],[400,4.46]]),
+   shoes:memPool(7.58,3.57,4.90,4.90,4.90,4.90,[[50,4.90],[100,3.50],[200,2.60],[300,1.70],[400,0.80]]),
+   armor3:memPool(5.00,5.00,5.00,5.00,5.00,5.00,[[50,6.00],[100,5.00],[200,4.00],[300,3.00],[400,2.00]]),
+   armor:[...memPool(4.95,5.00,5.00,5.00,5.00,5.00,[[50,5.00],[100,5.00],[200,3.00],[300,2.00],[400,1.40]]),["essence",3.9]]}};
 // the Vegetable Enhancer's one enchant (card slot 4) on the Poring Village Leek or Carrot you're wearing (Global's Navigation has the
 // NPC; cost, lines and the 70% for enchant and reset from a player's report and Global's enchant window, with no chances per line;
 // that a failure breaks it is reported from other Zero servers): VEGGIE_ENCHANT: gear [[id, name]], cost (zeny, [[id, name, how many]]),
@@ -129,9 +140,9 @@ const MEM_ENCHANT={
 const VEGGIE_ENCHANT={gear:[[19238,"Poring Village Leek"],[19239,"Poring Village Carrot"]],zeny:20000,mats:[[909,"Jellopy",50]],ok:70,reset:20000,
   lines:[...MEM_STATS.map(s=>s+" +1"),"MaxSP +10","MaxSP +25","MaxSP +50","MaxHP +100","MaxHP +200"]};
 // the Job Essences on +9 armor (names and effects in data/essences.js), % each by essence level: Subjugation Team armor rolls a 1st
-// job's Lv 1; Expedition armor rolls a 2nd job's. What the essences here don't add up to in MEM_ENCHANT is the Ninja's, which the client doesn't have
+// job's Lv 1; Expedition and Expeditionary Force armor roll a 2nd job's. What the essences here don't add up to in MEM_ENCHANT is the Ninja's, which the client doesn't have
 // (hidden on the page while Ninja isn't in the game)
-const MEM_ESSENCE={subjugation:{tier:1,lv:{1:2.03}},expedition:{tier:2,lv:{1:0.05,2:0.025}}};
+const MEM_ESSENCE={subjugation:{tier:1,lv:{1:2.03}},expedition:{tier:2,lv:{1:0.05,2:0.025}},expeditionary:{tier:2,lv:{1:0.1,2:0.05}}};
 // every NPC the tab's memorials, Jellostones, upgrades, crafts and enchants need, for the NPCs card: [name, where ("map x y", or a
 // list when there are several), what they do]
 const MEM_NPCS=[
@@ -143,7 +154,7 @@ const MEM_NPCS=[
 ["Stone Transmuter","prt_in 118 28","turns a Jellostone you have spare into another with a Zelstar (KP shop)"],
 ["Equipment Enhancer","prt_in 118 34","makes an Expedition piece from a Subjugation Team piece, 50 Faintly Glowing Crystal and Jellostones, and an Expeditionary Force piece from an Expedition piece, Crystal of Blue Light and Jellostones"],
 ["Enchant Association staff","prt_in 135 35","enchants Subjugation Team armor, garments and shoes (card slot 4)"],
-["Enchant Association staff","prt_in 135 28","enchants Expedition armor, garments and shoes (card slot 4), and Expeditionary Force gear, whose lines and chances aren't known yet"],
+["Enchant Association staff","prt_in 135 28","enchants Expedition armor, garments and shoes (card slot 4), and Expeditionary Force ones (card slots 3 and 4)"],
 ["Vegetable Enhancer","prt_fild05 174 238","enchants the Poring Village Leek or Carrot you're wearing (one line, card slot 4) for 50 Jellopy and 20,000 zeny, 70% success; resets it for 20,000 zeny, also 70%"],
 ["Thor's Flame",["prt_in 64 68","alberta_in 18 58","morocc_in 74 35","payon 143 169","geffen_in 102 176","aldeba_in 33 50"],"turns 10 Mithril Ore into a Mithril"],
 ["Mysterious Artisan","morocc_in 76 167","makes the Oath rings and the earrings from 15 of their gem and 10 Mithril, in a week or at once for 10 more Mithril"]];

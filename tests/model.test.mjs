@@ -735,6 +735,7 @@ t("market: slots: cards that fit the gear, the memorial enchant, the Taming Ring
   assert.ok(run(`cardsFor(MKT_GEAR[${katar}]).every(c=>c.slot.includes("weapon"))&&cardsFor(MKT_GEAR[${katar}]).length>20`));
   assert.ok(run(`cardsFor(MKT_GEAR[28540]).every(c=>c.slot.some(s=>s.startsWith("accessory")))`));   // Expedition Ring: accessory cards
   assert.ok(run(`enchantsFor(MKT_GEAR[15221]).includes("STR +1")&&!enchantsFor(MKT_GEAR[15221]).includes("essence")`)); // Expedition's Armor
+  assert.ok(run(`enchantsFor(MKT_GEAR[15223]).includes("MaxHP +400")`));                              // Expeditionary Force Chain Mail
   assert.equal(run(`enchantsFor(MKT_GEAR[28540]).length+enchantsFor(MKT_GEAR[${katar}]).length`), 0); // rings and weapons have none
   assert.ok(run(`copyable("24966")&&!copyable("909")&&!copyable("4001")`));
   assert.equal(run(`newCopy("${katar}").c.length`), 2);
@@ -3939,10 +3940,10 @@ t("Stylist weapons and shields: worn in the Gear row, drawn in the moving previe
   assert.equal(app(`STY_COS.gear.shield.every(id=>COSTUME_LOOKS.items[id][0]==="s")&&STY_COS.gear.shield.length`), 15);   // two-handed weapons only under Weapon
   assert.equal(app(`JSON.stringify(styKindSlots("gear").map(([k])=>k))`), JSON.stringify(["upper", "middle", "lower", "weapon", "shield"]));
   app(`state.stylist.gear={};styWear("gear",1101);styWear("gear",460058)`);
-  assert.equal(app(`JSON.stringify(wornOf({gear:state.stylist.gear}))`), JSON.stringify({ head: [], robe: null, weapon: 2, shield: 1 }));
+  assert.equal(app(`JSON.stringify(wornOf({gear:state.stylist.gear}))`), JSON.stringify({ head: [], effects: [], robe: null, weapon: 2, shield: 1 }));
   app(`styWear("gear",1116)`);
   assert.equal(app("JSON.stringify(state.stylist.gear)"), JSON.stringify({ weapon: 1116, shield: 1116 }));
-  assert.equal(app(`JSON.stringify(wornOf({gear:state.stylist.gear}))`), JSON.stringify({ head: [], robe: null, weapon: 48, shield: null }));
+  assert.equal(app(`JSON.stringify(wornOf({gear:state.stylist.gear}))`), JSON.stringify({ head: [], effects: [], robe: null, weapon: 48, shield: null }));
   // drawn where the client has the sprite: on foot, the transcendent look (its job's), a Peco Peco's weapons but no shield, nothing on
   // the Halter Lead's mounts, a Mage's Guard but no Buckler
   const ok = (id, key, sex = "m") => app(`styCosOk(${id},{key:${JSON.stringify(key)},sex:"${sex}"})`);
@@ -3956,6 +3957,19 @@ t("Stylist weapons and shields: worn in the Gear row, drawn in the moving previe
   assert.equal(app(`JSON.stringify(hashStyle("#stylist/knight/hw1101/hs460058/hs1101").gear)`), JSON.stringify({ weapon: 1101, shield: 460058 }));
   // Start from my look brings the gear set's weapon and shield
   assert.equal(app(`JSON.stringify(wornFromSet({gear:{weapon:{id:1101},shield:{id:460058}}}).gear)`), JSON.stringify({ weapon: 1101, shield: 460058 }));
+});
+
+t("Stylist effect costumes: worn like the rest, each layer's keys played as the client does", () => {
+  const app = load({ stylist: { job: "Knight", cos: { lower: 20240, garment: 480097 } } });
+  assert.equal(app("JSON.stringify(wornOf(state.stylist).effects)"), "[149,150]");                      // Gift of Snow and Snow Powder
+  assert.equal(app("wornOf(state.stylist).robe"), null);
+  assert.equal(app("JSON.stringify([wornOf({cos:{garment:480803}}).head,wornOf({cos:{garment:480803}}).robe])"), "[[2828],null]"); // Shield of Scorn: a garment drawn as headgear
+  assert.ok(app("[20240,421063,480097,481037,420304,421071].every(i=>{const e=COSTUME_LOOKS.items[i];return e[0]==='e'&&COSTUME_LOOKS.effect[e[1]]&&LOOK_HAS['effect/'+e[1]]})"));
+  // a pose at frame 10 and what changes per frame from it, until the pose at 20, the last: shown there, gone after
+  const at = f => app(`JSON.stringify(fxLayer([[0,1],[[10,0,5,6,-4,4,-3,3,0,0,0,0,255],[10,1,1,0,0,0,0,0,0,3,0.5,2,-10],[20,0,15,6,-4,4,-3,3,0,0,0,20,155]],1],${f}))`);
+  assert.equal(at(9), "null");
+  assert.deepEqual(JSON.parse(at(12)), { i: 1, x: 7, y: 6, l: -4, r: 4, t: -3, b: 3, a: 4, o: 235 / 255 });
+  assert.equal(at(25), "null");
 });
 
 t("Stylist costumes: worn by slot, drawn on the look from the client's sheets", () => {
@@ -4398,6 +4412,14 @@ t("Jellostones: Expeditionary Force pieces count like the Expedition ones, Conqu
   run(`SHOW_FUTURE=false`);
   const r = load({ jello: { want: ["15221", "Contingent Mail", "Conqueror's Mail", "Nope", 909] } });
   assert.equal(r(`JSON.stringify(state.jello.want)`), JSON.stringify([15221, 15223, "Conqueror's Mail"]));
+});
+
+t("memorial enchants: every pool's chances add up to 100%, the Job Essences' too (the Ninja's with them)", () => {
+  assert.equal(run(`Object.entries(MEM_ENCHANT).flatMap(([g,ps])=>Object.entries(ps).filter(([,r])=>Math.abs(r.reduce((t,[,v])=>t+v,0)-100)>0.2).map(([p])=>g+" "+p)).join()`), "");
+  // Expeditionary Force armor: 26 essences at 0.1% (Lv.1) and 0.05% (Lv.2), 3.9% in all, the Ninja's two hidden
+  assert.equal(run(`memEssences("expeditionary").length`), 48);
+  assert.equal(run(`Math.round(memEssences("expeditionary").reduce((t,e)=>t+e.v,0)*100)/100`), 3.6);
+  assert.ok(run(`MEMORIALS.find(m=>m.lv===80).normal.some(x=>x[0]===25476)&&!/ none"/.test(mobIcon(20081))`));   // Red Magic Crystal, and the boss's picture
 });
 
 t("Expeditionary Force gear: its own lines, the +5 ones, and the set's from a combined refine of 25", () => {

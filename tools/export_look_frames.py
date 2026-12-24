@@ -3,7 +3,7 @@ each headgear, garment, weapon and shield, from your installed Ragnarok Zero cli
 
     python tools/export_look_frames.py                                  # client in C:\\Gravity\\RagnarokZero
     python tools/export_look_frames.py --client "D:\\Games\\RagnarokZero"
-    python tools/export_look_frames.py --only body                      # one kind: body, hair, head, robe, weapon or shield
+    python tools/export_look_frames.py --only body                      # one kind: body, hair, head, robe, weapon, shield or effect
 
 The sprites are the ones tools/export_sprites.py (bodies, hair) and tools/export_costume_sprites.py (headgear, garments, with the views
 in data/costumelooks.js) draw standing; here each one's SPR images go on a sheet and its ACT's frames are kept for the actions in
@@ -24,6 +24,11 @@ and the Halter Lead's mounts none), data\\sprite\\방패\\<job>\\<job>_<남|여>
 too; none mounted). Neither has an anchor: the client draws them from the feet, the body's place in each frame built in.
 Keys: body <job>-<m|f> (<job>+-<m|f> for the transcendent look, <job>~ / <job>+~ riding the Halter Lead's mount, <job>@ / <job>+@ a Peco Peco), hair <style>-<m|f>, head <view>-<m|f>, robe <view>-<job>-<m|f>, weapon
 <view>-<job>-<m|f>, shield <view>-<job>-<m|f>.
+Effect costumes (data/costumelooks.js's "e" items: Gift of Snow) are the client's own effect files, data\\texture\\effect\\<folder>\\<name>.str: layers
+of moving pictures, each with keyframes. effect/<id>: fps, max (the frames in a loop), img and sheet as above (a picture that's added to
+what's behind it has its black turned see-through), and layers [[picture ...], [key ...], added], a key [frame, type (0 a pose, 1 what
+changes per frame from it), x, y (from the effect's middle), left, right, top, bottom, picture, how pictures play, their speed, turn in
+degrees, opacity 0-255].
 Writes data/looks/index.js too (LOOK_FILES: which keys exist). Standard library only.
 """
 import base64, hashlib, json, os, struct, sys
@@ -33,6 +38,9 @@ import export_sprites  # noqa: E402
 from export_sprites import ROOT, BODIES, SEX, ONE_SEX, JOBS, PECO, spr_read, png_gray, pack  # noqa: E402
 from export_minimaps import DesGrf  # noqa: E402
 from export_costume_sprites import png_rgba, robe_spr, LUA, ACC, ROBE, WEAPON, SHIELD, SHIELD_NAMES  # noqa: E402
+from export_costume_sprites import hat_effects  # noqa: E402
+from export_icons import shrink  # noqa: E402
+from export_minimaps import bmp_rgba  # noqa: E402
 from lua51 import run, call  # noqa: E402
 
 # the client's action types, by the keys js/lookanim.js's LOOK_ACTS names them with ("attack" is the first of the three attack
@@ -142,6 +150,73 @@ def export(grf, path, indexed, out_js, png_dir, key, spr=None, pngs=None):
     return len(js) + (0 if indexed else len(data))
 
 
+def texture(b, added, tint=(255, 255, 255)):
+    """An effect's picture, a BMP or a TGA, in its layer's tint, as (w, h, RGBA); added: its brightness becomes its opacity, as it's added to what's behind."""
+    if b[:2] == b"BM":
+        w, h, rows = bmp_rgba(b); px = bytearray(v for r in rows for c in r for v in c)
+    else:
+        w, h, bpp, desc = struct.unpack_from("<HHBB", b, 12); n = bpp // 8; o = 18 + b[0]
+        if b[2] != 2:
+            raise ValueError("not a plain TGA")
+        px = bytearray(w * h * 4)
+        for y in range(h):
+            row = o + (y if desc & 0x20 else h - 1 - y) * w * n
+            for x in range(w):
+                s = row + x * n; px[(y * w + x) * 4:(y * w + x) * 4 + 4] = bytes([b[s + 2], b[s + 1], b[s], b[s + 3] if n == 4 else 255])
+    if tint != (255, 255, 255):
+        for c, v in enumerate(tint):
+            px[c::4] = bytes(x * v // 255 for x in px[c::4])
+    if added:
+        for k in range(0, len(px), 4):
+            m = max(px[k:k + 3])
+            px[k:k + 4] = bytes([*(v * 255 // m for v in px[k:k + 3]), m * px[k + 3] // 255]) if m and px[k + 3] else bytes(4)
+    return w, h, px
+
+
+def export_effect(grf, res, out_js, png_dir, key):
+    """Write one effect (res: its STR, under data\\texture\\effect\\) as data/looks/<key>.js and its sheet; its size, or None if the client lacks it."""
+    low = {n.lower(): n for n in grf.ents}
+    find = lambda f: low.get(("data\\texture\\effect\\" + f).lower())
+    if not find(res):
+        return None
+    b = grf.read(find(res)); folder = res.rsplit("\\", 1)[0]
+    if b[:4] != b"STRM":
+        return None
+    fps, last, count = struct.unpack_from("<3i", b, 8); p = 36
+    raw = []
+    for _ in range(count):
+        nt, = struct.unpack_from("<i", b, p); p += 4
+        tex = [b[p + 128 * i:p + 128 * i + 128].split(b"\0")[0].decode("cp949") for i in range(nt)]; p += 128 * nt
+        nk, = struct.unpack_from("<i", b, p); p += 4
+        keys = [struct.unpack_from("<2i2f8f8ff i 2f 4f 3i", b, p + 124 * i) for i in range(nk)]; p += 124 * nk
+        if keys:
+            tint = tuple(round(min(255, max(0, v))) for v in keys[0][24:27])   # a layer keeps one all through
+            raw.append((tex, keys, (keys[0][29] == 7, tint)))   # blend: source alpha, destination alpha (7: added) or 1 - source alpha (6)
+    # each picture once, no bigger than it's ever drawn
+    size = {}
+    for tex, keys, how in raw:
+        w = max(abs(k[13] - k[12]) for k in keys if k[1] == 0); h = max(abs(k[19] - k[16]) for k in keys if k[1] == 0)
+        for t in tex:
+            s = size.setdefault((t.lower(), how), [1, 1]); s[0] = max(s[0], w); s[1] = max(s[1], h)
+    num, sheet = {}, []
+    for (t, how), (w, h) in size.items():
+        im = texture(grf.read(find(folder + "\\" + t)), *how); W, H = min(im[0], round(w * 1.5)), min(im[1], round(h * 1.5))
+        num[t, how] = len(sheet); sheet.append(shrink(im, max(1, W), max(1, H)))
+    at, px, H = pack(sheet); data = png_rgba(export_sprites.SHEET_W, H, px)
+    r = lambda v: round(v, 3)
+    layers = [[[num[t.lower(), how] for t in tex],
+               [[k[0], k[1], r(k[2] - (320 if k[1] == 0 else 0)), r(k[3] - (240 if k[1] == 0 else 0)), r(k[12]), r(k[13]), r(k[16]), r(k[19]),
+                 r(k[20]), k[21], r(k[22]), r(k[23] * 360 / 1024), r(k[27])] for k in keys], int(how[0])] for tex, keys, how in raw]
+    out_png = os.path.join(png_dir, hashlib.sha1(data).hexdigest()[:16] + ".png")
+    os.makedirs(png_dir, exist_ok=True); os.makedirs(os.path.dirname(out_js), exist_ok=True)
+    open(out_png, "wb").write(data)
+    piece = {"img": [[*at[i], s[0], s[1]] for i, s in enumerate(sheet)], "fps": fps, "max": last, "layers": layers,
+             "sheet": os.path.relpath(out_png, ROOT).replace(os.sep, "/")}
+    js = "LOOKS_ADD(" + json.dumps(key) + "," + json.dumps(piece, separators=(",", ":")) + ");\n"
+    open(out_js, "w", encoding="utf-8", newline="\n").write(js)
+    return len(js) + len(data), out_png
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     client = sys.argv[sys.argv.index("--client") + 1] if "--client" in sys.argv else r"C:\Gravity\RagnarokZero"
@@ -150,9 +225,9 @@ def main():
     export_sprites.SHEET_W = 512
     js = lambda kind, key: os.path.join(ROOT, "data", "looks", kind, key + ".js")
     png = lambda kind: os.path.join(ROOT, "img", "looks", kind)
-    pngs = {"head": set(), "robe": set(), "weapon": set(), "shield": set()}  # the sheets each kind's pieces use
+    pngs = {"effect": set(), "head": set(), "robe": set(), "weapon": set(), "shield": set()}  # the sheets each kind's pieces use
     index_path = os.path.join(ROOT, "data", "looks", "index.js")
-    files = {"body": [], "hair": [], "head": [], "robe": [], "weapon": [], "shield": []}
+    files = {"body": [], "hair": [], "head": [], "robe": [], "weapon": [], "shield": [], "effect": []}
     if only and os.path.exists(index_path):          # keep the other kinds' lists
         s = open(index_path, encoding="utf-8").read()
         files.update(json.JSONDecoder().raw_decode(s, s.index("{", s.index("const LOOK_FILES=")))[0])
@@ -216,6 +291,14 @@ def main():
                     for sx, ko in SEX.items():
                         if kind == "body" and ONE_SEX.get(job, sx) == sx:
                             put("shield", f"{view}-{key}-{sx}", f"{SHIELD}{body}\\{body}_{ko}{SHIELD_NAMES[view]}", False)
+    if only in (None, "effect"):
+        s = open(os.path.join(ROOT, "data", "costumelooks.js"), encoding="utf-8").read()
+        looks = json.JSONDecoder().raw_decode(s, s.index("{", s.index("const COSTUME_LOOKS=")))[0]
+        table = hat_effects(grf); files["effect"] = []
+        for e in sorted({v for k, v in looks["items"].values() if k == "e"}):
+            got = export_effect(grf, table[e]["resourceFileName"], js("effect", str(e)), png("effect"), f"effect/{e}")
+            if got:
+                files["effect"].append(str(e)); pngs["effect"].add(got[1]); sizes["effect"] = sizes.get("effect", 0) + got[0]
     # the sheets no piece uses any more (and the ones from before they were named by their contents)
     for kind, used in pngs.items():
         if only in (None, kind) and os.path.isdir(png(kind)):
@@ -225,7 +308,7 @@ def main():
     with open(index_path, "w", encoding="utf-8", newline="\n") as f:
         f.write("// The Stylist's animated looks (tools/export_look_frames.py, from the game client): the pieces exported, by kind (body: <job>-<m|f>,\n"
                 "// \"<job>+\" the transcendent look, \"<job>~\" / \"<job>+~\" riding the Halter Lead's mount, \"<job>@\" / \"<job>+@\" a Peco Peco; hair: <style>-<m|f>; head: <headgear view>-<m|f>; robe: <garment view>-<job>-<m|f>; weapon /\n"
-                "// shield: <view>-<job>-<m|f>). Each is\n"
+                "// shield: <view>-<job>-<m|f>; effect: <effect id>). Each is\n"
                 "// data/looks/<kind>/<key>.js, loaded when the preview first shows it.\n")
         f.write("const LOOK_FILES=" + json.dumps(files, separators=(",", ":")) + ";\n")
     for k, n in sizes.items():

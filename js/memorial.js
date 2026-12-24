@@ -76,19 +76,21 @@ function renderLater(){const r=LATER_RUNGS.conqueror;
 const memName=([id,name])=>id?`${itemIcon(id,1,"il")}${infoLink(infoKind(id),id,name)}`:esc(name);
 // an item in a reward list, with how many
 const memItem=([id,name,n])=>`${memName([id,name])}${n?` <span class="note">${esc(n)}</span>`:""}`;
-function renderMemorials(){const box=l=>l.length?l.map(x=>`<div>${memItem(x)}</div>`).join(""):'<span class="muted">not known yet</span>';
-  $("memRows").innerHTML=MEMORIALS.map(m=>`<tr><td class="name"><b>${esc(m.name)}</b></td><td>${m.lv}</td><td class="name">${esc(m.npc)}<div>${naviTag(m.at)}</div></td>
+function renderMemorials(){const box=l=>l.map(x=>`<div>${memItem(x)}</div>`).join("");
+  $("memRows").innerHTML=MEMORIALS.map(m=>`<tr><td class="name"><b>${esc(m.name)}</b>${m.mobs?m.mobs.map(([id,n],i)=>`<div class="note">${mobIcon(id,.7,"il")}${esc(n)}${i?"":' <span class="pill">boss</span>'}</div>`).join(""):""}</td><td>${m.lv}</td><td class="name">${esc(m.npc)}<div>${naviTag(m.at)}</div></td>
     <td class="name">${box(m.normal)}</td><td class="name">${m.hard?box(m.hard):"–"}</td></tr>`).join("");
   $("memNpcs").innerHTML=MEM_NPCS.map(([n,at,what])=>`<tr><td class="name"><b>${esc(n)}</b></td>
     <td>${[].concat(at).map(a=>`<div>${naviTag(a)}</div>`).join("")}</td><td class="name">${esc(what)}</td></tr>`).join("")}
 // each Job Essence a gear's +9 armor rolls: {x: the essence, v: its %}
 const memEssences=g=>{const m=MEM_ESSENCE[g];return ESSENCES.filter(x=>x.tier===m.tier).map(x=>({x,v:m.lv[/Lv\.(\d)$/.exec(x.name)[1]]})).filter(e=>e.v)};
-const ENCH_HINT="One random enchant in card slot 4 for 100,000 zeny. Reset: 100,000 zeny (about 30% to break the piece) or a Zelstar (safe).";
-function renderEnchants(){const g=$("enchGear").value||"expedition",veg=g==="veggie";$("enchPool").disabled=veg;
+const ENCH_HINT="One random enchant in card slot 4 (Expeditionary Force gear: one in slot 3 too) for 100,000 zeny each. Reset: 100,000 zeny (about 30% to break the piece) or a Zelstar (safe).";
+function renderEnchants(){const g=$("enchGear").value||"expedition",veg=g==="veggie",sel=$("enchPool");sel.disabled=veg;
+  // Expeditionary Force armor at +9 has a pool of its own for slot 3
+  {const o=sel.querySelector('[value="armor3"]');if(o){o.hidden=o.disabled=!(MEM_ENCHANT[g]||{}).armor3;if(o.disabled&&sel.value==="armor3")sel.value="armor"}}
   $("enchHint").textContent=veg?`One random line in card slot 4, on the one you're wearing, for ${fmtN(VEGGIE_ENCHANT.mats[0][2])} ${VEGGIE_ENCHANT.mats[0][1]} and ${fmtN(VEGGIE_ENCHANT.zeny)} zeny: ${VEGGIE_ENCHANT.ok}% success (other Zero servers report a failure breaks it). Reset: ${fmtN(VEGGIE_ENCHANT.reset)} zeny, also ${VEGGIE_ENCHANT.ok}%. No chances per line yet.`:ENCH_HINT;
   if(veg){$("enchFxHead").hidden=true;$("enchEssences").innerHTML=`For ${VEGGIE_ENCHANT.gear.map(memName).join(" or ")}.`;
     $("enchRows").innerHTML=VEGGIE_ENCHANT.lines.map(l=>`<tr><td class="name">${esc(l)}</td><td>–</td></tr>`).join("");return}
-  const p=$("enchPool").value||"armor",rows=MEM_ENCHANT[g][p],armor=p==="armor";
+  const p=sel.value||"armor",rows=MEM_ENCHANT[g][p],armor=p==="armor";
   const line=(name,v,fx)=>`<tr><td class="name">${name}</td><td>${v}%</td>${armor?`<td class="name enchFx">${esc(fx)}</td>`:""}</tr>`;
   $("enchFxHead").hidden=!armor;
   // the essence row lists each Job Essence the client has; the Ninja's (the rest of the row's %) stay hidden while Ninja isn't in the game

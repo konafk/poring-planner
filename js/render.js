@@ -555,15 +555,14 @@ const mktGearOnly=id=>{const g=MKT_GEAR[id];return g&&!g.card?g:null};
 const mktSlot=g=>{const s=g.slot||[];return s.includes("weapon")?"weapon":s.includes("footgear")?"shoes":s.includes("garment")?"garment":s.includes("armor")?"armor":s[0]||""};
 const optTxt=x=>BUILD.optText(x.k,x.v); // the game's wording: "MHP +213", "ASPD +1%"
 // what's in a copy's slots: cards (one per card slot; a costume's one slot holds the enchant stone on it, data/stones.js), the slot 4
-// enchant of Subjugation Team and Expedition armor, garments and shoes (data/memorial.js MEM_ENCHANT, a line such as "STR +1"), and
+// enchant of Subjugation Team, Expedition and Expeditionary Force armor, garments and shoes (data/memorial.js MEM_ENCHANT, a line such as "STR +1"), and
 // the pet egg sealed in a Taming Ring (data/special.js)
 const TAMING_RING="24966";
 const slotKind=s=>s.startsWith("head")?"head":s.startsWith("accessory")?"accessory":s; // head cards fit any headgear, accessory cards either ring slot
 const MKT_CARDS={};
 const cardsFor=g=>{const ks=[...new Set((g.slot||[]).map(slotKind))].sort().join();return MKT_CARDS[ks]||(MKT_CARDS[ks]=(typeof CARDS!=="undefined"?CARDS:[])
   .filter(c=>(c.slot||[]).some(x=>ks.split(",").includes(slotKind(x)))).sort((a,b)=>a.name.localeCompare(b.name)))};
-// (not Expeditionary Force gear: which lines it gets isn't known)
-const memKind=g=>{const m=/^(Subjugation|Expedition)\b/.exec(g.name||""),s=g.slot||[],part=s.includes("armor")?"armor":s.includes("garment")?"garment":s.includes("footgear")?"shoes":null;
+const memKind=g=>{const m=/^(Subjugation|Expeditionary|Expedition)\b/.exec(g.name||""),s=g.slot||[],part=s.includes("armor")?"armor":s.includes("garment")?"garment":s.includes("footgear")?"shoes":null;
   return m&&part&&typeof MEM_ENCHANT!=="undefined"?{set:m[1].toLowerCase(),part}:null};
 const enchantsFor=g=>{const k=g&&memKind(g);if(!k)return [];const P=MEM_ENCHANT[k.set];return [...new Set([...P.low,...P[k.part]].map(x=>x[0]).filter(x=>x!=="essence"))]};
 const EGGS=()=>typeof TAMING_EGGS!=="undefined"?TAMING_EGGS:[];

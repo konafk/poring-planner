@@ -782,6 +782,7 @@ def main():
                                                                   open(os.path.join(DATA, "iteminfo.js"), encoding="utf-8").read())}
     shown.update({m: "" for l in DROPS.values() for m in l if m not in shown})
     shown.update({i: m["name"] for i, m in spawned.items()})
+    shown.update({i: "" for i in range(20081, 20086)})  # Izlude Undersea Dungeon 2F's (data/memorial.js), which the client spawns nowhere
     named = {json.loads(f'"{n}"').lower(): int(i) for i, n in re.findall(r'\[(\d+),\s*"((?:[^"\\]|\\.)*)"', src[src.index("const MOBS="):src.index("].map(")])}
     has_pic = lambda i: i in drawn or i in db_pics
     owner = {sprite(i): i for i in reversed(pic_ids) if has_pic(i) and sprite(i)}

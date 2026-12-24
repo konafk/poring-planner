@@ -41,6 +41,19 @@ ROBE = "data\\sprite\\로브\\"
 WEAPON, SHIELD = "data\\sprite\\인간족\\", "data\\sprite\\방패\\"
 # a shield's view -> its sprite, data\\sprite\\방패\\<job>\\<job>_<남|여><name>.spr/.act (the client's own names; no table has them)
 SHIELD_NAMES = {1: "_가드", 2: "_버클러", 3: "_쉴드", 4: "_미러쉴드"}
+# costumes with no view that the client draws as an effect (data.grf's hateffectinfo.lub, whose effects are named as the items' pictures are:
+# HAT_EF_NightSkyOfRutie; the Bound versions have the same one): item id -> effect id
+HAT_EFFECTS = {20240: 149, 421063: 149, 480097: 150, 481037: 150, 420304: 225, 421071: 225}  # Gift of Snow, Snow Powder, Night Sky over Lutie
+
+
+def hat_effects(grf):
+    """The client's hat effects by id: {id: {resourceFileName, hatEffectPos, hatEffectPosX, isRenderBeforeCharacter ...}}."""
+    g = {}
+    for f in ("hateffectids.lub", "hateffectinfo.lub"):  # the ids first: the table is keyed by their names
+        run(grf.read("data\\luafiles514\\lua files\\hateffectinfo\\" + f), g)
+    return g["hatEffectTable"]
+
+
 # data/equipment.js's two-handed weapon types (build.js's TWO_H): they take the shield's slot too
 TWO_HANDED = {"sword_2h", "spear_2h", "axe_2h", "mace_2h", "staff_2h", "bow", "katar"}
 
@@ -111,6 +124,9 @@ def main():
 
     items, heads, robes, missing = {}, {}, {}, []
     for i, slots in sorted({**costumes, **gear}.items()):
+        if i in HAT_EFFECTS:
+            items[i] = ["e", HAT_EFFECTS[i]]
+            continue
         view = (info.get(i) or {}).get("ClassNum")
         if not view:
             if i in costumes:      # most normal gear shows nothing on the character (a Manteau, a Ribbon …): only costumes are missed
@@ -122,6 +138,9 @@ def main():
             if (g["WeaponNameTable"].get(view) if kind == "w" else SHIELD_NAMES.get(view)):
                 items[i] = [kind, view]
             continue
+        # a garment costume whose view is only an accessory's (Shield of Scorn) is drawn as one, on the head's anchor
+        if kind == "r" and robe_names.get(view) is None and acc_names.get(view) is not None:
+            kind = "h"
         if (acc_names if kind == "h" else robe_names).get(view) is None:
             missing.append(f"{i} (view {view} unnamed)"); continue
         items[i] = [kind, view]
@@ -175,12 +194,16 @@ def main():
                                                          for view, g2 in robe_at.items()}}
     top = [view for view in robes if call(g["IsTopLayer"], [view])[0]]
     print(f"garments: {len(robes)} robes, {len(robe_sheets)} body sheets, {total // 1024} KB in all")
+    # where each effect goes: hatEffectPos up from the head (-11 is the feet), hatEffectPosX to the side, behind the character or over it
+    table = hat_effects(grf)
+    effects = {str(e): [t.get("hatEffectPosX", 0), t.get("hatEffectPos", 0), bool(t.get("isRenderBeforeCharacter"))]
+               for e in sorted(set(HAT_EFFECTS.values())) for t in [table[e]]}
     out = {"items": {str(k): v for k, v in items.items()}, "gear": {str(i): gear[i] for i in items if i in gear},
-           "cos": {str(i): extra[i] for i in items if i in extra}, "head": head,
+           "cos": {str(i): extra[i] for i in items if i in extra}, "effect": effects, "head": head,
            "robe": {"top": top, "bodies": robe_sheets}}
     with open(os.path.join(ROOT, "data", "costumelooks.js"), "w", encoding="utf-8", newline="\n") as f:
         f.write("// How costumes, and normal headgear and garments, look in the Stylist (tools/export_costume_sprites.py, from the game client).\n"
-                "// items: {item id: [\"h\" (headgear) | \"r\" (garment), view]}; gear: the normal gear among them {item id: [slots]}; cos: the\n"
+                "// items: {item id: [\"h\" (headgear) | \"r\" (garment) | \"e\" (an effect), view]}; effect: {effect id: [x, y, behind the character]}; gear: the normal gear among them {item id: [slots]}; cos: the\n"
                 "// costumes only the gear data has, with their slots (the rest are data/costumes.js's); head: the headgear sheet and per view and gender (m/f) [x,y,w,h on the sheet, left,top from the\n"
                 "// body's head anchor]; robe.bodies: per job (\"<job>+\": its transcendent look, \"<job>~\"\n"
                 "// riding the Halter Lead's mount, \"<job>+~\" both, \"<job>@\" / \"<job>+@\" riding a Peco Peco) a garment sheet and per robe and gender\n"
