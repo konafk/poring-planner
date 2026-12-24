@@ -735,6 +735,7 @@ t("market: slots: cards that fit the gear, the memorial enchant, the Taming Ring
   assert.ok(run(`cardsFor(MKT_GEAR[${katar}]).every(c=>c.slot.includes("weapon"))&&cardsFor(MKT_GEAR[${katar}]).length>20`));
   assert.ok(run(`cardsFor(MKT_GEAR[28540]).every(c=>c.slot.some(s=>s.startsWith("accessory")))`));   // Expedition Ring: accessory cards
   assert.ok(run(`enchantsFor(MKT_GEAR[15221]).includes("STR +1")&&!enchantsFor(MKT_GEAR[15221]).includes("essence")`)); // Expedition's Armor
+  assert.ok(run(`enchantsFor(MKT_GEAR[15223]).includes("MaxHP +400")`));                              // Expeditionary Force Chain Mail
   assert.equal(run(`enchantsFor(MKT_GEAR[28540]).length+enchantsFor(MKT_GEAR[${katar}]).length`), 0); // rings and weapons have none
   assert.ok(run(`copyable("24966")&&!copyable("909")&&!copyable("4001")`));
   assert.equal(run(`newCopy("${katar}").c.length`), 2);
@@ -3939,10 +3940,10 @@ t("Stylist weapons and shields: worn in the Gear row, drawn in the moving previe
   assert.equal(app(`STY_COS.gear.shield.every(id=>COSTUME_LOOKS.items[id][0]==="s")&&STY_COS.gear.shield.length`), 15);   // two-handed weapons only under Weapon
   assert.equal(app(`JSON.stringify(styKindSlots("gear").map(([k])=>k))`), JSON.stringify(["upper", "middle", "lower", "weapon", "shield"]));
   app(`state.stylist.gear={};styWear("gear",1101);styWear("gear",460058)`);
-  assert.equal(app(`JSON.stringify(wornOf({gear:state.stylist.gear}))`), JSON.stringify({ head: [], robe: null, weapon: 2, shield: 1 }));
+  assert.equal(app(`JSON.stringify(wornOf({gear:state.stylist.gear}))`), JSON.stringify({ head: [], effects: [], robe: null, weapon: 2, shield: 1 }));
   app(`styWear("gear",1116)`);
   assert.equal(app("JSON.stringify(state.stylist.gear)"), JSON.stringify({ weapon: 1116, shield: 1116 }));
-  assert.equal(app(`JSON.stringify(wornOf({gear:state.stylist.gear}))`), JSON.stringify({ head: [], robe: null, weapon: 48, shield: null }));
+  assert.equal(app(`JSON.stringify(wornOf({gear:state.stylist.gear}))`), JSON.stringify({ head: [], effects: [], robe: null, weapon: 48, shield: null }));
   // drawn where the client has the sprite: on foot, the transcendent look (its job's), a Peco Peco's weapons but no shield, nothing on
   // the Halter Lead's mounts, a Mage's Guard but no Buckler
   const ok = (id, key, sex = "m") => app(`styCosOk(${id},{key:${JSON.stringify(key)},sex:"${sex}"})`);
@@ -3956,6 +3957,19 @@ t("Stylist weapons and shields: worn in the Gear row, drawn in the moving previe
   assert.equal(app(`JSON.stringify(hashStyle("#stylist/knight/hw1101/hs460058/hs1101").gear)`), JSON.stringify({ weapon: 1101, shield: 460058 }));
   // Start from my look brings the gear set's weapon and shield
   assert.equal(app(`JSON.stringify(wornFromSet({gear:{weapon:{id:1101},shield:{id:460058}}}).gear)`), JSON.stringify({ weapon: 1101, shield: 460058 }));
+});
+
+t("Stylist effect costumes: worn like the rest, each layer's keys played as the client does", () => {
+  const app = load({ stylist: { job: "Knight", cos: { lower: 20240, garment: 480097 } } });
+  assert.equal(app("JSON.stringify(wornOf(state.stylist).effects)"), "[149,150]");                      // Gift of Snow and Snow Powder
+  assert.equal(app("wornOf(state.stylist).robe"), null);
+  assert.equal(app("JSON.stringify([wornOf({cos:{garment:480803}}).head,wornOf({cos:{garment:480803}}).robe])"), "[[2828],null]"); // Shield of Scorn: a garment drawn as headgear
+  assert.ok(app("[20240,421063,480097,481037,420304,421071].every(i=>{const e=COSTUME_LOOKS.items[i];return e[0]==='e'&&COSTUME_LOOKS.effect[e[1]]&&LOOK_HAS['effect/'+e[1]]})"));
+  // a pose at frame 10 and what changes per frame from it, until the pose at 20, the last: shown there, gone after
+  const at = f => app(`JSON.stringify(fxLayer([[0,1],[[10,0,5,6,-4,4,-3,3,0,0,0,0,255],[10,1,1,0,0,0,0,0,0,3,0.5,2,-10],[20,0,15,6,-4,4,-3,3,0,0,0,20,155]],1],${f}))`);
+  assert.equal(at(9), "null");
+  assert.deepEqual(JSON.parse(at(12)), { i: 1, x: 7, y: 6, l: -4, r: 4, t: -3, b: 3, a: 4, o: 235 / 255 });
+  assert.equal(at(25), "null");
 });
 
 t("Stylist costumes: worn by slot, drawn on the look from the client's sheets", () => {
@@ -4077,6 +4091,7 @@ t("Equipment and Cards tabs: in-game text, where to get it and the Where to get 
   assert.equal(ok(1168, { q: "doppelganger" }), true);
   assert.match(run(`fromHtml(2284)`), /quest/);
   assert.match(run(`fromHtml(-1)`), /no known source/);
+  assert.match(run(`fromHtml(15225)`), /made<\/span> Equipment Enhancer/); assert.equal(run(`fromOk(15225,"none")`), false);   // Expeditionary Force Robe: made, not dropped
   // champion monsters read as their name, not its code
   assert.equal(run(`JSON.stringify(ITEM_INFO)`).includes("C5_"), false);
 });
@@ -4205,10 +4220,10 @@ t("equipment window: gear named as the game shows it, and the job's look (Bards 
 
 t("Recipes: search by item or material, the popup's Made from and Used in, and every item's icon", () => {
   // Cooking from the client's cookbooks (60 dishes, Lv 1–10) in place of the database's 29, the Tip Box's 6 potions and 4 fruit juices,
-  // and the 5 Jellostones, 8 Expedition pieces, 5 Mithril crafts, and the client's 48 NPC crafts (the 2 Februs offers on Global, the Hat Maker's 2, 33 hat quests, the Quartermaster's two helms and Helm Scroll,
+  // and the 5 Jellostones, 8 Expedition and 16 Expeditionary Force pieces, 5 Mithril crafts, and the client's 48 NPC crafts (the 2 Februs offers on Global, the Hat Maker's 2, 33 hat quests, the Quartermaster's two helms and Helm Scroll,
   // Jade's 3 Gemstone swaps, Puchuchartan's 4 elemental ores, Oridecon and Elunium at Tadde, Kantstaff and Christopher Gillenlow, whose Oridecon replaces the database's,
   // Yakt's Blacksmith Blessing, and Brewer Burkel's daily Nordfeld Beer)
-  assert.equal(run(`RECIPES.filter(r=>r.cat!=="Cooking").length-1+60+10+18+55`), run(`RECIPE_LIST.length`));
+  assert.equal(run(`RECIPES.filter(r=>r.cat!=="Cooking").length-1+60+10+34+55`), run(`RECIPE_LIST.length`));
   assert.equal(run(`recipeNpc(RECIPE_LIST.find(r=>r.id===6635))`), "Yakt (Exchange with Zelstar) · moc_para01 22,35");    // Blacksmith Blessing
   assert.equal(run(`JSON.stringify(RECIPE_LIST.find(r=>r.id===6635).mats)`), "[[1002357,30],[25399,10]]");
   assert.equal(run(`RECIPE_LIST.filter(r=>r.id===984).map(recipeNpc).join("|")`), "Tadde (Process refining stones) · izlude 145,122|Kantstaff (Process refining stones) · prt_mk 153,162|Christopher Gillenlow (Make Oridecon) · prontera 179,184");  // Oridecon: no database row
@@ -4306,7 +4321,7 @@ t("Recipes: search by item or material, the popup's Made from and Used in, and e
   assert.equal(run(`itemName(25470)`), "Crimson Jellostone"); assert.equal(run(`itemName(15221)`), "Expedition's Armor");
   const memOk = q => run(`RECIPE_LIST.filter(r=>recipeOk(r,{q:${JSON.stringify(q)},cat:"Memorial"})).map(r=>r.id)`);
   assert.deepEqual([...memOk("poporing")], [25471]);                                                       // a fragment finds its stone
-  assert.ok(memOk("equipment enhancer").length === 8);                                                // the NPC, by its client name
+  assert.ok(memOk("equipment enhancer").length === 24);                                                // the NPC, by its client name
   assert.deepEqual([...memOk("mysterious artisan")].sort(), [28568, 28569, 28570, 28571]);               // the Oath rings and earrings
   assert.match(run(`popItem("25465").body`), /Used in/); assert.match(run(`popGear(15221).body`), /Made from/);
   assert.doesNotMatch(run(`recipeWhere(RECIPE_LIST.find(r=>r.id===25470))`), /undefined| z</);         // no fee to show
@@ -4380,21 +4395,43 @@ t("Jellostones: what the wanted Expedition pieces still need, and when the last 
   assert.equal(run(`jelloNeed()[25472]`), 3);
 });
 
-t("Jellostones: Contingent and Conqueror pieces count by name, with their own crystals", () => {
-  assert.equal(run(`LATER_RUNGS.contingent.pieces.length+LATER_RUNGS.conqueror.pieces.length`), 32);
-  assert.ok(run(`LATER_RUNGS.contingent.pieces.every(x=>EXPEDITION.some(e=>e.id===x.from[0]))`));            // each from an Expedition piece
-  assert.ok(run(`LATER_RUNGS.conqueror.pieces.every(x=>LATER_RUNGS.contingent.pieces.some(c=>c.name===x.from[1]))`)); // each from a Contingent one
-  // Expedition's Armor, then Contingent Mail (4 Crimson) and Conqueror's Mail (6 Crimson): 12 Crimson Jellostones in all
-  run(`state.jello={frag:{},stone:{},want:[15221,"Contingent Mail","Conqueror's Mail"],crystals:0}`);
-  assert.equal(run(`SHOW_FUTURE`), false);                                        // future content is hidden by default: only the Expedition piece counts
-  assert.equal(run(`jelloNeed()[25470]`), 2);
+t("Jellostones: Expeditionary Force pieces count like the Expedition ones, Conqueror ones by name with future content", () => {
+  assert.equal(run(`EXPEDITIONARY.length+" "+LATER_RUNGS.conqueror.pieces.length`), "16 16");
+  assert.ok(run(`EXPEDITIONARY.every(x=>EXPEDITION.some(e=>e.id===x.from[0])&&BUILD.item(x.id).name===x.name&&BUILD.item(x.id).lv===80)`)); // each from an Expedition piece, and on the Equipment tab
+  assert.ok(run(`EXPEDITION.every(e=>EXPEDITIONARY.filter(x=>x.from[0]===e.id).length===2)`));              // two ways to go from each
+  assert.ok(run(`LATER_RUNGS.conqueror.pieces.every(x=>EXPEDITIONARY.some(c=>c.id===x.from[0]&&c.name===x.from[1]))`)); // each from an Expeditionary Force one
+  // Expedition's Armor (2 Crimson), then Expeditionary Force Chain Mail (4) and Conqueror's Mail (6): 12 Crimson Jellostones in all
+  run(`state.jello={frag:{},stone:{},want:[15221,15223,"Conqueror's Mail"],crystals:0}`);
+  assert.equal(run(`SHOW_FUTURE`), false);                                        // future content is hidden by default: the Conqueror piece doesn't count
+  assert.equal(run(`jelloNeed()[25470]`), 6);
+  assert.equal(run(`JSON.stringify(memCrystals().map(([c,n])=>[c[1],n]))`), JSON.stringify([["Faintly Glowing Crystal", 50], ["Crystal of Blue Light", 50]]));
   run(`SHOW_FUTURE=true`);
   assert.equal(run(`jelloNeed()[25470]`), 12);
   assert.equal(run(`JSON.stringify(memCrystals().map(([c,n])=>[c[1],n]))`), JSON.stringify([["Faintly Glowing Crystal", 50], ["Crystal of Blue Light", 50], ["Crimson Crystal", 50]]));
-  // a saved want list keeps Expedition ids (even as text) and later pieces' names, and drops what isn't an upgrade
+  // a saved want list keeps ids (even as text) and Conqueror names, turns the names used before the update into ids, and drops what isn't an upgrade
   run(`SHOW_FUTURE=false`);
-  const r = load({ jello: { want: ["15221", "Contingent Mail", "Nope", 909] } });
-  assert.equal(r(`JSON.stringify(state.jello.want)`), JSON.stringify([15221, "Contingent Mail"]));
+  const r = load({ jello: { want: ["15221", "Contingent Mail", "Conqueror's Mail", "Nope", 909] } });
+  assert.equal(r(`JSON.stringify(state.jello.want)`), JSON.stringify([15221, 15223, "Conqueror's Mail"]));
+});
+
+t("memorial enchants: every pool's chances add up to 100%, the Job Essences' too (the Ninja's with them)", () => {
+  assert.equal(run(`Object.entries(MEM_ENCHANT).flatMap(([g,ps])=>Object.entries(ps).filter(([,r])=>Math.abs(r.reduce((t,[,v])=>t+v,0)-100)>0.2).map(([p])=>g+" "+p)).join()`), "");
+  // Expeditionary Force armor: 26 essences at 0.1% (Lv.1) and 0.05% (Lv.2), 3.9% in all, the Ninja's two hidden
+  assert.equal(run(`memEssences("expeditionary").length`), 48);
+  assert.equal(run(`Math.round(memEssences("expeditionary").reduce((t,e)=>t+e.v,0)*100)/100`), 3.6);
+  assert.ok(run(`MEMORIALS.find(m=>m.lv===80).normal.some(x=>x[0]===25476)&&!/ none"/.test(mobIcon(20081))`));   // Red Magic Crystal, and the boss's picture
+});
+
+t("Expeditionary Force gear: its own lines, the +5 ones, and the set's from a combined refine of 25", () => {
+  const acc = gear => run(`BUILD.compute({baseLv:80,jobLv:1,base:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},gear:${JSON.stringify(gear)}},"Knight",aspdBase).acc`);
+  const none = acc({}), robe = r => acc({ armor: { id: 15225, refine: r } });
+  assert.deepEqual([robe(0).hp, robe(0).sp, robe(0).def, robe(5).def, robe(5).sp], [500, 70, 40, 50, 90]);
+  assert.equal(robe(0).matk, none.matk);                                          // MATK +25 is the set's, not the robe's
+  const melee = r => acc({ armor: { id: 15223, refine: r }, garment: { id: 20870, refine: 6 }, shoes: { id: 22153, refine: 6 }, acc1: { id: 28542, refine: 6 } });
+  assert.equal(melee(6).atk - none.atk, 25);
+  assert.deepEqual([melee(6).aspdPct - none.aspdPct, melee(7).aspdPct - none.aspdPct], [5, 12]); // the cloak's 5%, and the set's 7% from 25
+  assert.equal(melee(7).critDmg - none.critDmg, 2);
+  assert.equal(run(`BUILD.item(1815).el+" "+BUILD.item(1131).el`), "shadow water"); // the new MVPs' weapons have their element
 });
 
 t("Star weapons: each ★ weapon's certificates come from its own weapon, and the monster that gets you copies fastest", () => {
@@ -4601,18 +4638,19 @@ t("a new visitor starts with no session and no job picked", () => {
   assert.equal(app("buildOf(C()).base.str=30;noChar()"), false);             // a raised stat (or a piece of gear) counts as set up
 });
 
-t("What's new: the 10 December update (Lutie's three maps) and the 3 December one (no new maps, so no floors card), every item they link named, every highlight opening one of their cards", () => {
-  assert.equal(run("NEWS[0].name+' '+!!newsUpdate(NEWS[0])+' '+NEWS[0].floors.map(f=>f[0]).join('/')"), "Lutie true xma_f01/xma_d01/xma_d02");
-  assert.equal(run("NEWS[1].name+' '+!!newsUpdate(NEWS[1])+' '+NEWS[1].floors.length"), "Christmas events true 0");
+t("What's new: the 24 December update (its MVPs' maps), the 10 December one (Lutie's three maps) and the 3 December one (no new maps, so no floors card), every item they link named, every highlight opening one of their cards", () => {
+  assert.equal(run("NEWS[0].when+' '+NEWS[0].name+' '+!!newsUpdate(NEWS[0])+' '+NEWS[0].floors.map(f=>f[0]).join('/')"), "2026-12-24 Izlude memorial & Lutie MVPs true xma_f01/xma_d02");
+  assert.equal(run("NEWS[1].name+' '+!!newsUpdate(NEWS[1])+' '+NEWS[1].floors.map(f=>f[0]).join('/')"), "Lutie true xma_f01/xma_d01/xma_d02");
+  assert.equal(run("NEWS[2].name+' '+!!newsUpdate(NEWS[2])+' '+NEWS[2].floors.length"), "Christmas events true 0");
   // every Lutie floor has monsters to draw
-  assert.equal(run("NEWS[0].floors.filter(([mp])=>!(MAPMOBS[mp]||[]).length).join()"), "");
-  for (const i of [0, 1]) {
+  assert.equal(run("NEWS[1].floors.filter(([mp])=>!(MAPMOBS[mp]||[]).length).join()"), "");
+  for (const i of [0, 1, 2]) {
     // a row with one id and a name shows that name (gear, which itemName doesn't know); the others show the item's own
     assert.equal(run(`NEWS[${i}].cards.flatMap(c=>c.groups.flatMap(([,r])=>r.filter(([ids,nm])=>!(ids.length===1&&nm)).flatMap(([ids])=>ids))).filter(id=>itemName(id).startsWith('#')).join()`), "");
     assert.equal(run(`NEWS[${i}].highlights.filter(h=>h[3]!=="newsFloorsCard"&&!NEWS[${i}].cards.some(c=>c.id===h[3])).map(h=>h[0]).join()`), "");
   }
-  assert.equal(run("JSON.stringify(NEWS[1].highlights.find(h=>h[0]==='Find the Santa')[4].map(w=>w[0]))"), '["2026-12-05","2026-12-12","2026-12-19","2026-12-26"]');
-  assert.equal(run("JSON.stringify(NEWS[0].highlights.find(h=>h[0]==='Card Exchange')[4])"), '[["2026-12-10","2026-12-24"]]');
+  assert.equal(run("JSON.stringify(NEWS[2].highlights.find(h=>h[0]==='Find the Santa')[4].map(w=>w[0]))"), '["2026-12-05","2026-12-12","2026-12-19","2026-12-26"]');
+  assert.equal(run("JSON.stringify(NEWS[1].highlights.find(h=>h[0]==='Card Exchange')[4])"), '[["2026-12-10","2026-12-24"]]');
 });
 
 t("daily quests: a day runs 04:00 to 04:00 UTC, ticks are per character and clear when the day turns", () => {
@@ -4938,7 +4976,7 @@ t("Heal & potions tab: Heal at every level, the Vitata Card's, and every HP / SP
 });
 
 t("MVP tracker: the client's rooms, a timer's states, and the share code read back", () => {
-  assert.equal(run(`MVP_LIST.length`), 22);                                // 11 rooms, each with a PvP copy
+  assert.equal(run(`MVP_LIST.length`), 26);                                // 13 rooms, each with a PvP copy
   assert.equal(run(`MVP_BY_KEY.get("b_moc_f17_z").id`), 1159);             // Phreeoni's PvP room
   const now = Math.floor(Date.now() / 1000) * 1000, m = 6e4;              // paste refuses kills still to come
   run(`mvpSave(o=>{o.server="skadi";o.cfg.mode="local";o.cfg.win={n:[175,185],z:[115,125]};o.servers.skadi.t={b_prt_d04:{kt:${now - 100 * m}},b_moc_f17_z:{kt:${now - 120 * m},x:210,y:230},
@@ -4970,8 +5008,8 @@ t("MVP tracker: the client's rooms, a timer's states, and the share code read ba
   { const lv = run(`MVP_LIST.slice().sort((a,b)=>mvpSort(a,b,${now},"level")).map(mvpLv).join()`).split(",").map(Number);   // lowest level first
     assert.ok(lv.every((x, i) => !i || x >= lv[i - 1]) && lv[0] < lv[lv.length - 1]); }
   run(`mvpSave(o=>{o.cfg.hide={b_maz_d03:true,b_maz_d03_z:true}})`);
-  assert.equal(run(`MVP_SHOWN().some(m=>m.id===1039)`), false); assert.equal(run(`MVP_SHOWN().length`), 20);
-  run(`mvpSave(o=>{o.cfg.showHidden=true})`); assert.equal(run(`MVP_SHOWN().length`), 22);
+  assert.equal(run(`MVP_SHOWN().some(m=>m.id===1039)`), false); assert.equal(run(`MVP_SHOWN().length`), 24);
+  run(`mvpSave(o=>{o.cfg.showHidden=true})`); assert.equal(run(`MVP_SHOWN().length`), 26);
   assert.equal(run(`mvpDiscord().includes("Baphomet")`), false);
   assert.match(run(`mvpHideBtn(MVP_BY_KEY.get("b_maz_d03"))`), />Show</); assert.match(run(`mvpHideBtn(MVP_BY_KEY.get("b_prt_d04"))`), />Hide</);   // Full's rows
   run(`mvpSave(o=>{o.cfg.hide={};o.cfg.showHidden=false})`);

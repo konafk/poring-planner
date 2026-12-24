@@ -169,6 +169,40 @@ DROP_KIND = {25336: "mini"}  # monsters the drop lists tag (mini boss), for thos
 # Squad Leader and the Swordmaster)
 NO_DROPS = {470465: [25327]}
 # navi_mob.lub's element numbers -> data/elem.js's names; sizes S M L; races in data/sizes.js's RACES order
+# gear whose lines bonus() can't read right, by hand from the client's text: the Expeditionary Force gear (24 December 2026, patch 462). Its
+# "At +5 refine or higher:" is a line of its own, and the armour's text ends with its set's lines, which are in GEAR_SETS, not the armour's
+def _own(*b, r5=()):
+    line = lambda x: [x[0], *(x[2:] or (None, None)), x[1]]
+    return [{"b": [line(x) for x in b]}] + ([{"r": 5, "b": [line(x) for x in r5]}] if r5 else [])
+
+
+GEAR_G = {
+    15223: _own(("str", 1), ("agi", 1), ("hp", 700), ("sp", 50), ("mdef", 5), ("def", 40), r5=[("def", 15), ("hp", 100)]),
+    15224: _own(("dex", 1), ("agi", 1), ("hp", 500), ("sp", 60), ("mdef", 5), ("def", 40), r5=[("def", 15), ("sp", 20)]),
+    15225: _own(("int", 1), ("dex", 1), ("hp", 500), ("sp", 70), ("mdef", 5), ("def", 40), r5=[("def", 10), ("sp", 20)]),
+    15226: _own(("int", 1), ("vit", 1), ("hp", 600), ("sp", 60), ("mdef", 5), ("def", 40), r5=[("def", 10), ("hp", 100)]),
+    20870: _own(("attack_delay_percent", -5), ("flee", 15), r5=[("agi", 1)]),
+    20871: _own(("attack_delay_percent", -3), ("flee", 20), r5=[("attack_delay_percent", -2)]),
+    20872: _own(("cast_time_variable_percent", -3), ("flee", 16), r5=[("cast_time_variable_percent", -4)]),
+    20873: _own(("cast_time_variable_percent", -5), ("flee", 12), r5=[("resistance_percent", 3, "element", "neutral")]),
+    22153: _own(("item_heal_percent", 18), ("sp_heal_percent", 5), r5=[("str", 2)]),
+    22154: _own(("item_heal_percent", 15), ("sp_heal_percent", 7), r5=[("dex", 2)]),
+    22155: _own(("item_heal_percent", 12), ("sp_heal_percent", 10), r5=[("int", 2)]),
+    22156: _own(("item_heal_percent", 15), ("sp_heal_percent", 7), r5=[("heal_amount_percent", 2)]),
+    28545: _own(("int", 3), ("vit", 1)),
+    1815: _own(("hp_percent", -2)),  # Hatii's Claw: "MHP - 2%"
+}
+# sets the database doesn't have: name, pieces by item id, flat lines, and the lines from a combined refine of 25
+GEAR_SETS = [
+    ("Expeditionary Force Set (Melee)", [15223, 20870, 22153, 28542], [("atk", 25)],
+     [("attack_delay_percent", -7), ("crit_damage_percent", 2), ("cast_time_fixed_percent", -10)]),
+    ("Expeditionary Force Set (Ranged)", [15224, 20871, 22154, 28543], [("atk", 25)],
+     [("attack_delay_percent", -7), ("ranged_damage_percent", 2), ("cast_time_fixed_percent", -10)]),
+    ("Expeditionary Force Set (Magic)", [15225, 20872, 22155, 28544], [("matk", 25)],
+     [("matk_percent", 2), ("cast_time_variable_percent", -7), ("cast_time_fixed_percent", -10)]),
+    ("Expeditionary Force Set (Healing)", [15226, 20873, 22156, 28545], [("matk", 25)],
+     [("heal_amount_percent", 2), ("cast_time_variable_percent", -7), ("cast_time_fixed_percent", -10)]),
+]
 ELEMENTS = ["Neutral", "Water", "Earth", "Fire", "Wind", "Poison", "Holy", "Shadow", "Ghost", "Undead"]
 RACES = ["Formless", "Undead", "Brute", "Plant", "Insect", "Fish", "Demon", "Demi-Human", "Angel", "Dragon"]
 MOB_SPR = "data\\sprite\\몬스터\\"
@@ -331,11 +365,14 @@ def build(i, v, d, st, prop=None):
             g += b
         elif re.search(r"[+-]\d|\d+%", sentence):
             unread.append(sentence)
+    if i in GEAR_G:
+        g, unread = GEAR_G[i], []
     row = {"id": i, "slug": re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") + f"-{i}", "name": name, "slot": slot}
     if wtype:
         wlv = num(st.get("Weapon Level")) or 1
         row.update({"type": wtype, "slots": d.get("slotCount") or 0, "lv": num(st.get("Required Level")) or 0, "wlv": wlv,
-                    "w": num(st.get("Weight")) or 0, "refine": f"weapon_lv{wlv}", "atk": num(st.get("Atk")) or 0, "matk": matk})
+                    "w": num(st.get("Weight")) or 0, "refine": f"weapon_lv{wlv}", "atk": num(st.get("Atk")) or 0, "matk": matk,
+                    "el": "" if st.get("Element", "Neutral") == "Neutral" else st["Element"].lower()})
     else:
         # the weight too, as weapons have it: the shield skills add a shield's (Lv.1 / Lv.2 Shield: 0)
         row.update({"slots": d.get("slotCount") or 0, "lv": num(st.get("Required Level")) or 0, "w": num(st.get("Weight")) or 0,
@@ -616,6 +653,7 @@ def main():
     from export_minimaps import DesGrf
     affix, new_cards = affixes(DesGrf(os.path.join(client, "data.grf"))), []
     known = {e["id"] for e in eq} | {c["id"] for c in cards} | set(ids("equipment.js", "EQUIP"))
+    owned = set(known)  # what the database's own gear and card lists have
     known |= {i for f, c in [("items.js", "ITEMN"), ("recipes.js", "RECIPE_ITEMN"), ("consumables.js", "CONSUM"), ("recovery.js", "RECOVERY"),
                              ("clientitems.js", "CLIENT_ITEMS")] for i in keys(f, c)} | set(pairs("memorial.js"))
     eq_ids, names = {e["id"] for e in eq}, {x["name"] for x in eq + cards}
@@ -655,10 +693,11 @@ def main():
             extra[x["id"]] = add
     for i, v in sorted(info.items()):
         name = (v.get("identifiedDisplayName") or "").replace("’", "'")
-        if i in known or not name:
+        if i in owned or not name:
             continue
         ls, d = lines(v), data.get(i) or {}
         st = stats(ls)
+        # gear only named in another list (an MVP's drop: Hatii's Claw) is still gear the Equipment tab needs
         if st.get("Type") in SLOT or st.get("Type") in ("Headgear", "Helm") or "Weapon Level" in st:
             row, bad = build(i, v, d, st, props.get(i))
             if row:
@@ -666,7 +705,10 @@ def main():
                 if bad:
                     unread[name] = bad
                 continue
-            skipped.append(f"{name} ({st.get('Type')})")
+            if i not in known:
+                skipped.append(f"{name} ({st.get('Type')})")
+        if i in known:
+            continue
         items[i] = [name, category(name, d, st), clean(ls)]
         if items[i][1] == "Card" and (row := card_row(i, v, st, affix.get(i))):
             new_cards.append(row); text[i] = desc(ls)
@@ -740,6 +782,7 @@ def main():
                                                                   open(os.path.join(DATA, "iteminfo.js"), encoding="utf-8").read())}
     shown.update({m: "" for l in DROPS.values() for m in l if m not in shown})
     shown.update({i: m["name"] for i, m in spawned.items()})
+    shown.update({i: "" for i in range(20081, 20086)})  # Izlude Undersea Dungeon 2F's (data/memorial.js), which the client spawns nowhere
     named = {json.loads(f'"{n}"').lower(): int(i) for i, n in re.findall(r'\[(\d+),\s*"((?:[^"\\]|\\.)*)"', src[src.index("const MOBS="):src.index("].map(")])}
     has_pic = lambda i: i in drawn or i in db_pics
     owner = {sprite(i): i for i in reversed(pic_ids) if has_pic(i) and sprite(i)}
@@ -772,16 +815,25 @@ def main():
                if re.match(r"C\d+_", m["sprite"] or "") and re.sub(r"^C\d+_", "", m["sprite"]) in by_sprite}
     mob_var.update({i: ["Boss", b] for i, b in MOB_BOSSES.items()})
     ups = upgrades(grf)
+    slug = {g["id"]: g["slug"] for g in eq + gear}
+    line = lambda x: [x[0], None, None, x[1]]
+    sets = [{"slug": re.sub(r"[^a-z0-9]+", "-", n.lower()).strip("-"), "name": n, "pieces": [slug[p] for p in ps],
+             "g": [{"b": [line(x) for x in flat]}, {"rs": 25, "b": [line(x) for x in at25]}]}
+            for n, ps, flat, at25 in GEAR_SETS if all(p in slug for p in ps)]
     recipes = npc_recipes(grf, client)
     # the names of what they make and use, as the client has them, for the Recipes tab (data/recipes.js's RECIPE_ITEMN lacks some)
     recipe_names = {i: (info[i].get("identifiedDisplayName") or "").replace("’", "'") for r in recipes for i in [r["id"], *(m[0] for m in r["mats"])]
                     if i in info}
-    out = {"text": text, "fix": fix, "lines": extra, "gear": gear, "cards": new_cards, "items": items, "mobs": mobs, "mobLv": mob_lv, "mobVar": mob_var, "mobPic": mob_pic, "boxes": boxes, "boxNames": box_names, "upgrades": ups,
+    # drops the client calls something else ("Fang of Hatii": Hatii's Fang), whatever the case and marks
+    src, plain = open(os.path.join(DATA, "items.js"), encoding="utf-8").read(), lambda s: re.sub(r"[^a-z0-9]", "", re.sub(r"\[\d\]$", "", s).lower())
+    drop_names = {int(i): n for i, was in json.JSONDecoder().raw_decode(src, src.index("{", src.index("const ITEMN=")))[0].items()
+                  if (n := (info.get(int(i), {}).get("identifiedDisplayName") or "").replace("’", "'")) and plain(n) != plain(was)}
+    out = {"text": text, "fix": fix, "names": drop_names, "lines": extra, "gear": gear, "sets": sets, "cards": new_cards, "items": items, "mobs": mobs, "mobLv": mob_lv, "mobVar": mob_var, "mobPic": mob_pic, "boxes": boxes, "boxNames": box_names, "upgrades": ups,
            "recipes": recipes, "recipeNames": recipe_names, "drops": DROPS, "dropAffixes": DROP_AFFIXES, "dropKind": DROP_KIND, "noDrops": NO_DROPS, "art": art}
     with open(os.path.join(DATA, "client.js"), "w", encoding="utf-8", newline="\n") as f:
         f.write("// The game client's own item data (tools/export_client.py, from the installed Global client), laid over the community database's\n"
                 "// as the page loads: wherever the client has it, it wins. text: gear's and cards' in-game descriptions; fix: name, card slots, level,\n"
-                "// DEF, ATK, MATK, weapon level where the database's differ; gear: armour the database doesn't have yet, as data/equipment.js rows;\n"
+                "// DEF, ATK, MATK, weapon level where the database's differ; names: a drop's name where it differs; gear: armour the database doesn't have yet, as data/equipment.js rows; sets: its sets, as SETS rows;\n"
                 "// items: other items no data file has, [name, category, in-game text]; mobs: monsters the database doesn't have yet (no HP or\n"
                 "// EXP in the client); art: the client's card pictures, gear and item icons and monster pictures (sheets like data/icons.js's);\n"
                 "// mobLv: every monster the client spawns, [name, level], for the monster list's levels and the drop lists; mobVar: which monsters are an\n"
@@ -795,8 +847,10 @@ def main():
         f.write("const CLIENT=" + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n")
         f.write("const MOB_VARIANT={};\n")
         f.write("(function(){const has=new Set(EQUIP.map(e=>e.id));CLIENT.gear.forEach(r=>{if(!has.has(r.id))EQUIP.push(r)});\n"
+                "  const hasSet=new Set(SETS.map(s=>[...s.pieces].sort().join()));CLIENT.sets.forEach(s=>{if(!hasSet.has([...s.pieces].sort().join()))SETS.push(s)});\n"
                 "  const hasCard=new Set(CARDS.map(c=>c.id));CLIENT.cards.forEach(r=>{if(!hasCard.has(r.id))CARDS.push(r)});\n"
                 "  const byId=new Map([...EQUIP,...CARDS].map(x=>[x.id,x]));Object.entries(CLIENT.fix).forEach(([id,f])=>{const x=byId.get(+id);if(x)Object.assign(x,f)});\n"
+                "  Object.entries(CLIENT.names).forEach(([id,n])=>{if(ITEMN[id])ITEMN[id]=n});\n"
                 "  // bonus lines the client's text has and the database's lines don't\n"
                 "  Object.entries(CLIENT.lines).forEach(([id,g])=>{const x=byId.get(+id);if(x)x.g=(x.g||[]).concat(g)});\n"
                 "  Object.entries(CLIENT.text).forEach(([id,t])=>{ITEM_INFO[id]=Object.assign(ITEM_INFO[id]||{},{t})});\n"

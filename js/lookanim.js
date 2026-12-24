@@ -32,6 +32,22 @@ const lookActs=p=>p?LOOK_ACTS.filter(([k])=>(p.act[k]||[]).some(d=>d.f.length)):
 function lookLayers(g,src,p,fr,ox,oy){for(const [i,x,y,m,sx,sy] of fr[0]){const [X,Y,w,h]=p.img[i],W=Math.max(1,Math.round(w*Math.abs(sx))),H=Math.max(1,Math.round(h*Math.abs(sy)));
   const l=ox+x-Math.floor(W/2),t=oy+y-Math.floor(H/2);
   if(m){g.save();g.translate(l+W,t);g.scale(-1,1);g.drawImage(src,X,Y,w,h,0,0,W,H);g.restore()}else g.drawImage(src,X,Y,w,h,l,t,W,H)}}
+// an effect's layer at frame f of its loop: {i: picture, x, y, l, r, t, b, a: turn, o: opacity 0-1}, or null while it doesn't show. Its keys
+// are poses (type 0) and, at the same frame, what changes per frame until the next pose (type 1), as the client plays its effect files
+function fxLayer([tex,keys],f){let p=-1,m=-1,last=0,lastPose=0;
+  keys.forEach((k,i)=>{if(k[0]<=f){if(k[1]===0)p=i;else m=i}last=Math.max(last,k[0]);if(k[1]===0)lastPose=Math.max(lastPose,k[0])});
+  if(p<0||m<0&&last<f)return null;const k=keys[p],d=keys[m],out=(v,i)=>({i:tex[Math.max(0,Math.floor(i))%tex.length],x:v[2],y:v[3],l:v[4],r:v[5],t:v[6],b:v[7],a:v[11],o:Math.min(1,Math.max(0,v[12]/255))});
+  if(m!==p+1||d[0]!==k[0])return m>=0&&lastPose<=k[0]?null:out(k,k[8]);
+  const n=f-k[0],v=k.map((x,i)=>i>1?x+d[i]*n:x),L=tex.length;
+  return out(v,d[9]===1?k[8]+d[8]*n:d[9]===2?Math.min(k[8]+d[10]*n,L-1):d[9]===3?(k[8]+d[10]*n)%L:d[9]===4?((k[8]-d[10]*n)%L+L)%L:0)}
+// effect e (its file p) t ms into its loop, the character's feet at (fx, fy). The client places it by COSTUME_LOOKS.effect: up from the head
+// in its own units, -11 being the feet (about 7 pixels each)
+const FX_PX=7;
+function fxDraw(g,p,[px,py],t,fx,fy){const f=Math.floor(t*p.fps/1000)%Math.max(1,p.max);g.save();g.imageSmoothingEnabled=true;
+  for(const ly of p.layers){const s=fxLayer(ly,f);if(!s||!s.o||s.l===s.r||s.t===s.b)continue;const [X,Y,w,h]=p.img[s.i];
+    g.save();g.globalAlpha=s.o;if(ly[2])g.globalCompositeOperation="lighter";g.translate(fx+px*FX_PX+s.x,fy-(py+11)*FX_PX+s.y);g.rotate(s.a*Math.PI/180);
+    g.scale(s.r<s.l?-1:1,s.b<s.t?-1:1);g.drawImage(p.im,X,Y,w,h,Math.min(s.l*(s.r<s.l?-1:1),s.r*(s.r<s.l?-1:1)),Math.min(s.t*(s.b<s.t?-1:1),s.b*(s.b<s.t?-1:1)),Math.abs(s.r-s.l),Math.abs(s.b-s.t));g.restore()}
+  g.restore()}
 // the look o ({job, trans, ride (true or "peco"), sex, hair, color, dye, worn: wornOf's}) doing act facing dir, t ms into the action, drawn on the canvas g with
 // the feet at (fx, fy). The body's frame follows the time; on standing and sitting the head and what's on it look straight ahead (frame 0,
 // the client turns them with the head), else they follow the body's frame. Each attaches by its anchor to the body's; a garment goes
@@ -57,6 +73,8 @@ function lookAnimDraw(g,o,act,dir,t,fx,fy,onload){const S=JOB_SPRITES,lb=lookBod
   const hand=k=>{const v=o.worn[k],key=v&&`${k}/${v}-${lookHandKey(lb.key)}-${sex}`,p=key&&LOOK_HAS[key]&&lookPiece(key,onload),f=p&&at(p);
     return ()=>{if(f)lookLayers(g,p.im,p,f,fx,fy)}},weapon=hand("weapon"),shield=hand("shield"),shieldBack=dir>=2&&dir<=5;
   const drawRobe=()=>{if(rf)lookLayers(g,robe.im,robe,rf,...attach(robe,rf))};
+  const fx2=(o.worn.effects||[]).map(e=>[CL.effect[e],lookPiece("effect/"+e,onload)]).filter(([at,p])=>at&&p),fxs=behind=>fx2.forEach(([at,p])=>{if(at[2]===behind)fxDraw(g,p,at,o.now||t,fx,fy)});
+  fxs(true);
   g.imageSmoothingEnabled=false;
   if(!back)drawRobe();
   if(shieldBack)shield();
@@ -66,4 +84,5 @@ function lookAnimDraw(g,o,act,dir,t,fx,fy,onload){const S=JOB_SPRITES,lb=lookBod
   heads.forEach(h=>{const f=h&&at(h);if(f)lookLayers(g,h.im,h,f,...attach(h,f))});
   if(over)drawRobe();
   weapon();if(!shieldBack)shield();
+  fxs(false);
   return true}

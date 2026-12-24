@@ -38,6 +38,7 @@ const STY_COS=typeof COSTUME_LOOKS==="undefined"?{gear:{},cos:{}}:Object.fromEnt
 // a weapon or shield where its moving look was exported for the body and gender (none on the Halter Lead's mounts, no shield on a Peco Peco)
 function styCosOk(id,v){const [kind,view]=COSTUME_LOOKS.items[id];
   if(kind==="w"||kind==="s"){const k=kind==="w"?"weapon":"shield";return !!LOOK_HAS[`${k}/${view}-${lookHandKey(v.key)}-${v.sex}`]}
+  if(kind==="e")return !!LOOK_HAS["effect/"+view];
   if(kind==="h")return !!(COSTUME_LOOKS.head.at[view]||{})[v.sex];
   const b=COSTUME_LOOKS.robe.bodies[v.key];return !!(b&&(b.at[view]||{})[v.sex])}
 // wear a piece (headgear or costume) in every slot it takes, taking off whatever of that kind was in them; or take it off when it's on
@@ -61,7 +62,7 @@ function styShowHands(id){const it=COSTUME_LOOKS.items[id];
   if(it&&"ws".includes(it[0])&&Object.values(state.stylist.gear).includes(id)&&["stand","walk","sit","pickup"].includes(STY_ANIM.act)){STY_ANIM.act="ready";STY_ANIM.t0=performance.now()}}
 // one frame of the preview: the look as it is now, doing the action; the still look stays in view while a piece it needs loads
 function styAnimTick(now){STY_ANIM.raf=0;const c=$("styAnimCanvas");if(!c||$("styCard").hidden)return;
-  const v=styleOf(),o={job:v.job,trans:v.trans,ride:v.ride,sex:v.sex,hair:v.hair,color:v.color,dye:v.dye,worn:wornOf({cos:state.stylist.cos,gear:state.stylist.gear})};
+  const v=styleOf(),o={job:v.job,trans:v.trans,ride:v.ride,sex:v.sex,hair:v.hair,color:v.color,dye:v.dye,now,worn:wornOf({cos:state.stylist.cos,gear:state.stylist.gear})};
   const g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);
   const ok=lookAnimDraw(g,o,STY_ANIM.act,STY_ANIM.dir,now-STY_ANIM.t0,c.width/2,c.height-32,styAnimRun);
   c.hidden=!ok;const s=$("styPreview").querySelector(".ewStage");if(s)s.hidden=ok;

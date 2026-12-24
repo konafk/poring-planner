@@ -45,9 +45,11 @@ function wornOf(L){const CL=typeof COSTUME_LOOKS!=="undefined"&&COSTUME_LOOKS,co
   const slotsOf=id=>(typeof COSTUMES!=="undefined"&&COSTUMES[id])||(CL&&(CL.cos[id]||CL.gear[id]))||[];
   const shown=k=>{for(const w of [cos,gear])if(w[k])return ["upper","middle","lower"].find(s=>slotsOf(w[k]).includes(s))===k?w[k]:null;return null};
   const r=look(cos.garment||gear.garment);
+  // costumes the client draws as an effect (Gift of Snow), and a garment that's drawn as headgear is (Shield of Scorn), over the rest
+  const effects=[...new Set(["upper","middle","lower","garment"].map(k=>look(cos[k])).filter(x=>x&&x[0]==="e").map(x=>x[1]))];
   // a two-handed weapon is in the shield's slot too: no shield then
   const wp=look(gear.weapon),sh=gear.shield!==gear.weapon&&look(gear.shield);
-  return {head:["lower","upper","middle"].map(shown).map(look).filter(x=>x&&x[0]==="h").map(x=>x[1]),robe:r&&r[0]==="r"?r[1]:null,
+  return {head:["lower","upper","middle"].map(shown).map(look).concat([r]).filter(x=>x&&x[0]==="h").map(x=>x[1]),effects,robe:r&&r[0]==="r"?r[1]:null,
     weapon:wp&&wp[0]==="w"?wp[1]:null,shield:sh&&sh[0]==="s"?sh[1]:null}}
 // what a gear set (gearSet's) wears, as a look's {gear, cos}: its headgear, garment, weapon and shield (one that's a costume, "[Costume] ...", with the
 // costumes) and the costumes in Special equipment, each in every slot it takes, a later one taking off what was in them. Pieces the

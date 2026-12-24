@@ -79,7 +79,12 @@ TASKS = {
     17388: "Bring 10 Magical Snowflake from Snow Sprites and 1 Carrot",
     17395: "Collect the White Festa Cards that spell your lucky word (DECEMBER, SNOW, FESTIVAL or WHITE) from the Festa Card Envelopes, "
            "which Your Gift Box monsters drop",
+    1300050: "Defeat 30 Christmas Cookies and bring 10 Well-Baked Cookies",
+    1300052: "Defeat 30 Sasquatch and bring 20 Bear's Footskin",
 }
+# the NPC of a daily whose quest log entries name none. A Song of Ice and Wind (24 December 2026 - 7 January 2027, patch 462): the messenger who
+# comes to Lutie for the MVP you chose, Winda for Stormy Knight and Wanda for Hatii (its event notice, and their dialogue)
+GIVERS = {1300050: "Winda the Messenger", 1300052: "Wanda the Messenger"}
 # monster names the quest log writes differently from the planner and the client's spawn list
 MOB_ALIAS = {"Petite (Flying)": 1156, "Petite (Ground)": 1155, "Flying Petite": 1156, "Boa": 1025, "Pirate Skel": 1071,
              "Wanderer": 1208, "Seeotter": 1323}
@@ -205,7 +210,7 @@ def main():
         if not (old or pending and AGAIN.search(d)):
             continue
         # the NPC: the one the entry says it's from, else (a "- Pending" entry that only says to come back) the first NPC its tags place
-        who = giver(d) or (pending and next((n for n, mp, x, y in TAG.findall(d) if (x, y) != ("0", "0")), None))
+        who = GIVERS.get(k) or giver(d) or (pending and next((n for n, mp, x, y in TAG.findall(d) if (x, y) != ("0", "0")), None))
         if not who:
             print(f"  {k} {v.get('Title')}: no NPC named, left out")
             continue

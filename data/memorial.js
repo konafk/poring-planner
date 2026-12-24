@@ -1,7 +1,7 @@
 // Memorial dungeons, Jellostones and the memorial gear's upgrades and enchants. Made by hand; item names and ids as the Global
 // client has them.
 // MEMORIALS: one row per dungeon: name, lv (base level to enter), npc (who lets you in), at (where they stand), normal / hard: the
-// reward box, [item id or null, name, how many]. A party of 7 or more gets more from Orc's Memory, Prontera Culvert and Ant Hell.
+// reward box, [item id or null, name, how many]; mobs: its monsters [id, name], the boss first. A party of 7 or more gets more from Orc's Memory, Prontera Culvert and Ant Hell.
 const MEMORIALS=[
 {name:"Poring Village",lv:30,npc:"Emily",at:"prt_fild05 145 235",
  normal:[[null,"Jello Fragment of the day (Jellostones card)","1"],[19239,"Poring Village Carrot","or"],[19238,"Poring Village Leek",""],
@@ -16,11 +16,19 @@ const MEMORIALS=[
  hard:[[25424,"Faintly Glowing Crystal","6–10"],[757,"Rough Elunium","2–8"],[756,"Rough Oridecon","2–8"],[985,"Elunium","1–3"],[984,"Oridecon","1–3"],
    [25429,"Mithril Ore","1–4"],
    [990,"Red Blood","1–3"],[991,"Crystal Blue","1–3"],[992,"Wind of Verdure","1–3"],[993,"Green Live","1–3"],[25458,"Shimmering Opal","0–3"]]},
-{name:"Ant Hell",lv:70,npc:"Memory Labyrinth Association Member",at:"prt_fild06 37 197",
+{name:"Ant Hell",lv:70,npc:"Memorial Association Member",at:"prt_fild06 37 197",
  normal:[[25424,"Faintly Glowing Crystal",""],[25475,"Crystal of Blue Light",""],[23649,"Jellopy Fragment Box",""]],
  hard:[[25424,"Faintly Glowing Crystal",""],[757,"Rough Elunium",""],[756,"Rough Oridecon",""],[985,"Elunium",""],[984,"Oridecon",""],
    [25429,"Mithril Ore",""],
-   [990,"Red Blood",""],[991,"Crystal Blue",""],[992,"Wind of Verdure",""],[993,"Green Live",""],[25460,"Ruby Soaked in Blood",""]]}];
+   [990,"Red Blood",""],[991,"Crystal Blue",""],[992,"Wind of Verdure",""],[993,"Green Live",""],[25460,"Ruby Soaked in Blood",""]]},
+// 24 December 2026. The reward boxes are the Taiwan server's (its official notice for this dungeon, with the items' Global names; no amounts
+// given), which the user says Global shares; mobs: the five names the client got with it, the first the boss (no stats in the client)
+{name:"Izlude Undersea Dungeon 2F",lv:80,npc:"Memorial Association Member",at:"prt_fild06 37 197",
+ mobs:[[20081,"Deep-Sea Coelacanth"],[20085,"Deep-Sea Cornutus"],[20082,"Deep-Sea Marse"],[20083,"Deep-Sea Merman"],[20084,"Deep-Sea Obeaune"]],
+ normal:[[25424,"Faintly Glowing Crystal",""],[25476,"Red Magic Crystal",""],[23649,"Jellopy Fragment Box",""]],
+ hard:[[25424,"Faintly Glowing Crystal",""],[757,"Rough Elunium",""],[756,"Rough Oridecon",""],[985,"Elunium",""],[984,"Oridecon",""],
+   [25429,"Mithril Ore",""],
+   [990,"Red Blood",""],[991,"Crystal Blue",""],[992,"Wind of Verdure",""],[993,"Green Live",""],[25459,"Sapphire of the Blue Sea",""]]}];
 // Poring Village's reward has one Jello Fragment, which one by weekday (day: 1 Monday … 5 Friday; Saturday and Sunday give a Jellopy
 // Fragment Box instead). 5 of a fragment make its Jellostone at the Memory Craftsman's Workshop (prontera 48 227), with a 3-day wait.
 // JELLO: frag / stone: [item id, name]
@@ -43,49 +51,53 @@ const EXPEDITION=[
 {id:22152,name:"Expedition Shoes",from:[22150,"Subjugation Team Boots"],stones:{25471:1,25474:1}},
 {id:28540,name:"Expedition Ring",from:[28539,"Subjugation Team's Ring"],stones:{25472:3}},
 {id:28541,name:"Expedition Magic Ring",from:[28539,"Subjugation Team's Ring"],stones:{25474:3}}];
-// The two rungs after Expedition, not in the Global client yet: Contingent (base Lv 80, likely with the Izlude memorial of the 24 December 2026 update,
-// data/roadmap.js) and Conqueror (base Lv 90, not announced). As reported from other
-// Zero servers (rAthena's Zero data), so no item ids and no Crimson Crystal id. The Equipment Enhancer makes each from its piece of
-// the rung below, 50 crystals and Jellostones, in four branches: melee, ranged, magic and healing. Upgrading gives a new +0 piece: the
-// old one's refine, card and enchant are gone. LATER_RUNGS: rung: {crystals: [id, name, how many], lv, pieces: [{name, from: [id, name],
-// branch, stones: {Jellostone id: how many}}]}
+// Expeditionary Force gear (base Lv 80, patch of 24 December 2026): the Equipment Enhancer makes it from an Expedition piece, Crystal of Blue
+// Light and Jellostones, two ways to go from each piece, in four branches: melee, ranged, magic and healing. Names, ids, the
+// crystal and the armor's and garments' stones are the Global client's; the amounts (its dialogue has none: the server fills them in) and the
+// shoes' and accessories' stones are the Taiwan server's, from its official notice for the dungeon, which Global shares (the user, 24 December 2026). was: the name reported before the update, which a saved want list can
+// still hold (js/state.js). EXPEDITIONARY: id, name, from: [id, name], branch, stones: {Jellostone id: how many}, was
+const EXPEDITIONARY_CRYSTALS=[25475,"Crystal of Blue Light",50];
+const EXPEDITIONARY=[
+{id:15223,name:"Expeditionary Force Chain Mail",from:[15221,"Expedition's Armor"],branch:"melee",stones:{25470:4},was:"Contingent Mail"},
+{id:20870,name:"Expeditionary Force Cloak",from:[20868,"Expedition Manteau"],branch:"melee",stones:{25473:4},was:"Contingent Manteau"},
+{id:22153,name:"Expeditionary Force Greaves",from:[22151,"Expedition Boots"],branch:"melee",stones:{25470:4},was:"Contingent Greaves"},
+{id:28542,name:"Expeditionary Force Ring",from:[28540,"Expedition Ring"],branch:"melee",stones:{25474:6},was:"Contingent Ring"},
+{id:15224,name:"Expeditionary Force Cloth Armor",from:[15221,"Expedition's Armor"],branch:"ranged",stones:{25470:2,25473:2},was:"Contingent Cloth"},
+{id:20871,name:"Expeditionary Force Scout Cloak",from:[20868,"Expedition Manteau"],branch:"ranged",stones:{25470:2,25473:2},was:"Contingent Cloak"},
+{id:22154,name:"Expeditionary Force Boots",from:[22151,"Expedition Boots"],branch:"ranged",stones:{25473:4},was:"Contingent Boots"},
+{id:28543,name:"Expeditionary Force Glove",from:[28540,"Expedition Ring"],branch:"ranged",stones:{25474:6},was:"Contingent Glove"},
+{id:15225,name:"Expeditionary Force Robe",from:[15222,"Expedition's Robe"],branch:"magic",stones:{25471:4},was:"Contingent Robe"},
+{id:20872,name:"Expeditionary Force Muffler",from:[20869,"Expedition Muffler"],branch:"magic",stones:{25471:2,25474:2},was:"Contingent Muffler"},
+{id:22155,name:"Expeditionary Force Shoes",from:[22152,"Expedition Shoes"],branch:"magic",stones:{25471:4},was:"Contingent Shoes"},
+{id:28544,name:"Expeditionary Force Magic Ring",from:[28541,"Expedition Magic Ring"],branch:"magic",stones:{25474:6},was:"Contingent Magic Ring"},
+{id:15226,name:"Expeditionary Force Garb",from:[15222,"Expedition's Robe"],branch:"healing",stones:{25471:2,25474:2},was:"Contingent Dress"},
+{id:20873,name:"Expeditionary Force Cape",from:[20869,"Expedition Muffler"],branch:"healing",stones:{25474:4},was:"Contingent Cape"},
+{id:22156,name:"Expeditionary Force Magic Shoes",from:[22152,"Expedition Shoes"],branch:"healing",stones:{25474:4},was:"Contingent Sandal"},
+{id:28545,name:"Expeditionary Force Necklace",from:[28541,"Expedition Magic Ring"],branch:"healing",stones:{25474:6},was:"Contingent Necklace"}];
+// The rung after it, not in the Global client and not announced: Conqueror (base Lv 90), as reported from other Zero servers (rAthena's
+// Zero data), so no item ids and no Crimson Crystal id. LATER_RUNGS: rung: {crystals: [id, name, how many], lv, pieces: [{name, from:
+// [id, name], branch, stones: {Jellostone id: how many}}]}
 const LATER_RUNGS={
-contingent:{name:"Contingent",lv:80,crystals:[25475,"Crystal of Blue Light",50],pieces:[
- {name:"Contingent Mail",from:[15221,"Expedition's Armor"],branch:"melee",stones:{25470:4}},
- {name:"Contingent Manteau",from:[20868,"Expedition Manteau"],branch:"melee",stones:{25473:4}},
- {name:"Contingent Greaves",from:[22151,"Expedition Boots"],branch:"melee",stones:{25470:4}},
- {name:"Contingent Ring",from:[28540,"Expedition Ring"],branch:"melee",stones:{25474:6}},
- {name:"Contingent Cloth",from:[15221,"Expedition's Armor"],branch:"ranged",stones:{25470:2,25473:2}},
- {name:"Contingent Cloak",from:[20868,"Expedition Manteau"],branch:"ranged",stones:{25470:2,25473:2}},
- {name:"Contingent Boots",from:[22151,"Expedition Boots"],branch:"ranged",stones:{25473:4}},
- {name:"Contingent Glove",from:[28540,"Expedition Ring"],branch:"ranged",stones:{25474:6}},
- {name:"Contingent Robe",from:[15222,"Expedition's Robe"],branch:"magic",stones:{25471:4}},
- {name:"Contingent Muffler",from:[20869,"Expedition Muffler"],branch:"magic",stones:{25471:2,25474:2}},
- {name:"Contingent Shoes",from:[22152,"Expedition Shoes"],branch:"magic",stones:{25471:4}},
- {name:"Contingent Magic Ring",from:[28541,"Expedition Magic Ring"],branch:"magic",stones:{25474:6}},
- {name:"Contingent Dress",from:[15222,"Expedition's Robe"],branch:"healing",stones:{25471:2,25474:2}},
- {name:"Contingent Cape",from:[20869,"Expedition Muffler"],branch:"healing",stones:{25474:4}},
- {name:"Contingent Sandal",from:[22152,"Expedition Shoes"],branch:"healing",stones:{25474:4}},
- {name:"Contingent Necklace",from:[28541,"Expedition Magic Ring"],branch:"healing",stones:{25474:6}}]},
 conqueror:{name:"Conqueror",lv:90,crystals:[null,"Crimson Crystal",50],pieces:[
- {name:"Conqueror's Mail",from:[null,"Contingent Mail"],branch:"melee",stones:{25470:6}},
- {name:"Conqueror's Manteau",from:[null,"Contingent Manteau"],branch:"melee",stones:{25473:6}},
- {name:"Conqueror's Greaves",from:[null,"Contingent Greaves"],branch:"melee",stones:{25470:6}},
- {name:"Conqueror's Ring",from:[null,"Contingent Ring"],branch:"melee",stones:{25474:9}},
- {name:"Conqueror's Cloth",from:[null,"Contingent Cloth"],branch:"ranged",stones:{25470:3,25473:3}},
- {name:"Conqueror's Cloak",from:[null,"Contingent Cloak"],branch:"ranged",stones:{25470:3,25473:3}},
- {name:"Conqueror's Boots",from:[null,"Contingent Boots"],branch:"ranged",stones:{25473:6}},
- {name:"Conqueror's Glove",from:[null,"Contingent Glove"],branch:"ranged",stones:{25474:10}},
- {name:"Conqueror's Robe",from:[null,"Contingent Robe"],branch:"magic",stones:{25471:6}},
- {name:"Conqueror's Muffler",from:[null,"Contingent Muffler"],branch:"magic",stones:{25471:3,25474:3}},
- {name:"Conqueror's Shoes",from:[null,"Contingent Shoes"],branch:"magic",stones:{25471:6}},
- {name:"Conqueror's Magic Ring",from:[null,"Contingent Magic Ring"],branch:"magic",stones:{25474:10}},
- {name:"Conqueror's Dress",from:[null,"Contingent Dress"],branch:"healing",stones:{25471:3,25474:3}},
- {name:"Conqueror's Cape",from:[null,"Contingent Cape"],branch:"healing",stones:{25474:6}},
- {name:"Conqueror's Magic Shoes",from:[null,"Contingent Sandal"],branch:"healing",stones:{25474:6}},
- {name:"Conqueror's Necklace",from:[null,"Contingent Necklace"],branch:"healing",stones:{25474:10}}]}};
-// every upgrade the Jellostone tracker can count, with its crystals: an Expedition piece's key is its item id, a later one's its name
+ {name:"Conqueror's Mail",from:[15223,"Expeditionary Force Chain Mail"],branch:"melee",stones:{25470:6}},
+ {name:"Conqueror's Manteau",from:[20870,"Expeditionary Force Cloak"],branch:"melee",stones:{25473:6}},
+ {name:"Conqueror's Greaves",from:[22153,"Expeditionary Force Greaves"],branch:"melee",stones:{25470:6}},
+ {name:"Conqueror's Ring",from:[28542,"Expeditionary Force Ring"],branch:"melee",stones:{25474:9}},
+ {name:"Conqueror's Cloth",from:[15224,"Expeditionary Force Cloth Armor"],branch:"ranged",stones:{25470:3,25473:3}},
+ {name:"Conqueror's Cloak",from:[20871,"Expeditionary Force Scout Cloak"],branch:"ranged",stones:{25470:3,25473:3}},
+ {name:"Conqueror's Boots",from:[22154,"Expeditionary Force Boots"],branch:"ranged",stones:{25473:6}},
+ {name:"Conqueror's Glove",from:[28543,"Expeditionary Force Glove"],branch:"ranged",stones:{25474:10}},
+ {name:"Conqueror's Robe",from:[15225,"Expeditionary Force Robe"],branch:"magic",stones:{25471:6}},
+ {name:"Conqueror's Muffler",from:[20872,"Expeditionary Force Muffler"],branch:"magic",stones:{25471:3,25474:3}},
+ {name:"Conqueror's Shoes",from:[22155,"Expeditionary Force Shoes"],branch:"magic",stones:{25471:6}},
+ {name:"Conqueror's Magic Ring",from:[28544,"Expeditionary Force Magic Ring"],branch:"magic",stones:{25474:10}},
+ {name:"Conqueror's Dress",from:[15226,"Expeditionary Force Garb"],branch:"healing",stones:{25471:3,25474:3}},
+ {name:"Conqueror's Cape",from:[20873,"Expeditionary Force Cape"],branch:"healing",stones:{25474:6}},
+ {name:"Conqueror's Magic Shoes",from:[22156,"Expeditionary Force Magic Shoes"],branch:"healing",stones:{25474:6}},
+ {name:"Conqueror's Necklace",from:[28545,"Expeditionary Force Necklace"],branch:"healing",stones:{25474:10}}]}};
+// every upgrade the Jellostone tracker can count, with its crystals: an Expedition or Expeditionary Force piece's key is its item id, a later one's its name
 const MEM_LADDER=[...EXPEDITION.map(x=>({...x,key:x.id,crystals:EXPEDITION_CRYSTALS})),
+  ...EXPEDITIONARY.map(x=>({...x,key:x.id,crystals:EXPEDITIONARY_CRYSTALS})),
   ...Object.values(LATER_RUNGS).flatMap(r=>r.pieces.map(x=>({...x,key:x.name,crystals:r.crystals})))];
 // what the hard mode gems and Mithril Ore make: Thor's Flame (alberta_in 18 58, prt_in 64 68, morocc_in 74 35, payon 143 169,
 // geffen_in 102 176, aldeba_in 33 50) turns 10 Mithril Ore into a Mithril, and the Mysterious Artisan (morocc_in 76 167) makes each
@@ -100,7 +112,8 @@ const MEM_CRAFTS=[
 {id:28570,name:"Ring of Blue Oath",npc:MEM_CRAFT_NPC,mats:[[25459,"Sapphire of the Blue Sea",15],[25430,"Mithril",10]]},
 {id:28571,name:"Red Oath Ring",npc:MEM_CRAFT_NPC,mats:[[25460,"Ruby Soaked in Blood",15],[25430,"Mithril",10]]}];
 // the enchant in card slot 4 of Subjugation Team and Expedition armor, garments and shoes (Enchant Association staff, prt_in 135 35
-// for Subjugation Team gear, prt_in 135 28 for Expedition): 100,000 zeny for one random line. Its pool depends on the gear and on
+// for Subjugation Team gear, prt_in 135 28 for Expedition and, since 24 December 2026, Expeditionary Force gear, which takes one in card slot 3 too): 100,000 zeny for one random
+// line; a reset is 100,000 zeny (about 30% to break the piece) or a Zelstar (their dialogue). Its pool depends on the gear and on
 // refine: MEM_ENCHANT[gear][pool] = [[line, %], …]; "essence" rows are the Job Essences, together (see MEM_ESSENCE)
 const MEM_STATS=["STR","AGI","VIT","INT","DEX","LUK"];
 const memPool=(s1,s2,flee,crit,def,mdef,hp)=>[...MEM_STATS.map(s=>[s+" +1",s1]),...MEM_STATS.map(s=>[s+" +2",s2]),["FLEE +3",flee],["CRIT +1",crit],
@@ -113,7 +126,13 @@ const MEM_ENCHANT={
  expedition:{low:memPool(6.00,5.00,5.00,5.00,5.00,5.00,[[50,6.00],[100,5.00],[200,3.00]]),
    garment:memPool(7.13,0.89,3.48,3.48,3.48,3.48,[[50,10.70],[100,8.91],[200,7.58],[300,6.31],[400,4.46]]),
    shoes:memPool(7.58,3.57,4.90,4.90,4.90,4.90,[[50,4.90],[100,3.50],[200,2.60],[300,1.70],[400,0.80]]),
-   armor:[...memPool(5.25,4.90,4.28,4.28,4.28,4.28,[[50,5.25],[100,5.25],[200,5.25],[300,3.50],[400,0.805]]),["essence",1.925]]}};
+   armor:[...memPool(5.25,4.90,4.28,4.28,4.28,4.28,[[50,5.25],[100,5.25],[200,5.25],[300,3.50],[400,0.805]]),["essence",1.925]]},
+ // the Taiwan server's official table: slots 3 and 4 roll the same lines but for +9 armor, whose slot 3 (armor3) has no Job Essence
+ expeditionary:{low:memPool(6.00,5.00,5.00,5.00,5.00,5.00,[[50,6.00],[100,5.00],[200,3.00]]),
+   garment:memPool(7.13,0.89,3.48,3.48,3.48,3.48,[[50,10.70],[100,8.91],[200,7.58],[300,6.31],[400,4.46]]),
+   shoes:memPool(7.58,3.57,4.90,4.90,4.90,4.90,[[50,4.90],[100,3.50],[200,2.60],[300,1.70],[400,0.80]]),
+   armor3:memPool(5.00,5.00,5.00,5.00,5.00,5.00,[[50,6.00],[100,5.00],[200,4.00],[300,3.00],[400,2.00]]),
+   armor:[...memPool(4.95,5.00,5.00,5.00,5.00,5.00,[[50,5.00],[100,5.00],[200,3.00],[300,2.00],[400,1.40]]),["essence",3.9]]}};
 // the Vegetable Enhancer's one enchant (card slot 4) on the Poring Village Leek or Carrot you're wearing (Global's Navigation has the
 // NPC; cost, lines and the 70% for enchant and reset from a player's report and Global's enchant window, with no chances per line;
 // that a failure breaks it is reported from other Zero servers): VEGGIE_ENCHANT: gear [[id, name]], cost (zeny, [[id, name, how many]]),
@@ -121,21 +140,21 @@ const MEM_ENCHANT={
 const VEGGIE_ENCHANT={gear:[[19238,"Poring Village Leek"],[19239,"Poring Village Carrot"]],zeny:20000,mats:[[909,"Jellopy",50]],ok:70,reset:20000,
   lines:[...MEM_STATS.map(s=>s+" +1"),"MaxSP +10","MaxSP +25","MaxSP +50","MaxHP +100","MaxHP +200"]};
 // the Job Essences on +9 armor (names and effects in data/essences.js), % each by essence level: Subjugation Team armor rolls a 1st
-// job's Lv 1; Expedition armor rolls a 2nd job's. What the essences here don't add up to in MEM_ENCHANT is the Ninja's, which the client doesn't have
+// job's Lv 1; Expedition and Expeditionary Force armor roll a 2nd job's. What the essences here don't add up to in MEM_ENCHANT is the Ninja's, which the client doesn't have
 // (hidden on the page while Ninja isn't in the game)
-const MEM_ESSENCE={subjugation:{tier:1,lv:{1:2.03}},expedition:{tier:2,lv:{1:0.05,2:0.025}}};
+const MEM_ESSENCE={subjugation:{tier:1,lv:{1:2.03}},expedition:{tier:2,lv:{1:0.05,2:0.025}},expeditionary:{tier:2,lv:{1:0.1,2:0.05}}};
 // every NPC the tab's memorials, Jellostones, upgrades, crafts and enchants need, for the NPCs card: [name, where ("map x y", or a
 // list when there are several), what they do]
 const MEM_NPCS=[
 ["Emily","prt_fild05 145 235","lets you into Poring Village (base Lv 30)"],
 ["Calm Scientist","gef_fild10 231 203","lets you into Orc's Memory (base Lv 59)"],
 ["Underground Management Director","prt_fild05 265 208","lets you into Prontera Culvert (base Lv 59)"],
-["Memory Labyrinth Association Member","prt_fild06 37 197","lets you into Ant Hell (base Lv 70)"],
+["Memorial Association Member","prt_fild06 37 197","lets you into Ant Hell (base Lv 70) and Izlude Undersea Dungeon 2F (base Lv 80): the party leader opens it, then everyone enters through the Dimensional Transporter beside them"],
 ["Memory Craftsman's Workshop","prontera 48 227","makes a Jellostone from 5 of its Jello Fragment, after a 3-day wait (one at a time)"],
 ["Stone Transmuter","prt_in 118 28","turns a Jellostone you have spare into another with a Zelstar (KP shop)"],
-["Equipment Enhancer","prt_in 118 34","makes an Expedition piece from a Subjugation Team piece, 50 Faintly Glowing Crystal and Jellostones"],
+["Equipment Enhancer","prt_in 118 34","makes an Expedition piece from a Subjugation Team piece, 50 Faintly Glowing Crystal and Jellostones, and an Expeditionary Force piece from an Expedition piece, Crystal of Blue Light and Jellostones"],
 ["Enchant Association staff","prt_in 135 35","enchants Subjugation Team armor, garments and shoes (card slot 4)"],
-["Enchant Association staff","prt_in 135 28","enchants Expedition armor, garments and shoes (card slot 4)"],
+["Enchant Association staff","prt_in 135 28","enchants Expedition armor, garments and shoes (card slot 4), and Expeditionary Force ones (card slots 3 and 4)"],
 ["Vegetable Enhancer","prt_fild05 174 238","enchants the Poring Village Leek or Carrot you're wearing (one line, card slot 4) for 50 Jellopy and 20,000 zeny, 70% success; resets it for 20,000 zeny, also 70%"],
 ["Thor's Flame",["prt_in 64 68","alberta_in 18 58","morocc_in 74 35","payon 143 169","geffen_in 102 176","aldeba_in 33 50"],"turns 10 Mithril Ore into a Mithril"],
 ["Mysterious Artisan","morocc_in 76 167","makes the Oath rings and the earrings from 15 of their gem and 10 Mithril, in a week or at once for 10 more Mithril"]];

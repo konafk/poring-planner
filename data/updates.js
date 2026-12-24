@@ -2,6 +2,13 @@
 // log button opens it, and it pops up once on Home when there's a day newer than the last one you saw (js/updates.js).
 // Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
 const SITE_UPDATES=[
+  {date:"2026-12-24",items:[
+    "What's new and Roadmap: the 24 December update, with the Izlude memorial, Hatii and Stormy Knight, and the Christmas and year-end events",
+    "MVP tracker: Hatii (Lutie Field) and Stormy Knight (Toy Factory 2F), each with its room and PvP copy; they were called Garm and Knight of Windstorm here before",
+    "Equipment: the 16 Expeditionary Force pieces (Lv 80) with their refine bonuses and four sets, and Hatii's Claw, Katar of Cold Icicle, Ice Falchion, Zephyrus and Gill Helm",
+    "Memorial dungeons: Undersea Dungeon 2F (base Lv 80) with its monsters and reward boxes, the Expeditionary Force upgrades, now shown without Future content, and that gear's enchants",
+    "Daily quests: A Mischievous Errand and Beasts in the Snow, in Lutie to the 7 January maintenance",
+    "Items and Stylist: the update's new items, boxes and costumes, Gift of Snow, Snow Powder and Night Sky over Lutie with their effects"]},
   {date:"2026-12-23",items:[
     "Roadmap: the 24 December update, with the Izlude memorial dungeon (moved up from January), the MVPs Hatii and Stormy Knight, and the Christmas and year-end events; level 90 stays in January",
     "Roadmap: the Noah's Tube collaboration, due in November, is crossed out as maybe cancelled",
