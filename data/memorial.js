@@ -128,7 +128,8 @@ const MEM_ENCHANT={
    shoes:memPool(7.58,3.57,4.90,4.90,4.90,4.90,[[50,4.90],[100,3.50],[200,2.60],[300,1.70],[400,0.80]]),
    armor:[...memPool(5.25,4.90,4.28,4.28,4.28,4.28,[[50,5.25],[100,5.25],[200,5.25],[300,3.50],[400,0.805]]),["essence",1.925]]},
  // the Taiwan server's official table: slots 3 and 4 roll the same lines but for +9 armor, whose slot 3 (armor3) has no Job Essence.
- // On Global both slots give essences (players' screenshots, 24 December 2026; the same one twice is reported); slot 3's chance isn't known, so armor3 stays Taiwan's
+ // On Global both slots give essences (players' screenshots, 24 December 2026; the same one twice is reported); at the same chances (the user), which the page adds to
+ // armor3; its other lines stay Taiwan's, a little high for Global as they add up to 100% without the essences
  expeditionary:{low:memPool(6.00,5.00,5.00,5.00,5.00,5.00,[[50,6.00],[100,5.00],[200,3.00]]),
    garment:memPool(7.13,0.89,3.48,3.48,3.48,3.48,[[50,10.70],[100,8.91],[200,7.58],[300,6.31],[400,4.46]]),
    shoes:memPool(7.58,3.57,4.90,4.90,4.90,4.90,[[50,4.90],[100,3.50],[200,2.60],[300,1.70],[400,0.80]]),
