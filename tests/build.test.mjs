@@ -361,6 +361,10 @@ t("Job Essences: on the Subjugation Team's / Expedition's armors only, by the ar
   const s2 = run(29393, 9, { bash: 5 }); assert.equal(s2.acc.aspdPct, 5); assert.equal(s2.acc.skillOf["Magnum Break"], 60);
   // class lines: "Swordsman Class" covers Knight, not Mage
   assert.equal(run(29411, 0, {}, "Knight").acc.critDmg, 7); assert.equal(run(29411, 0, {}, "Mage").acc.critDmg, 0);
+  // an Expeditionary Force armor is offered them too, and two of the same (slots 3 and 4) both count
+  assert.ok(keys("armor", { id: 15223, slot: ["armor"] }).includes("ess_29399"));
+  const two = BUILD.compute({ baseLv: 3, jobLv: 1, base, skills: { "cavalier-mastery": 5 }, gear: { armor: { id: 2, refine: 9, opts: [{ k: "ess_29399", v: "" }, { k: "ess_29399", v: "" }] } } }, "Knight", aspdBase);
+  assert.deepEqual([two.acc.crit, two.acc.aspdPct, two.acc.skillOf["Bowling Bash"]], [30, 18, 40]);
   // what the model can't use is listed under "Not counted"
   assert.ok(run(29392, 0, {}, "Hunter").unmodelled.includes("Archer's Essence Lv.1: Double Strafe SP cost -5") === false);
   assert.ok(run(29410, 0, {}, "Bard").unmodelled.some(x => x.startsWith("Bard & Dancer's Essence Lv.1: Amp cooldown")));

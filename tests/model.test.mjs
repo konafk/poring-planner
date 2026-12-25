@@ -4424,6 +4424,8 @@ t("memorial enchants: every pool's chances add up to 100%, the Job Essences' too
   // Expeditionary Force armor: 26 essences at 0.1% (Lv.1) and 0.05% (Lv.2), 3.9% in all, the Ninja's two hidden
   assert.equal(run(`memEssences("expeditionary").length`), 48);
   assert.equal(run(`Math.round(memEssences("expeditionary").reduce((t,e)=>t+e.v,0)*100)/100`), 3.6);
+  // and the 1st jobs' Lv.1 ones, seen on it, with no chance; none on the others
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(["subjugation","expedition","expeditionary"].map(g=>memFirst(g).filter(e=>e.v===null).length))`)), [0, 0, 6]);
   assert.ok(run(`MEMORIALS.find(m=>m.lv===80).normal.some(x=>x[0]===25476)&&!/ none"/.test(mobIcon(20081))`));   // Red Magic Crystal, and the boss's picture
 });
 
