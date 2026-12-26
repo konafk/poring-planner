@@ -2,6 +2,8 @@
 // log button opens it, and it pops up once on Home when there's a day newer than the last one you saw (js/updates.js).
 // Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
 const SITE_UPDATES=[
+  {date:"2026-12-26",items:[
+    "Where to farm, by zeny: Single monsters now counts the walk (or teleports) past the map's other monsters, as Maps does, so monsters that share a map show lower, more realistic zeny an hour"]},
   {date:"2026-12-24",items:[
     "What's new and Roadmap: the 24 December update, with the Izlude memorial, Hatii and Stormy Knight, and the Christmas and year-end events",
     "MVP tracker: Hatii (Lutie Field) and Stormy Knight (Toy Factory 2F), each with its room and PvP copy; they were called Garm and Knight of Windstorm here before",
