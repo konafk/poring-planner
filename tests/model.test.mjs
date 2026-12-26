@@ -1342,6 +1342,27 @@ t("Zeny Hunter monster picks: passing monsters by drops them from the map and le
   run(`state.huntOff={};state.huntAuto=false`);
 });
 
+t("Zeny Hunter single monsters: passing the map's others costs the same as unticking them there", () => {
+  setup("Knight", { baseLv: 80, atkTxt: "100+300", wAtk: 0, weapon: "Two-handed spear", st: {}, potOn: false, cons: [], a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
+  run(`state.huntOff={};state.huntAuto=false`);
+  const marc = "MOBS.find(m=>m.id===1045)", r = run(`huntMob(${marc},2,20)`), all = run(`huntMap0("${r.on}",2)`), n = all.mobs.find(x => x.m.id === 1045).n;
+  assert.ok(n < all.n); near(r.walk, 2 * Math.sqrt(all.n / n)); near(r.secT, run(`fightSec(${marc})`) + r.walk);
+  assert.ok(r.net < run(`huntMob0(${marc},2)`).net && r.mp === null && r.m.id === 1045);
+  run(`state.huntOff={"${r.on}":${JSON.stringify(all.mobs.map(x => x.m.id).filter(id => id !== 1045))}}`);
+  near(run(`huntMap0("${r.on}",2)`).net, r.net);
+  run(`state.huntOff={"${r.on}":[1045]}`); near(run(`huntMob(${marc},2,20)`).net, r.net);       // your picks for the map don't change it
+  run(`state.huntOff={}`);
+  // on whichever of its open maps nets the most, of those with enough of them
+  const maps = run(`openMaps(${marc})`), nets = maps.map(([mp]) => run(`huntMob1(${marc},2,0)`) && run(`huntMobOn(${marc},${JSON.stringify(mp)},2)`).net);
+  near(run(`huntMob1(${marc},2,0)`).net, Math.max(...nets));
+  run(`CRD().creamy=true;state.teleSec=0`); const tp = run(`huntMob(${marc},2,20)`); near(tp.walk, 2); assert.ok(tp.tele > 0 && tp.net > r.net);
+  run(`CRD().creamy=false;delete state.teleSec`);
+  // no known spawn count anywhere: the plain walk
+  run(`{const m=${marc};globalThis.SP0=SPAWN[m.id];SPAWN[m.id]=SP0.map(([mp])=>[mp,null])}`);
+  const u = run(`huntMob(${marc},2)`); near(u.walk, 2); near(u.net, run(`huntMob0(${marc},2)`).net); assert.ok(u.on);
+  run(`SPAWN[1045]=SP0`);
+});
+
 t("Zeny Hunter weight: per kill from the drops you loot, per hour from the kill pace", () => {
   setup("Knight", { atkTxt: "100+300", wAtk: 0, weapon: "Two-handed spear", st: {}, potOn: false, cons: [], a: { name: "x", type: "auto", pct: 100, hits: 1, el: "W", cast: 0, delay: 0, sp: 0, targets: 1 } });
   run(`state.huntOff={};state.huntAuto=false;state.autoLoot={};state.dropBonus=0;C().baseLv=1;C().maxW=0`);

@@ -432,17 +432,12 @@ function renderSpots(){const max=atMaxLv(),sm=sessMap(cur());
   const best=(rows,by)=>rows[0]?`${by}: ${mapName(rows[0].mp)||mapCode(rows[0].mp)}`:"";
   $("rankSum").dataset.best=[!max&&best(SPOT_EXP,"EXP"),best(SPOT_ZENY,"zeny")].filter(Boolean).join(" · ");
   renderFarmWorld()}
-// Where to farm's Best maps (the best spots, then the ranking) folds, remembered like a card (state.collapsed). The ranking's top 3
-// are the best spots' cards just above it, so the table in its own order with no filter on starts after them (its first row says so);
-// sort by a column or filter it to see them in the table
+// Where to farm's Best maps (the best spots, then the ranking) folds, remembered like a card (state.collapsed).
 const RANK_FOLD="Where to farm: ranking";
 {const d=$("rankMore");if(d){d.open=!(state.collapsed||{})[RANK_FOLD];
   d.addEventListener("toggle",()=>{const c=state.collapsed=state.collapsed||{};if(d.open===!c[RANK_FOLD])return;if(d.open)delete c[RANK_FOLD];else c[RANK_FOLD]=true;save()})}}
-const inSpots=id=>{const [k,d]=tblSort(id),[k0,d0]=sortDef(id);return k===k0&&d===d0&&!activeFilters(id).length};
-// the rows the table shows (the top N, less the best spots' 3 while those show) and its first row saying where they went
-const spotRows=(id,rows,on,lim,head)=>{const top=filterRows(id,rows).slice(0,lim),n=on?top.filter(r=>r.rank<=3).length:0;
-  if(!n)return {rows:sortRows(id,top),note:""};
-  return {rows:sortRows(id,top.filter(r=>r.rank>3)),note:`<tr class="spotsNote"><td colspan="18" class="name muted">#1–${n} are in ${head} above · sort by a column to list them here too</td></tr>`}};
+// the rows the table shows: the top N that match its filters, in the order picked
+const rankShown=(id,rows,lim)=>sortRows(id,filterRows(id,rows).slice(0,lim));
 // Where to farm's world map: every spawn map (not towns), the session's lit; a click farms that map with its monsters (farmMap, as Farm here).
 // The maps the ranking shows (Show) carry their rank, the top 3 picked out; their box's tooltip gives the rank and the EXP / min or zeny / hr
 const WORLD_FARM_FOLD="Where to farm: world map";
@@ -480,19 +475,19 @@ function renderBest(){
   // Projected is worked out before the calibration, as it's already scaled to your session
   rows.forEach(r=>{r.proj=st&&sameJob&&curEpm?st.avgPct*r.epm/curEpm:null;r.logged=cal.maps[r.mp]||null;if(k)calApply(r,k)});
   rankRows(rows,max?r=>r.net:r=>r.epm);SPOT_EXP=top3(rows);FARM_RANKED.exp=rows;
-  const sp=spotRows("bestTable",rows,!max&&inSpots("bestTable"),lim,"Best for EXP"),shown=sp.rows;
+  const shown=rankShown("bestTable",rows,lim);
   $("bestBasis").innerHTML=(max?`<b>Max level: EXP doesn't matter</b> · ranked by Net zeny / hr · `:"")+esc(`${state.job} · ${C().a.name||"attack"} · ${convOn()?convLabel("per map"):atkEl()} · walking ~${w.toFixed(1)}s/kill`+(curEpm&&st?` · compared with your session on ${mapCode(curMap)} at ${pct(st.avgPct)}/hr`:""))+(k?` · <b>calibrated ×${k.toFixed(2)}</b>`:"")+huntLimTxt(rows);
   $("calOn").checked=!!state.calOn;$("calOn").disabled=!cal.k&&!state.calOn;
   $("calNote").textContent=cal.k?`×${cal.k.toFixed(2)}: median of real ÷ projected kills over ${cal.n} session${cal.n>1?"s":""} longer than 60 min`:`needs a ${state.job} session longer than 60 min`;
   {const c=C(),mw=maxWt(c),hid=(state.hideCols||{}).bestTable||[];$("bestWeight").hidden=["Weight / kill","Weight / hr","Town trip every"].every(n=>hid.includes(n));$("bestWeight").textContent=mw>0?`Weight columns assume ${fmtN(num(c.curW))} / ${fmtN(mw)} weight now, filling to 70% (${fmtN(mw*W_NOREGEN)}), where HP and SP regen stop · drops × your drop rate${num(state.dropBonus)?` +${num(state.dropBonus)}%`:""} and the level penalty, auto-looted groups only`
     :"Weight columns: type your Max Weight on the Character tab to see how soon you fill up"}
-  $("bestTable").querySelector("tbody").innerHTML=sp.note+(shown.map(r=>{
+  $("bestTable").querySelector("tbody").innerHTML=shown.map(r=>{
     const main=MAPMOBS[r.mp].filter(x=>!x.m.boss&&!isSkipped(x.m)).sort((a,b)=>b.n-a.n).slice(0,3).map(x=>`<div>${mobIcon(x.m.id,1,"il")}${esc(x.m.name)} <span class="note">×${x.n}</span>${BOSS_PILL(x.m)}${x.m.expUnknown?UNK_PILL:""}</div>`).join("");
     const proj=r.proj,L=r.logged;
     return `<tr data-map="${r.mp}" class="${r.mp===curMap?"sel":""}"><td>${r.rank}</td><td class="name">${mapTitle(r.mp)}${mobbedPill(r.mp)}${slowPill(r)}${elTag(r.el2)} ${farmBtn(r)}</td><td class="name mainmobs">${main}</td><td${max?' class="muted" title="Max level: base EXP no longer counts"':""}><b>${fmtN(r.epm)}</b></td><td title="${esc(secTip(r))}">${r.sec.toFixed(1)}s + ${r.walk.toFixed(1)}s${r.cal?` <span class="note">≈${r.secT.toFixed(1)}s</span>`:""}</td><td>${fmtN(r.epk)}</td><td>${fmtN(r.zb)}</td><td title="${esc(healTip(r))}">${r.heal>=0.5?fmtN(r.heal):"–"}</td><td class="${r.net>0?"good":"bad"}"><b>${fmtN(r.net)}</b></td><td title="${esc(hpTip(r))}">${r.hpm==null?"–":fmtN(r.hpm)}</td><td>${susCell(r.sus)}</td><td>${r.skip?`<span class="pill down" title="${esc(r.skipNames.join(", "))}">${r.skip}</span>`:"–"}</td><td>≈${r.N}</td><td>${proj==null?"–":"~"+proj.toFixed(1)+"%/hr"}</td>
       <td title="${L?esc(L.tip):"no session of this job logged here"}">${L?`<span class="${L.ratio<0.9?"warnc":L.ratio>1.1?"good":""}">${L.ratio.toFixed(2)}×</span> <span class="note">${L.list.length} log${L.list.length>1?"s":""}</span>`:"–"}</td>
       <td>${fmtQty(r.wk)}</td><td>${fmtQty(r.wph)}</td><td title="${r.trip==null?"":esc(`about ${fmtN(wRoom(W_NOREGEN)/r.wk)} kills to 70% weight`)}">${wOn()?tripTxt(r.trip):"–"}</td></tr>`}).join("")
-    ||(sp.note?"":'<tr><td colspan="18" class="name muted">No open maps match.</td></tr>'));
+    ||'<tr><td colspan="18" class="name muted">No open maps match.</td></tr>';
   renderSpots();syncFarm();
 }
 // ---- render: Where to farm, by zeny ----
@@ -517,8 +512,10 @@ const dropNames=m=>(penNote(m)?penNote(m)+" · ":"")+(m.drops||[]).map(([id,ch])
 const dropZTxt=z=>z>=10?fmtN(z):z>0&&z<0.01?"<0.01":z.toFixed(z>=1?1:2);
 const dropList=m=>(m.drops||[]).map(([id,ch])=>({id,ch,z:dropZ(m,id,ch),on:looted(id)})).sort((a,b)=>b.on-a.on||b.z-a.z)
   .map(d=>`<div class="drop${d.on?"":" off"}">${itemIcon(d.id,1,"il")}<a href="#" data-info="item:${esc(d.id)}" title="${d.ch==null?"no published drop rate":d.ch+"% base"}${npcSell(d.id)>0?` · NPC pays ${fmtN(npcSell(d.id))} z`:""} · click for details and its price">${esc(itemName(d.id))}</a> <span class="note">${chTxt(yourCh(m,d.ch))} · ${d.on?dropZTxt(d.z)+" z/kill":"not looted"}${ITEMW[d.id]>0?` · ${fmtN(ITEMW[d.id])} wt each`:""}</span>${state.prices[d.id]>0?` <b>${fmtN(state.prices[d.id])} z</b>`:""}</div>`).join("");
+// what passing the other monsters by costs a kill: teleports, or a longer walk than w; "" when there's nothing to pass
+const passTxt=(r,w)=>r.tele?` · teleport ~${r.tele.toFixed(1)}×/kill`:r.walk>w*1.01?` · walk ${r.walk.toFixed(1)}s/kill`:"";
 // a map's monsters, hunted ones first; click one to stop or start hunting it
-const huntPicker=(r,w)=>`<div class="note">hunting ${r.earn.length} of ${r.mobs.length}${r.tele?` · teleport ~${r.tele.toFixed(1)}×/kill`:r.walk>w*1.01?` · walk ${r.walk.toFixed(1)}s/kill`:""}${r.manual?` · set by you · <a href="#" data-hreset="${esc(r.mp)}">reset</a>`:state.huntAuto?" · best-paying":""}${canTele()?` · <a href="#" data-notele="${esc(r.mp)}" title="Which maps block teleport isn't known: click to mark this one">${noTele(r.mp)?"no teleport":"teleport ok"}</a>`:""}</div>`
+const huntPicker=(r,w)=>`<div class="note">hunting ${r.earn.length} of ${r.mobs.length}${passTxt(r,w)}${r.manual?` · set by you · <a href="#" data-hreset="${esc(r.mp)}">reset</a>`:state.huntAuto?" · best-paying":""}${canTele()?` · <a href="#" data-notele="${esc(r.mp)}" title="Which maps block teleport isn't known: click to mark this one">${noTele(r.mp)?"no teleport":"teleport ok"}</a>`:""}</div>`
   +r.mobs.map(x=>`<div>${x.lvOut?`<span class="hpick off" title="${esc(dropNames(x.m))} · Lv ${x.m.lv}: passed by, outside your level filter">✕ ${esc(x.m.name)}</span>`
     :`<a href="#" class="hpick${x.on?"":" off"}" data-hpick="${esc(r.mp)}" data-hmob="${x.m.id}" title="${esc(dropNames(x.m))} · click to ${x.on?"pass it by":"hunt it"}">${x.on?"✓":"✕"} ${esc(x.m.name)}</a>`}${BOSS_PILL(x.m)} <span class="note">×${spN(x.n)} · Lv ${x.m.lv} · ${fmtN(x.zk)} z · ${fmtQty(x.wk)} wt${dropPenalty(x.m)?` · drops −${dropPenalty(x.m)}%`:""}${x.lvOut?" · Lv filter":""}</span></div>`).join("");
 // ---- Market: your prices for the server you play on, sorted into the in-game market's categories ----
@@ -736,7 +733,7 @@ const TABLES={
   itemTable:{def:["npc",-1],cols:{name:{t:r=>itemName(r.id)+" #"+r.id},group:{t:r=>itemGroupTxt(r.id)},npc:{n:r=>r.npc},pl:{n:r=>r.pl},best:{n:r=>r.b?r.b.ch:null,t:r=>r.b?r.b.m.name:""},nz:{n:r=>r.nz},sp:{n:r=>r.sp?r.sp.n:null,t:r=>r.sp?`${mapTxt(r.sp.mp)} ${r.sp.m.name}`:""},cnt:{n:r=>r.cnt}}},
   bestTable:{def:["epm",-1],cols:{rank:{n:r=>r.rank,asc:1},mp:{t:r=>mapTxt(r.mp)},main:{t:r=>MAPMOBS[r.mp].filter(x=>!x.m.boss&&!isSkipped(x.m)).map(x=>x.m.name).join(", ")},epm:{n:r=>r.epm},secT:{n:r=>r.secT,asc:1},epk:{n:r=>r.epk},zph:{n:r=>r.zb},heal:{n:r=>r.heal,asc:1},net:{n:r=>r.net},hpm:{n:r=>r.hpm,asc:1},sus:{n:r=>r.sus?r.sus.score:null,t:r=>r.sus?r.sus.label:""},skip:{n:r=>r.skip,asc:1},N:{n:r=>r.N},proj:{n:r=>r.proj},
     log:{n:r=>r.logged?r.logged.ratio:null,t:r=>r.logged?r.logged.list.map(x=>x.s.name).join(", "):""},wk:{n:r=>r.wk,asc:1},wph:{n:r=>r.wph,asc:1},trip:{n:r=>r.trip}}},
-  huntTable:{def:["net",-1],cols:{wk:{n:r=>r.wk,asc:1},wph:{n:r=>r.wph,asc:1},rank:{n:r=>r.rank,asc:1},name:{t:r=>r.mp?mapTxt(r.mp):`${r.m.name} Lv ${r.m.lv}`},from:{t:r=>r.mp?r.earn.map(x=>x.m.name).join(", "):[mapTxt(openMaps(r.m)[0][0]),...(r.m.drops||[]).map(([id])=>itemName(id))].join(", ")},net:{n:r=>r.net},loot:{n:r=>r.loot},cost:{n:r=>r.cost,asc:1},kph:{n:r=>r.kph},zk:{n:r=>r.zk},epm:{n:r=>r.epm},hpm:{n:r=>r.hpm,asc:1}}},
+  huntTable:{def:["net",-1],cols:{wk:{n:r=>r.wk,asc:1},wph:{n:r=>r.wph,asc:1},rank:{n:r=>r.rank,asc:1},name:{t:r=>r.mp?mapTxt(r.mp):`${r.m.name} Lv ${r.m.lv}`},from:{t:r=>r.mp?r.earn.map(x=>x.m.name).join(", "):[mapTxt(r.on),...(r.m.drops||[]).map(([id])=>itemName(id))].join(", ")},net:{n:r=>r.net},loot:{n:r=>r.loot},cost:{n:r=>r.cost,asc:1},kph:{n:r=>r.kph},zk:{n:r=>r.zk},epm:{n:r=>r.epm},hpm:{n:r=>r.hpm,asc:1}}},
   cmpTable:{def:["when",-1],cols:{name:{t:r=>r.s.name},job:{t:r=>r.s.job||""},mobs:{t:r=>[...r.ms.map(m=>m.name),sessMap(r.s)?mapTxt(sessMap(r.s)):""].join(", ")},when:{n:r=>r.st.es[0].t,t:r=>`${fmtD(r.st.es[0].t)} ${fmtT(r.st.es[0].t)}`},
     len:{n:r=>r.st.spanMin},pct:{n:r=>r.st.avgPct,t:r=>`B${r.st.last.lv}`},epm:{n:r=>r.st.avgRaw/60},kph:{n:r=>r.kph},spk:{n:r=>r.kph?3600/r.kph:null,asc:1},die:{n:r=>r.st.deaths,asc:1}}},
   recTable:{def:["per",1],cols:{name:{t:r=>r.name},kind:{t:r=>r.kind.toUpperCase()},avg:{n:r=>r.avg},price:{n:r=>r.price},per:{n:r=>r.per,asc:1},perW:{n:r=>r.perW},uph:{n:r=>r.uph,asc:1},zph:{n:r=>r.zph,asc:1},wph:{n:r=>r.wph,asc:1}}},
@@ -814,21 +811,21 @@ function renderHunt(){
   ROOTQ("[data-hunt]").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.hunt===mode)));$("huntAutoWrap").hidden=mode!=="maps";$("huntAuto").checked=state.huntAuto;
   ROOTQ("[data-loot]").forEach(i=>i.checked=looted0(i.dataset.loot));$("huntMinWrap").firstChild.textContent=mode==="maps"?"Min monsters on map":"Min spawns on its map";
   const rows=mode==="maps"?Object.keys(MAPMOBS).filter(mp=>!isClosed(mp)&&!lvLocked(mp)).map(mp=>huntMap(mp,w,min)).filter(r=>r&&r.N>=min)
-    :MOBS.filter(m=>!m.boss&&!isSkipped(m)&&huntLvOk(m)&&hasLoot(m)&&openMaps(m).length&&openMaps(m)[0][1]>=min).map(m=>huntMob(m,w)).filter(Boolean);
+    :MOBS.filter(m=>!m.boss&&!isSkipped(m)&&huntLvOk(m)&&hasLoot(m)&&openMaps(m).length&&openMaps(m)[0][1]>=min).map(m=>huntMob(m,w,min)).filter(Boolean);
   // rank everything by net zeny / hr, then filter, keep the top N and sort by the picked column
   rankRows(rows,r=>r.net);
   // the best spots are maps: in single-monster mode they're worked out on their own
   if(mode==="maps"){SPOT_ZENY=top3(rows);FARM_RANKED.zeny=rows}
   else{const mr=Object.keys(MAPMOBS).filter(mp=>!isClosed(mp)&&!lvLocked(mp)).map(mp=>huntMap(mp,w,min)).filter(r=>r&&r.N>=min);rankRows(mr,r=>r.net);SPOT_ZENY=top3(mr);FARM_RANKED.zeny=mr}
-  const sp=spotRows("huntTable",rows,mode==="maps"&&inSpots("huntTable"),lim,"Best for zeny"),shown=sp.rows;
+  const shown=rankShown("huntTable",rows,lim);
   $("huntBasis").textContent=`${state.job} · ${C().a.name||"attack"} · ${convOn()?convLabel("by zeny"):atkEl()} · walking ~${w.toFixed(1)}s/kill`+(dropPct()?` · drop rate +${fmtP(dropPct())}%`:"")+(num(C().baseLv)>39?` · drops −50% from monsters Lv ${num(C().baseLv)-40} and below`:"")+huntLvTxt();$("huntBasis").innerHTML+=huntLimTxt(rows);
   const sel=currentMap(),selMob=(calcMob()||{}).id;
-  $("huntTable").querySelector("tbody").innerHTML=sp.note+(shown.map(r=>{
+  $("huntTable").querySelector("tbody").innerHTML=shown.map(r=>{
     const name=r.mp?`${mapTitle(r.mp)}${mobbedPill(r.mp)}${slowPill(r)} ${farmBtn(r)}`:`${mobIcon(r.m.id,1,"il")}<b title="${esc(dropNames(r.m))}"><a href="#" data-info="mob:${r.m.id}">${esc(r.m.name)}</a></b>${BOSS_PILL(r.m)} <span class="note">Lv ${r.m.lv}</span>${slowPill(r)}`;
     const from=r.mp?huntPicker(r,w)+(r.skip?`<div class="note" title="${esc(r.skipNames.join(", "))}">can't hurt ${r.skip}</div>`:"")
-      :(()=>{const om=openMaps(r.m);return `<div><span class="mono">${mapCode(om[0][0])}</span> <span class="note">≈${spN(om[0][1])}${penNote(r.m)?` · ${esc(penNote(r.m))}`:""}</span></div>${dropList(r.m)}`})();
+      :(()=>{const om=openMaps(r.m).find(x=>x[0]===r.on);return `<div><span class="mono">${mapCode(om[0])}</span> <span class="note">≈${spN(om[1])}${passTxt(r,w)}${penNote(r.m)?` · ${esc(penNote(r.m))}`:""}</span></div>${dropList(r.m)}`})();
     return `<tr ${r.mp?`data-map="${r.mp}"`:`data-id="${r.m.id}"`} class="${(r.mp&&r.mp===sel)||(r.m&&r.m.id===selMob)?"sel":""}"><td>${r.rank}</td><td class="name">${name}${elTag(r.el2)}</td><td class="name mainmobs">${from}</td><td class="${r.net>0?"good":"bad"}"><b>${fmtN(r.net)}</b></td><td>${fmtN(r.loot)}</td><td title="${esc(costTip(r))}">${r.cost>0?fmtN(r.cost):"–"}</td><td>${fmtN(r.kph)}</td><td>${fmtN(r.zk)}</td><td>${fmtQty(r.wk)}</td><td title="${esc(huntWTip(r))}">${fmtQty(r.wph)}</td><td>${r.epm==null?"?":fmtN(r.epm)}</td><td>${r.hpm==null?"–":fmtN(r.hpm)}</td></tr>`}).join("")
-    ||(sp.note?"":`<tr><td colspan="12" class="name muted">${mode==="maps"?"No open maps match.":"No open monsters you can hurt."}${huntLvTxt()?" Try widening the level filter.":""}</td></tr>`));
+    ||`<tr><td colspan="12" class="name muted">${mode==="maps"?"No open maps match.":"No open monsters you can hurt."}${huntLvTxt()?" Try widening the level filter.":""}</td></tr>`;
   renderSpots();syncFarm();
 }
 // the Roadmap card: each update with its level cap, what it adds and its regions (click one to mark it open or closed)

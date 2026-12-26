@@ -1331,8 +1331,9 @@ const teleSec=()=>SET().teleSec==null?1:num(SET().teleSec);
 // the Zeny Hunter's level filter: monsters outside its Lv range (state.huntMinLv / huntMaxLv, null = any), or with a drop level penalty
 // when "Skip drop-penalty monsters" is on (state.huntNoPen), aren't ranked on their own and are passed by on a map, like ones you untick there
 const huntLvOk=m=>(SET().huntMinLv==null||m.lv>=SET().huntMinLv)&&(SET().huntMaxLv==null||m.lv<=SET().huntMaxLv)&&!(SET().huntNoPen&&dropPenalty(m)>0);
-const huntMap0=(mp,w,minN=0)=>withMobbed(mp,()=>huntMap00(mp,w,minN));
-function huntMap00(mp,w,minN){
+// only: hunt just this monster there, whatever your picks for the map say (Single monsters)
+const huntMap0=(mp,w,minN=0,only=null)=>withMobbed(mp,()=>huntMap00(mp,w,minN,only));
+function huntMap00(mp,w,minN,only){
   const list=(MAPMOBS[mp]||[]).filter(x=>!x.m.boss&&!isSkipped(x.m));const N=list.reduce((a,x)=>a+x.n,0);
   const rows=list.map(({m,n})=>({m,n,r:mobRow0(m,0)})),ok=rows.filter(x=>isFinite(x.r.sec)),skip=rows.filter(x=>!isFinite(x.r.sec)).map(x=>x.m.name);
   const all=ok.reduce((a,x)=>a+x.n,0);if(!all)return null;
@@ -1345,6 +1346,7 @@ function huntMap00(mp,w,minN){
     if(n>=all||!canTele()||noTele(mp))return walked;const jumps=all/n-1,tp=at0(h,n,w+jumps*teleSec(),jumps);return tp.net>walked.net?tp:walked};
   // the ones the level filter lets you hunt; a map with none of them drops out. A pick of yours that hunts none of them falls back to the rest
   const lvOk=ok.filter(x=>huntLvOk(x.m)),off=huntOffOf(mp);let best;if(!lvOk.length)return null;
+  if(only)return at(lvOk.filter(x=>x.m.id===only.id));
   if(off){best=at(lvOk.filter(x=>!off.includes(x.m.id)));if(best)best.manual=true}
   if(!best&&SET().huntAuto){const rank=lvOk.slice().sort((a,b)=>b.r.zk/(b.r.sec+w)-a.r.zk/(a.r.sec+w));
     for(let k=1;k<=rank.length;k++){const r=at(rank.slice(0,k));if(r&&(r.n>=Math.min(minN,all)||k===rank.length)&&(!best||r.net>best.net))best=r}}
@@ -1354,10 +1356,17 @@ function huntMap00(mp,w,minN){
   const on=new Set(best.earn.map(x=>x.m.id));best.mobs=ok.map(({m,n,r})=>({m,n,zk:r.zk,wk:weightKill(m),on:on.has(m.id),lvOut:!huntLvOk(m)})).sort((a,b)=>b.on-a.on||a.lvOut-b.lvOut||b.n*b.zk-a.n*a.zk);
   return best;
 }
-// one monster farmed on its own: its zeny per kill over fight + walk time. Both hunters also give the weight you pick up a kill (wk) and an hour (wph)
+// one monster farmed on its own, w seconds of walking a kill: its zeny per kill over fight + walk time. Both hunters also give the weight you pick up a kill (wk) and an hour (wph)
 function huntMob0(m,w){const r=mobRow0(m,w);if(!isFinite(r.sec)||!(r.tot>0))return null;const loot=r.zk/r.tot*3600,hc=huntCosts(m,r.hpi),wk=weightKill(m);
   return {m,kph:3600/r.tot,secT:r.tot,loot,...hc,hpm:r.hpm,net:loot-hc.cost,zk:r.zk,wk,wph:wk*3600/r.tot,epm:m.expUnknown?null:r.epm}}
 // best converter (or Spell Fist bolt) by net zeny rather than EXP
 const bestBy=(fn,k)=>{let best=null;elOptions().forEach(el=>{const r=withEl(el,fn);if(r){r.el2=el;if(!best||r[k]>best[k])best=r}});return best};
 const huntMap=(mp,w,minN)=>bestBy(()=>huntMap0(mp,w,minN),"net");
-const huntMob=(m,w)=>bestBy(()=>huntMob0(m,w),"net");
+// Single monsters: one monster hunted on a map (r.on) while you pass the others by, with the walking or teleports that takes, the same as
+// unticking the rest of the map's monsters. On whichever of its open maps with minN+ of them nets the most; where no map has a known
+// count there's nothing to work the passing by out from, so it's the plain walk (r.on is then just its first open map)
+const huntMobOn=(m,mp,w)=>{const r=huntMap0(mp,w,0,m);return r&&{...r,mp:null,m,on:mp}};
+const huntMob1=(m,w,minN)=>{const ms=openMaps(m).filter(x=>x[1]>0&&x[1]>=minN);
+  if(ms.length)return ms.reduce((b,[mp])=>{const r=huntMobOn(m,mp,w);return r&&(!b||r.net>b.net)?r:b},null);
+  const r=huntMob0(m,w);return r&&{...r,walk:w,tele:0,on:(openMaps(m)[0]||[])[0]}};
+const huntMob=(m,w,minN=0)=>bestBy(()=>huntMob1(m,w,minN),"net");
