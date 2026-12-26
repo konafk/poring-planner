@@ -48,7 +48,7 @@ function syncCards(){const cd=CRD();ROOTQ("[data-cd]").forEach(i=>{if(i.type!=="
 function syncJobRows(){$("ecRow").hidden=!EC_JOBS.includes(state.job);syncGroup("ec",ECO());
   $("sagePanel").hidden=state.job!=="Sage";if(state.job!=="Sage")return;
   const g=G();syncGroup("sg",g);ROOTQ("[data-sgbolt]").forEach(i=>i.checked=!!g.bolts[i.dataset.sgbolt])}
-// the server's rates, on the Session tab
+// the server's rates, on the Farming tab
 function syncRates(){["bonus","dropBonus"].forEach(k=>{if(document.activeElement!==$(k))$(k).value=100+num(state[k])});$("deathRate").value=String(deathRate())}
 // every box from the character: after a change of job, attack, mode or level, or a change made outside them
 function syncChar(){const c=C();$("job").value=noChar()?"":state.job;renderEq();renderCons();fillPresets(c,true);renderSkills();
@@ -175,7 +175,7 @@ function renderMaxW(){const w=maxWCalc(C());$("maxW").placeholder=w?String(w.tot
 const CHAR_PANELS=[renderMaxW,()=>{renderAspdBuffs();potInfo()},eqMaxNote,crowdInfo,renderConv,()=>renderStatNote(),renderAttack,renderAutocast,renderCardDrops,renderUseInfo,renderCardInfo,renderEcInfo,renderSageInfo,renderCharTiles];
 function renderChar(){CHAR_PANELS.forEach(f=>f())}
 
-// items skills use up (Session tab): casts per kill for this job's support skills and a price box for every item in play (c.supCasts,
+// items skills use up (Farming tab): casts per kill for this job's support skills and a price box for every item in play (c.supCasts,
 // c.itemPrices, saved per job); the boxes are only rebuilt when the set of items changes, so typing in one keeps its focus
 const qtyTxt=n=>n%1?n.toFixed(1):String(n);
 function renderUseItems(){const c=C(),ui=useItems(),sup=supShown(),fb=Object.keys(FIELD_ITEM).filter(k=>skLv(c,k)>0);
@@ -188,7 +188,7 @@ function renderUseItems(){const c=C(),ui=useItems(),sup=supShown(),fb=Object.key
   box.querySelectorAll("[data-supk]").forEach(i=>{if(document.activeElement!==i)i.value=supCasts(i.dataset.supk)||""});
   box.querySelectorAll("[data-iprice]").forEach(i=>{if(document.activeElement!==i){const v=(c.itemPrices||{})[i.dataset.iprice];i.value=v!=null&&v!==""?v:""}});
   box.hidden=!ids.length&&!sup.length}
-// Session tab: Overcharge, those boxes, and with an SP item picked how many you drink and what they cost (its name and price are in the
+// Farming tab: Overcharge, those boxes, and with an SP item picked how many you drink and what they cost (its name and price are in the
 // picker; no line for None)
 function renderItemLines(){const oc=skRate("overcharge"),ips=itemsPerSec();$("mercNote").textContent=oc?`Overcharge: NPCs pay you +${oc}%`:"";renderUseItems();
   $("spItemRow").hidden=!(spItemAmt()>0);

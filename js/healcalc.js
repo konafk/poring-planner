@@ -34,7 +34,7 @@ function renderHealCalc(){if(!$("healCard"))return;const c=C(),mine={hcBl:num(c.
     $(k==="hp"?"pcHpRows":"pcSpRows").innerHTML=rows.map(x=>{const use=used[k]&&used[k].id===x.id,more=Math.abs((x.min+x.max)/2-x.avg)>1e-9;
       // the item's own amount under the total: its range, or what it is before your bonuses
       const base=x.pct!=null?`${x.pct}% of Max ${U}`:x.min!==x.max||more?`${x.min===x.max?fmtN(x.min):`${fmtN(x.min)}–${fmtN(x.max)}`}${more?" before bonuses":""}`:"";
-      return `<tr${use?' class="sel"':""}><td class="name">${itemIcon(x.id,1,"il")}${infoLink("item",x.id,x.name)}${use?' <span class="pill">in use</span>':""}${x.edited?' <span class="pill" title="you changed it in the Items list on the Session tab">changed</span>':""}</td>
+      return `<tr${use?' class="sel"':""}><td class="name">${itemIcon(x.id,1,"il")}${infoLink("item",x.id,x.name)}${use?' <span class="pill">in use</span>':""}${x.edited?' <span class="pill" title="you changed it in the Items list on the Farming tab">changed</span>':""}</td>
         <td><b>${x.avg>0?fmtSig(x.avg):"?"}</b>${x.aOk?"":' <span title="not measured in Zero yet: classic RO\'s amount">?</span>'}${base?`<div class="note">${base}</div>`:""}</td>
         <td>${x.price==null?'<span class="muted">no price</span>':`${fmtN(x.price)} <span class="note">${{disc:"Discount",npc:"NPC",player:"market"}[x.src]}</span>`}</td>
         <td>${x.per==null?"n/a":`<b>${fmtSig(x.per)}</b>`}</td><td>${x.perW==null?"–":fmtSig(x.perW)}${x.wOk?"":' <span title="weight not checked in game yet">?</span>'}</td></tr>`}).join("")}}

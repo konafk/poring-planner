@@ -1,4 +1,4 @@
-// ---- render: HP & SP recovery items (Session tab): the HP / SP item picks and every item's cost per HP / SP, and uses per hour on a map ----
+// ---- render: HP & SP recovery items (Farming tab): the HP / SP item picks and every item's cost per HP / SP, and uses per hour on a map ----
 const fmtSig=n=>n==null||!isFinite(n)?"n/a":n>=100?fmtN(n):String(+n.toPrecision(3));
 const fmtQty=n=>n==null||!isFinite(n)?"–":n<10?n.toFixed(1):fmtN(n);
 const REC_SRC={disc:"Discount",npc:"NPC",player:"players"};
@@ -79,7 +79,7 @@ function renderStart(){const box=$("startCard"),c=C(),s=cur(),n=s.entries.length
   let off=false;try{off=localStorage.getItem(KEY_START)==="1";if(!off&&Object.values(done).every(Boolean)){localStorage.setItem(KEY_START,"1");off=true}}catch(e){}
   box.hidden=off||Object.values(done).every(Boolean);
   box.querySelectorAll("[data-step]").forEach(li=>li.classList.toggle("done",!!done[li.dataset.step]));
-  // the Session tab's tiles wait for the first entry instead of showing nine dashes
+  // the Farming tab's tiles wait for the first entry instead of showing nine dashes
   $("tCurLv").closest(".tiles").classList.toggle("noData",!n)}
 // what shows whichever tab is open: Home's get started card, and at the max base level base EXP stops counting, so the quick Log EXP box
 // (the + button, L) goes away
@@ -303,7 +303,7 @@ function renderGoalChart(base,job){
     tip.innerHTML=q.tip;tip.hidden=false;const w=tip.offsetWidth/2;tip.style.left=Math.min(Math.max(q.x*k,w),r.width-w)+"px";tip.style.top=q.y*k+"px"});
   svg.addEventListener("pointerleave",hide);
 })();
-// a window that changes width redraws the Session tab's charts at their new size
+// a window that changes width redraws the Farming tab's charts at their new size
 (function chartResize(){let w=typeof innerWidth==="number"?innerWidth:0,t=0;addEventListener("resize",()=>{clearTimeout(t);t=setTimeout(()=>{if(Math.abs(innerWidth-w)<40)return;w=innerWidth;
   if(!$("chart").closest("[data-tab]").hidden)renderTracker()},150)})})();
 

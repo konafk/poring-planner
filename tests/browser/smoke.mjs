@@ -34,7 +34,7 @@ async function goTab(page, tab) {
 const staleTabs = async () => {
   const wait = ms => new Promise(r => setTimeout(r, ms)), stale = [];
   const set = (id, v) => { const e = document.getElementById(id); e.value = v; for (const n of ["input", "change"]) e.dispatchEvent(new Event(n, { bubbles: true })); };
-  // Where to farm is drawn just after Home and Session open (farmLater)
+  // Where to farm is drawn just after Home and Farming open (farmLater)
   const go = async k => { showTab(k); if (k === "home" || k === "track") await wait(400); };
   const text = k => [...document.querySelectorAll("[data-tab]")].filter(e => e.dataset.tab.split(" ").includes(k)).map(e => e.textContent
     + [...e.querySelectorAll("input:not([type=time]),select,textarea")].map(i => `|${i.type === "checkbox" ? i.checked : i.value}`).join("") + [...e.querySelectorAll("[hidden]")].map(x => "~" + x.id).join("")).join("").replace(/\d\d:\d\d(:\d\d)?/g, "T");
@@ -103,6 +103,17 @@ try {
     await page.close();
   });
 
+  await t("the Farming tab: its own link and its old name's (#session, #track) open it, and the address becomes #farming", async () => {
+    for (const h of ["#farming", "#session", "#track"]) {
+      const page = await browser.newPage();
+      await page.goto(page_url + h);
+      await page.waitForSelector('[data-tabbtn="track"][aria-selected="true"]');
+      assert.equal(await page.textContent("#heroTitle"), "Farming");
+      await page.waitForFunction(() => location.hash === "#farming");
+      await page.close();
+    }
+  });
+
   await t("Settings: the theme cycles auto → light → dark, the sidebar follows, and the menu stays open", async () => {
     const { page, errs } = await open({ colorScheme: "light" });
     // the sidebar's background brightness, 0 (black) to 255 (white)
@@ -128,7 +139,7 @@ try {
     await page.close();
   });
 
-  await t("the account picker is on the Character tab, the session picker on the Session tab, each with a + New button", async () => {
+  await t("the account picker is on the Character tab, the session picker on the Farming tab, each with a + New button", async () => {
     const { page, errs } = await open();
     await goTab(page, "char");                          // a new player starts on Home
     assert.ok(await page.isVisible("#acctSel") && await page.isVisible("#newAcct"));
@@ -140,7 +151,7 @@ try {
     assert.ok(await page.isDisabled("#editSession"));
     await page.click("#farmCard h2");                                  // fold Where to farm: + New session unfolds it
     assert.ok(await page.evaluate("$('farmCard').classList.contains('collapsed')"));
-    await page.click("#newSession");                                   // a new session, then down to the Session tab's monster picker
+    await page.click("#newSession");                                   // a new session, then down to the Farming tab's monster picker
     assert.equal(await page.evaluate("state.sessions.length"), 1);
     assert.equal(await page.textContent("#sessionSel"), "New session");
     assert.equal(await page.getAttribute('[data-tabbtn="track"]', "aria-selected"), "true");
@@ -215,7 +226,7 @@ try {
   await t("Where to farm: best spots by EXP and zeny, Farm here sets the session's map, one ranking at a time", async () => {
     const { page, errs } = await open();
     await page.evaluate("C().mode='build';buildOf(C()).base.str=30");                           // the spots show once there's a character
-    await goTab(page, "track");                         // Where to farm is on the Session tab
+    await goTab(page, "track");                         // Where to farm is on the Farming tab
     await page.click("#newSession");                                   // a session first: its first Farm here would re-rank the spots
     assert.equal(await page.$$eval("#spots .spot", s => s.length), 6);              // top 3 by EXP, top 3 by zeny
     // the ranking under them lists every rank from #1, the spots' maps too. Best maps folds both

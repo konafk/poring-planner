@@ -171,7 +171,7 @@ addEventListener("click",e=>{const d=DOWN_AT;if(!d||e.target.closest?.("input,te
 renderAccts();
 $("sessionSel").addEventListener("change",e=>{const v=e.target.value,m=/^acct:([^:]*):(.*)$/.exec(v);
   if(m&&m[1]!==accts.active&&accts.list.some(a=>a.id===m[1]))switchAcct(m[1],null,{sess:m[2],tab:"track"});else if(v&&!m)openSession(v)});
-// Monsters & maps: switch the session there, without going to the Session tab; "+ New session" starts one
+// Monsters & maps: switch the session there, without going to the Farming tab; "+ New session" starts one
 $("mapSessSel").addEventListener("change",e=>{const v=e.target.value;if(v==="+new"){openSession(newSess().id);showToast("New session: Farm here or Farming it now picks its monsters")}else if(v)openSession(v)});
 // rename: swap the session picker for a text box; Enter or leaving the box saves, Esc cancels
 // renameId pins the session being renamed, so a save that lands after a session switch still renames the right one
@@ -217,7 +217,7 @@ $("sessMapSel").addEventListener("change",e=>{const v=e.target.value,s=sessNow()
   if(v&&!sessMaps(s).some(x=>x[0]===v)&&!(s.map===v&&sessOn(s,v))){farmMap(v);showToast(`Farming ${mapCode(v)} in "${cur().name}": log your EXP as you go`);return}
   const auto=autoNamed(s);if(v)s.map=v;else delete s.map;const nm=sessAutoName(s);if(auto&&nm)s.name=nm;save();renderAll()});
 $("mobList").innerHTML=MOBS.map(mobOpt).join("");
-// the session's map's monsters (Where to farm, Session tab): + Session / − Session, as on the Map planner
+// the session's map's monsters (Where to farm, Farming tab): + Session / − Session, as on the Map planner
 $("sessMobTable").querySelector("tbody").addEventListener("click",e=>{const b=e.target.closest("[data-sessmob]");if(!b)return;const id=+b.dataset.sessmob,inS=cur().mobIds.includes(id);
   toggleSessMob(id);state.calcMobId=null;save();renderAll();showToast(`${MOB_BY_ID.get(id).name} is ${inS?"out of":"in"} your session.`)});
 // Element / Race / Size / Boss dropdowns: the Monsters card's narrow its table, before Hide monsters with no open map; saved per account
