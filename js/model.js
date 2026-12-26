@@ -588,7 +588,7 @@ const regenPerSec=(m=MX.mob||calcMob())=>{const r8=spRegen8(),i10=isrPer10(),pz=
     if(pz)s(`× the time you're not poisoned by ${m.name}`,(1-pz)*100,"%");if(cd)s("+ SP from cards (Dracula, Dark Priest, SP a kill)",cd,"/s");if(cs)s("+ SP from consumables",cs,"/s");s("= SP back a second",v,"/s")}
   return v};
 // items per second when auto SP items are on (covers the gap); otherwise you rest, which stretches fight time
-// the SP item is the one picked in HP & SP recovery items (Session tab) (spItemAmt: SP it restores, spItemPrice: what it costs)
+// the SP item is the one picked in HP & SP recovery items (Farming tab) (spItemAmt: SP it restores, spItemPrice: what it costs)
 // an SP item picked (not None) is drunk whenever the attack uses SP faster than regen brings it back; None means you rest
 const itemsPerSec=()=>isSF()?sgItemsPerSec():spItemAmt()>0?Math.max(0,spNeedPerSec()-regenPerSec())/spItemAmt():0;
 const restFactor=()=>{if(isSF())return 1;if(spItemAmt()>0)return 1;const need=spNeedPerSec(),r=regenPerSec();return need>r&&r>0?need/r:need>0&&r<=0?Infinity:1};

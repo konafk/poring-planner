@@ -4,7 +4,8 @@
 const SITE_UPDATES=[
   {date:"2026-12-26",items:[
     "Where to farm, by zeny: Single monsters now counts the walk (or teleports) past the map's other monsters, as Maps does, so monsters that share a map show lower, more realistic zeny an hour",
-    "Where to farm: the ranking lists every map from #1, instead of starting at #4 under the best spots"]},
+    "Where to farm: the ranking lists every map from #1, instead of starting at #4 under the best spots",
+    "The Session tab is now called Farming, as it has Where to farm and your recovery items too. Your sessions are the same, and old links still open it"]},
   {date:"2026-12-24",items:[
     "What's new and Roadmap: the 24 December update, with the Izlude memorial, Hatii and Stormy Knight, and the Christmas and year-end events",
     "MVP tracker: Hatii (Lutie Field) and Stormy Knight (Toy Factory 2F), each with its room and PvP copy; they were called Garm and Knight of Windstorm here before",

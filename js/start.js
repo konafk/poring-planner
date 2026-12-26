@@ -36,8 +36,8 @@ function showHero(t){
 }
 // a link to a tab: #memorial-dungeons (its name, any case) or #mem (its key); the address bar always shows the open tab's link, in
 // lower case. A name goes before a key. The old Monster info and Maps tabs' links (#monster-info, #maps) open Monsters & maps,
-// the old Account tab's (#account) Character, and the old EXP & formulas tab's (#exp-formulas) Formulas
-const OLD_TAB={"monster-info":"maps",mobinfo:"maps",mapinfo:"maps",account:"char",acct:"char","exp-formulas":"ref"};
+// the old Account tab's (#account) Character, the Farming tab's old name (#session) Farming, and the old EXP & formulas tab's (#exp-formulas) Formulas
+const OLD_TAB={"monster-info":"maps",mobinfo:"maps",mapinfo:"maps",account:"char",acct:"char","exp-formulas":"ref",session:"track"};
 const tabSlug=t=>document.querySelector(`[data-tabbtn="${t}"] span`).textContent.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function hashTab(){let h="";try{h=decodeURIComponent(location.hash.slice(1)).toLowerCase()}catch(e){}if(!h)return null;
   const bs=[...document.querySelectorAll("[data-tabbtn]")],b=bs.find(b=>tabSlug(b.dataset.tabbtn)===h)||bs.find(b=>b.dataset.tabbtn===h);
@@ -52,7 +52,7 @@ function showTab0(t,local){
   if(DREW_ALL)drawCards(t);if(t==="maps")renderMobs();
   document.querySelectorAll("[data-tabbtn]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tabbtn===t)));
   // Home has its own heading (the hero) instead of the page heading
-  // the get started card lives on Home only, so Character and Session open on their own tools (on a phone it filled the first screen)
+  // the get started card lives on Home only, so Character and Farming open on their own tools (on a phone it filled the first screen)
   showHero(t);document.querySelector(".pageHead").hidden=t==="home";$("startCard").classList.toggle("offTab",t!=="home");
   // on phones the row of tabs scrolls sideways: keep the open one in view
   {const b=document.querySelector(`[data-tabbtn="${t}"]`),bar=b&&b.parentElement;if(bar&&bar.scrollWidth>bar.clientWidth)bar.scrollTo({left:b.offsetLeft-bar.clientWidth/2+b.offsetWidth/2})}
@@ -63,14 +63,14 @@ function showTab0(t,local){
   // Where to farm (its best spots show on Home too) after the tab has drawn. At load renderAll draws it just after this
   if(DREW_ALL&&(t==="home"||t==="track"))farmLater();
   if(t==="home"){renderHome();updAuto()}if(t==="news")renderNews();if(t==="exp")expScroll();
-  // the Session charts are up to date but were drawn at another width (the window was resized since): redraw them at the one they have now
+  // the Farming tab's charts are up to date but were drawn at another width (the window was resized since): redraw them at the one they have now
   if(t==="track"){const c=$("chart");if(+c.clientWidth&&chartW(c)!==c.viewBox.baseVal.width)setTimeout(renderTracker)}
   // renderAll only draws these while their tab is showing; the big ones again only when something was saved since
   if(t==="market")renderPrices();if(t==="items")redraw("items",renderItems);if(t==="equip")redraw("equip",renderEquipDb);if(t==="cards")redraw("cards",renderCardDb);if(t==="recipes")redraw("recipes",renderRecipes);if(t==="brew")renderBrew();if(t==="cook")renderCook();if(t==="healcalc")renderHealCalc();if(t==="aspd")renderAspdCalc();if(t==="mem")renderMem();if(t==="star")renderStar();if(t==="daily")renderDaily();if(t==="mvp")renderMvp();if(t==="affix")renderAffixItems();if(t==="ring")renderRing();if(t==="mskill")renderMsk();if(t==="refcalc"){RC_PX_TYPE="";renderRefCalc()}if(t==="skilltree")renderSkPlan(true);if(t==="stylist")renderStylist();
   // the section links, once the tab's cards are drawn (a card can hide as it draws, as the Market's two panes do)
   pageNav(t);
 }
-// opening Home or Session after a change: pricing every map for Where to farm takes a few hundred ms, so the tab shows first
+// opening Home or Farming after a change: pricing every map for Where to farm takes a few hundred ms, so the tab shows first
 // with the cards as they were (dimmed), and they're redrawn just after that paint (or after 300 ms where no frame comes, as in a
 // background tab). Nothing to do when they're up to date
 function farmLater(){const els=[$("farmCard")],due=()=>DRAWN.best!==GEN||TAB_ON==="track"&&DRAWN.hunt!==GEN;if(!due())return;
@@ -97,7 +97,7 @@ let PAGE_SECS=[];
 const secHeading=el=>el.querySelector(":scope>h2, :scope>.bar>h2");
 function pageNav(t){soloFold();const nav=$("pageNav");if(!nav)return;const wrap=nav.parentNode;
   const shown=el=>!el.hidden&&getComputedStyle(el).display!=="none";
-  // a card's heading, or the headings of the cards inside a row of them (the Session tab's charts)
+  // a card's heading, or the headings of the cards inside a row of them (the Farming tab's charts)
   const secs=PAGE_NAV_OFF.has(t)?[]:[...wrap.children].filter(el=>el.dataset.tab&&shown(el)).flatMap(el=>{const h=secHeading(el);
     return h?[[el,h]]:[...el.querySelectorAll(":scope>.card")].map(c=>[c,secHeading(c)]).filter(x=>x[1])});
   const on=secs.length>1;nav.hidden=!on;wrap.classList.toggle("hasPageNav",on);PAGE_SECS=on?secs.map(x=>x[0]):[];if(!on){nav.innerHTML="";if(typeof navSubs==="function")navSubs();return}
@@ -183,7 +183,7 @@ function openCard(c){if(c.classList.contains("collapsed"))c.querySelector("h2[ar
 // ---- get started card: its buttons take you to each step; × hides it in this browser ----
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",e=>{const g=b.dataset.go;
   if(g==="log"){e.stopPropagation();openQuickLog(true);return}
-  // Find a spot: Where to farm, on the Session tab
+  // Find a spot: Where to farm, on the Farming tab
   if(g==="farm"){showTab("track");openCard($("farmCard"));return}
   showTab(g);scrollTo({top:0})}));
 $("startHide").addEventListener("click",()=>{try{localStorage.setItem(KEY_START,"1")}catch(e){}renderStart()});
@@ -198,7 +198,7 @@ $("startHide").addEventListener("click",()=>{try{localStorage.setItem(KEY_START,
     {k:"Action",name:"Show or hide hints",meta:"help text under the cards",run:()=>$("hintBtn").click()},
     {k:"Action",name:"Show or hide price boxes",meta:"the boxes to type what you pay",run:()=>$("priceBtn").click()},
     {k:"Action",name:"Show or hide future content",meta:"Conqueror gear",run:()=>$("futureBtn").click()},
-    {k:"Action",name:"New session",meta:"Session tab",run:()=>$("newSession").click()},
+    {k:"Action",name:"New session",meta:"Farming tab",run:()=>$("newSession").click()},
     {k:"Action",name:"Take the tour",meta:"where everything is, in seven steps",run:()=>startTour()}];
   let ALL=null;
   // gear and cards are listed once, as Gear or Card (with what drops them), not again as an Item
