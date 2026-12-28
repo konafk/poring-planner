@@ -2,6 +2,9 @@
 // log button opens it, and it pops up once on Home when there's a day newer than the last one you saw (js/updates.js).
 // Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
 const SITE_UPDATES=[
+  {date:"2026-12-28",items:[
+    "Daily quests: Sparring with Mantis (Mjolnir: A Tough Sparring Match) now shows its level, 65, and so do Argiope Cleanup (70), Collect Moth Dust and Tough Little Critters (60) and Creepy Critters (55), as players report",
+    "Daily quests: an EXP column, with what 12 of the dailies from Lv 55 to 75 give before any EXP bonus, as players report; click its heading to sort by it"]},
   {date:"2026-12-26",items:[
     "Where to farm, by zeny: Single monsters now counts the walk (or teleports) past the map's other monsters, as Maps does, so monsters that share a map show lower, more realistic zeny an hour",
     "Where to farm: the ranking lists every map from #1, instead of starting at #4 under the best spots",

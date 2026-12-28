@@ -29,7 +29,7 @@ function renderDailyClock(){const n=dailyNext(),t=new Date(n).toLocaleTimeString
   $("dailyReset").textContent=`Resets at 04:00 UTC+0 (${t} your time) · in ${dailyIn(n-Date.now())}`}
 // the list's columns to sort by (a header click; state.tsort.dailyTable): ties keep the default order, level then NPC
 let DAILY_DREW="",DAILY_DONE=new Set();
-TABLES.dailyTable={def:["lv",1],cols:{done:{n:q=>DAILY_DONE.has(q.id)?1:0},lv:{n:q=>q.lv,asc:1},title:{t:q=>q.title},
+TABLES.dailyTable={def:["lv",1],cols:{done:{n:q=>DAILY_DONE.has(q.id)?1:0},lv:{n:q=>q.lv,asc:1},title:{t:q=>q.title},exp:{n:q=>q.exp??null},
   where:{t:q=>(q.where||[]).map(([n,at])=>mapName(dailyMap(at))||n).join(", ")},npc:{t:q=>q.npc[0]}}};
 function renderDaily(){const c=C(),lv=num(c.baseLv),done=new Set(dailyDone(c)),hide=state.dailyHideDone,noLv=state.dailyHideNoLv,range=state.dailyLv;
   DAILY_DREW=dailyDay();DAILY_DONE=done;renderDailyClock();
@@ -38,12 +38,13 @@ function renderDaily(){const c=C(),lv=num(c.baseLv),done=new Set(dailyDone(c)),h
   $("dailyRows").innerHTML=shown.map(q=>{const off=q.live===false,ok=dailyLvOk(q,lv),d=done.has(q.id);
     return `<tr class="${off?"future":""}${d?" dailyDone":""}">
       <td><input type="checkbox" data-daily="${q.id}" ${d?"checked":""} aria-label="${esc(q.title)} done today"></td>
-      <td class="mono">${q.lv!=null?`<span class="${ok?"":"bad"}" title="${ok?"":"Above your level"}">${q.lv}</span>`:'<span class="note" title="The NPC\'s dialogue in the client gives no level">–</span>'}</td>
+      <td class="mono">${q.lv!=null?`<span class="${ok?"":"bad"}" title="${ok?"":"Above your level"}">${q.lv}</span>`:'<span class="note" title="The NPC\'s dialogue gives no level, and none is reported yet">–</span>'}</td>
       <td class="name"><b>${esc(q.title)}</b>${off?' <span class="pill down" title="In the game client, but the game\'s Navigation doesn\'t place its NPC yet: an update to come, or an event that ended">Not in game yet</span>':""}
         <div class="note">${esc(q.task)}</div>${(q.mobs||[]).length?`<div>${q.mobs.map(dailyMob).join(" · ")}</div>`:""}</td>
+      <td class="mono">${q.exp!=null?fmtN(q.exp):'<span class="note" title="Not reported yet">–</span>'}</td>
       <td class="name">${(q.where||[]).map(([n,at])=>dailyPlace(n,at)).join("")||'<span class="note">–</span>'}</td>
       <td class="name">${q.npc[1]?dailyPlace(q.npc[0],q.npc[1]):esc(q.npc[0])}</td></tr>`}).join("")
-    ||`<tr><td colspan="5" class="note">${hide||noLv||range.from!=null||range.to!=null?"None left with these filters.":"No daily quests."}</td></tr>`;
+    ||`<tr><td colspan="6" class="note">${hide||noLv||range.from!=null||range.to!=null?"None left with these filters.":"No daily quests."}</td></tr>`;
   const live=DAILIES.filter(q=>q.live!==false),left=live.filter(q=>dailyLvOk(q,lv)&&!done.has(q.id));
   $("dailyNote").textContent=`${done.size} done today · ${left.length} left${lv>0?` for your Lv ${lv} ${state.job}`:""}`;
   $("dailyHide").checked=hide;$("dailyNoLv").checked=noLv;$("dailyLvFrom").value=range.from??"";$("dailyLvTo").value=range.to??""}
