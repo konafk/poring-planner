@@ -1,8 +1,9 @@
 // The daily quests NPCs give, from the game client (tools/export_dailies.py: the quest log, the Navigation's NPCs and the NPC
 // dialogue). DAILIES: one per daily, by its "- Pending" quest log id: title, npc [name, "map x y" where it stands, or null], lv (the
-// base level its NPC's dialogue asks for, or null where the client has none), task (the quest log's, the one you take every day after
-// the first), where [[the quest log's name for it, "map x y"]] (where it sends you), mobs (the monsters the task names, by id), live
-// false when the Navigation doesn't place its NPC yet (in the client for later). Every daily resets at 04:00 UTC+0.
+// base level its NPC's dialogue asks for, or the one players report where it says none; null when neither), task (the quest log's, the
+// one you take every day after the first), where [[the quest log's name for it, "map x y"]] (where it sends you), mobs (the monsters
+// the task names, by id), live false when the Navigation doesn't place its NPC yet (in the client for later). Every daily resets at
+// 04:00 UTC+0.
 const DAILIES=[
 {"id":17388,"title":"Make a Snowflake Bouquet","npc":["Marin","aldebaran 172 162"],"lv":null,"task":"Bring 10 Magical Snowflake from Snow Sprites and 1 Carrot","mobs":[20073]},
 {"id":17390,"title":"Keeping Warm This Winter","npc":["Cotty","aldebaran 124 238"],"lv":null,"task":"Hunt Sasquatches, Marins, Lunatics, Ragglers, and Skeletons, then donate 10 of Warm Cotton to us!","mobs":[1243,1242,1063,1254,1076]},
@@ -64,8 +65,8 @@ const DAILIES=[
 {"id":21412,"title":"Honey-Smooth Skin Barne Q","npc":["Barne Q","comodo 249 300"],"lv":null,"task":"Give the Tentacles to Barne Q","where":[["East Cave Mao","beach_dun3 23 260"]]},
 {"id":21414,"title":"Kesera Sera Coceracera","npc":["Seravi","comodo 166 137"],"lv":null,"task":"Defeat 10 Megalodon","where":[["East Cave Mao","beach_dun3 23 260"]],"mobs":[1064]},
 {"id":21417,"title":"Cute Little Critters","npc":["Security Guard Member","comodo 326 215"],"lv":null,"task":"Defeat 10 Furseal and 10 Seeotter attacking people at Kokomo Beach","where":[["Kokomo Beach","cmd_fild02 220 365"]],"mobs":[1317,1323]},
-{"id":21419,"title":"Tough Little Critters","npc":["Security Guard Member","comodo 170 347"],"lv":null,"task":"At the request of Security Guard Member in Comodo, clear the path to Umbala by defeating 10 Stalactic Golem, 5 Tri Joint, and 5 Megalith at Northern Cave Luanda","where":[["Northern Cave Luanda","beach_dun2 153 38"]],"mobs":[1278,1279,1274]},
-{"id":21421,"title":"Creepy Critters","npc":["Explorer","cmd_fild01 40 320"],"lv":null,"task":"Assist the Explorer studying the ecology of Papuchicha Forest and Zenhai Marsh by defeating 15 Grove and 10 Alligator","where":[["Papuchicha Forest","cmd_fild01 82 250"],["Zenhai Marsh","cmd_fild03 79 188"]],"mobs":[1687,1271]},
+{"id":21419,"title":"Tough Little Critters","npc":["Security Guard Member","comodo 170 347"],"lv":60,"task":"At the request of Security Guard Member in Comodo, clear the path to Umbala by defeating 10 Stalactic Golem, 5 Tri Joint, and 5 Megalith at Northern Cave Luanda","where":[["Northern Cave Luanda","beach_dun2 153 38"]],"mobs":[1278,1279,1274]},
+{"id":21421,"title":"Creepy Critters","npc":["Explorer","cmd_fild01 40 320"],"lv":55,"task":"Assist the Explorer studying the ecology of Papuchicha Forest and Zenhai Marsh by defeating 15 Grove and 10 Alligator","where":[["Papuchicha Forest","cmd_fild01 82 250"],["Zenhai Marsh","cmd_fild03 79 188"]],"mobs":[1687,1271]},
 {"id":21684,"title":"The Pitiful Jester","npc":["Darquez","glast_01 213 294"],"lv":80,"task":"Defeat 30 Carat","where":[["Glast Heim Castle","gl_cas01 199 29"]],"mobs":[1267],"live":false},
 {"id":21687,"title":"A Single Small Insect","npc":["Darquez","glast_01 213 294"],"lv":80,"task":"Defeat 30 Arclouse","where":[["Glast Heim Underground Cave","gl_dun01 133 271"]],"mobs":[1194],"live":false},
 {"id":21690,"title":"If Alive, to Heaven","npc":["Darquez","glast_01 213 294"],"lv":80,"task":"Defeat 30 Anolian","where":[["Glast Heim Culvert","gl_sew04 68 277"]],"mobs":[1206],"live":false},
@@ -75,9 +76,9 @@ const DAILIES=[
 {"id":21702,"title":"Perhaps a Righteous Soul","npc":["Charb","glast_01 67 193"],"lv":90,"task":"Defeat 30 Khalitzburg","where":[["Glast Heim Chivalry","gl_knt01 150 15"]],"mobs":[1132],"live":false},
 {"id":21705,"title":"The Knight’s Nemesis","npc":["Charb","glast_01 67 193"],"lv":90,"task":"Defeat 30 Wanderer","where":[["Glast Heim Castle","gl_cas02 104 33"]],"mobs":[1208],"live":false},
 {"id":21708,"title":"A Worthy Opponent","npc":["Charb","glast_01 67 193"],"lv":90,"task":"Defeat 10 Knight of Abyss","where":[["Glast Heim Chivalry","gl_knt01 150 15"]],"mobs":[1219],"live":false},
-{"id":22360,"title":"Argiope Cleanup","npc":["Galatei","mjolnir_11 263 291"],"lv":null,"task":"Please defeat those those many-legged, multi-headed Argiope!","mobs":[1099]},
-{"id":22362,"title":"Collect Moth Dust","npc":["Selby","mjolnir_12 149 79"],"lv":null,"task":"So for today, please bring me 20 Moth Dust dropped by Dustiness","mobs":[1114]},
-{"id":22364,"title":"Sparring with Mantis","npc":["Pupil","mjolnir_05 185 227"],"lv":null,"task":"Try sparring with at least 20 Mantis","mobs":[1139]},
+{"id":22360,"title":"Argiope Cleanup","npc":["Galatei","mjolnir_11 263 291"],"lv":70,"task":"Please defeat those those many-legged, multi-headed Argiope!","mobs":[1099]},
+{"id":22362,"title":"Collect Moth Dust","npc":["Selby","mjolnir_12 149 79"],"lv":60,"task":"So for today, please bring me 20 Moth Dust dropped by Dustiness","mobs":[1114]},
+{"id":22364,"title":"Sparring with Mantis","npc":["Pupil","mjolnir_05 185 227"],"lv":65,"task":"Try sparring with at least 20 Mantis","mobs":[1139]},
 {"id":22509,"title":"Saint Darmain: Illusion Maintenance","npc":["Suerte","cmd_fild07 199 47"],"lv":30,"task":"In front of Pharos Lighthouse, Suerte asks you to defeat 20 each of Pierre, Andre, and Deniro","mobs":[1160,1095,1105]},
 {"id":22512,"title":"Saint Darmain: A Security Concern","npc":["Suerte","cmd_fild07 199 47"],"lv":40,"task":"In front of Pharos Lighthouse, Suerte asks you to defeat 30 Raggler","mobs":[1254]},
 {"id":22515,"title":"Saint Darmain: Preparing for the Future","npc":["Min Rey","cmd_fild07 201 49"],"lv":null,"task":"At Pharos Lighthouse, Min Rey asks you to defeat Golem on the west side of Fortress Saint Darmain","mobs":[1040]},

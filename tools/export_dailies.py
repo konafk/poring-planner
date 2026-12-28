@@ -73,6 +73,10 @@ LEVELS = {
     # before the Raggler
     22509: 30, 22512: 40,
 }
+# the level of a daily whose NPC's dialogue has no level line, as players report it, by "- Pending" id (27 December 2026): Tough Little
+# Critters and Creepy Critters (Comodo), Mjolnir: Way Too Many, Even for Me (Argiope Cleanup), Mjolnir: Obsessed with Wings (Collect
+# Moth Dust) and Mjolnir: A Tough Sparring Match (Sparring with Mantis)
+REPORTED_LEVELS = {21419: 60, 21421: 55, 22360: 70, 22362: 60, 22364: 65}
 # a daily's task where the quest log's doesn't say it: the hunt's summary leaves out where the snowflakes come from, and the card
 # exchange's lucky word changes every day (the quest log has one entry per word)
 TASKS = {
@@ -270,7 +274,7 @@ def main():
                 continue
             if [n, f"{mp} {x} {y}"] not in where:
                 where.append([n, f"{mp} {x} {y}"])
-        row = {"id": k, "title": title, "npc": [who, at], "lv": LEVELS.get(k), "task": task}
+        row = {"id": k, "title": title, "npc": [who, at], "lv": LEVELS.get(k, REPORTED_LEVELS.get(k)), "task": task}
         if where:
             row["where"] = where
         ms = mobs_in(task, names)
@@ -323,9 +327,10 @@ def main():
             print(f"  {r['id']} {r['title']}: no monster matched in {r['task']!r}")
     head = """// The daily quests NPCs give, from the game client (tools/export_dailies.py: the quest log, the Navigation's NPCs and the NPC
 // dialogue). DAILIES: one per daily, by its "- Pending" quest log id: title, npc [name, "map x y" where it stands, or null], lv (the
-// base level its NPC's dialogue asks for, or null where the client has none), task (the quest log's, the one you take every day after
-// the first), where [[the quest log's name for it, "map x y"]] (where it sends you), mobs (the monsters the task names, by id), live
-// false when the Navigation doesn't place its NPC yet (in the client for later). Every daily resets at 04:00 UTC+0.
+// base level its NPC's dialogue asks for, or the one players report where it says none; null when neither), task (the quest log's, the
+// one you take every day after the first), where [[the quest log's name for it, "map x y"]] (where it sends you), mobs (the monsters
+// the task names, by id), live false when the Navigation doesn't place its NPC yet (in the client for later). Every daily resets at
+// 04:00 UTC+0.
 """
     body = ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rows)
     open(OUT, "w", encoding="utf-8", newline="\n").write(head + "const DAILIES=[\n" + body + "];\n")

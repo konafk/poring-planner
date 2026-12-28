@@ -4721,6 +4721,8 @@ t("daily quests: a day runs 04:00 to 04:00 UTC, ticks are per character and clea
     + "Festa Card Exchange / Twinkle aldebaran 217 212; A Little Attention / Sparkle aldebaran 159 127");
   assert.match(run("dailyMob(20073)+' '+dailyMob(20074)"), /Snow Sprite.*Your Gift Box/);
   assert.deepEqual(JSON.parse(run("JSON.stringify(DAILIES.find(q=>q.id===17390).mobs)")), [1243, 1242, 1063, 1254, 1076]);  // plurals
+  // the levels players report, where the NPC's dialogue has none (REPORTED_LEVELS in tools/export_dailies.py)
+  assert.equal(run("[21419,21421,22360,22362,22364].map(i=>DAILIES.find(q=>q.id===i).lv).join()"), "60,55,70,60,65");
 });
 
 t("monster skills: each skill with the monsters that use it, its kind, and the filters", () => {

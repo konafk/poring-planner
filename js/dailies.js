@@ -38,7 +38,7 @@ function renderDaily(){const c=C(),lv=num(c.baseLv),done=new Set(dailyDone(c)),h
   $("dailyRows").innerHTML=shown.map(q=>{const off=q.live===false,ok=dailyLvOk(q,lv),d=done.has(q.id);
     return `<tr class="${off?"future":""}${d?" dailyDone":""}">
       <td><input type="checkbox" data-daily="${q.id}" ${d?"checked":""} aria-label="${esc(q.title)} done today"></td>
-      <td class="mono">${q.lv!=null?`<span class="${ok?"":"bad"}" title="${ok?"":"Above your level"}">${q.lv}</span>`:'<span class="note" title="The NPC\'s dialogue in the client gives no level">–</span>'}</td>
+      <td class="mono">${q.lv!=null?`<span class="${ok?"":"bad"}" title="${ok?"":"Above your level"}">${q.lv}</span>`:'<span class="note" title="The NPC\'s dialogue gives no level, and none is reported yet">–</span>'}</td>
       <td class="name"><b>${esc(q.title)}</b>${off?' <span class="pill down" title="In the game client, but the game\'s Navigation doesn\'t place its NPC yet: an update to come, or an event that ended">Not in game yet</span>':""}
         <div class="note">${esc(q.task)}</div>${(q.mobs||[]).length?`<div>${q.mobs.map(dailyMob).join(" · ")}</div>`:""}</td>
       <td class="name">${(q.where||[]).map(([n,at])=>dailyPlace(n,at)).join("")||'<span class="note">–</span>'}</td>
