@@ -4723,6 +4723,10 @@ t("daily quests: a day runs 04:00 to 04:00 UTC, ticks are per character and clea
   assert.deepEqual(JSON.parse(run("JSON.stringify(DAILIES.find(q=>q.id===17390).mobs)")), [1243, 1242, 1063, 1254, 1076]);  // plurals
   // the levels players report, where the NPC's dialogue has none (REPORTED_LEVELS in tools/export_dailies.py)
   assert.equal(run("[21419,21421,22360,22362,22364].map(i=>DAILIES.find(q=>q.id===i).lv).join()"), "60,55,70,60,65");
+  // the EXP players report: the same for every daily of a level, and "–" with none
+  assert.equal(run("[21102,21216,22364,22360,21114].map(i=>DAILIES.find(q=>q.id===i).exp).join()"), "442960,1102223,2742682,13080608,14132458");
+  assert.equal(run("Object.values(DAILIES.filter(q=>q.exp).reduce((o,q)=>((o[q.lv]??=new Set()).add(q.exp),o),{})).every(s=>s.size===1)"), true);
+  assert.equal(run("DAILIES.find(q=>q.id===21287).exp"), undefined);
 });
 
 t("monster skills: each skill with the monsters that use it, its kind, and the filters", () => {

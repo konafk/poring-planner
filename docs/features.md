@@ -91,6 +91,7 @@ Every daily quest an NPC gives, from the game client: its quest log, its Navigat
 
 - **Lv:** the base level the NPC's dialogue asks for ("- This quest can be undertaken at Level 80 or higher. -"). In red when it's above your character's level; Where the dialogue gives none, it's the level players report, or – when that isn't known either.
 - **Quest:** its name and the task as the quest log gives it, the one you take every day after the first, with the monsters it names (their level, and a click opens their details).
+- **EXP:** what it gives before any EXP bonus, as players report (`REPORTED_EXP` in `tools/export_dailies.py`; the client has none); – when it isn't known yet.
 - **Where to go** and **NPC:** the place and the NPC's spot, each with its `/navi` command to paste in the game's chat, and the update a closed map comes with.
 - **Done:** tick the ones you've done today. Ticks are per character, and clear at the reset.
 - **Filters**, saved per account: **Lv** from–to shows only the dailies whose level is in that range (leave a box empty for no bound; a daily with no level still shows), **Hide the ones with no level** hides those, and **Hide the ones done today** the ticked ones.
