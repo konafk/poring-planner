@@ -603,7 +603,7 @@ def card_picture(job):
 def sprite_picture(base):
     """A monster's or an NPC's sprite standing (base: its SPR/ACT without the extension), at HD times the size the page shows it."""
     from export_sprites import draw, crop
-    grf = export_minimaps.GRF; img = draw(grf.read(base + ".spr"), grf.read(base + ".act"))[0]
+    grf = export_minimaps.GRF; img = draw(grf.read(base + ".spr"), grf.read(base + ".act"), glow=False)[0]
     if img:
         w, h, px, _, _ = crop(img)
         # the size the page shows it (fitted to MOB_W x MOB_H, never enlarged), drawn at HD times that
@@ -823,7 +823,9 @@ def main():
                                                                   open(os.path.join(DATA, "iteminfo.js"), encoding="utf-8").read())}
     shown.update({m: "" for l in DROPS.values() for m in l if m not in shown})
     shown.update({i: m["name"] for i, m in spawned.items()})
-    shown.update({i: "" for i in range(20081, 20086)})  # Izlude Undersea Dungeon 2F's (data/memorial.js), which the client spawns nowhere
+    # the memorial dungeons' (data/memorial.js MEMORIALS, mobs), which the client spawns nowhere
+    memorial = open(os.path.join(DATA, "memorial.js"), encoding="utf-8").read()
+    shown.update({int(i): "" for l in re.findall(r"mobs:\[(\[.*?\])\]", memorial) for i in re.findall(r"\[(\d+),", l) if int(i) not in shown})
     named = {json.loads(f'"{n}"').lower(): int(i) for i, n in re.findall(r'\[(\d+),\s*"((?:[^"\\]|\\.)*)"', src[src.index("const MOBS="):src.index("].map(")])}
     has_pic = lambda i: i in drawn or i in db_pics
     owner = {sprite(i): i for i in reversed(pic_ids) if has_pic(i) and sprite(i)}

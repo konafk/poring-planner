@@ -1,22 +1,27 @@
 // Memorial dungeons, Jellostones and the memorial gear's upgrades and enchants. Made by hand; item names and ids as the Global
 // client has them.
 // MEMORIALS: one row per dungeon: name, lv (base level to enter), npc (who lets you in), at (where they stand), normal / hard: the
-// reward box, [item id or null, name, how many]; mobs: its monsters [id, name], the boss first. A party of 7 or more gets more from Orc's Memory, Prontera Culvert and Ant Hell.
+// reward box, [item id or null, name, how many]; mobs: its monsters [id, name], the boss first, by the client's ids (npcidentity.lub, JT_MD_…) and
+// monster names ("Hugh Goldling" there is a typo). A party of 7 or more gets more from Orc's Memory, Prontera Culvert and Ant Hell.
 const MEMORIALS=[
 {name:"Poring Village",lv:30,npc:"Emily",at:"prt_fild05 145 235",
- normal:[[null,"Jello Fragment of the day (Jellostones card)","1"],[19239,"Poring Village Carrot","or"],[19238,"Poring Village Leek",""],
+ mobs:[[3810,"King Poring"],[3811,"Huge Goldring"],[3812,"Huge Amering"],[3815,"Enriched Poring"],[3816,"Enriched Marin"],[3813,"Enriched Drops"],[3814,"Enriched Poporing"]],
+ normal:[[null,"Jello Fragment of the day (Jellostones)","1"],[19239,"Poring Village Carrot","or"],[19238,"Poring Village Leek",""],
    [null,"Jellopy crystals, herbs and an Apple",""]]},
 {name:"Orc's Memory",lv:59,npc:"Calm Scientist",at:"gef_fild10 231 203",
+ mobs:[[3901,"Fake Orc Hero"],[3903,"Shaman's Flower"],[3897,"Orc Skeleton"],[3898,"Orc Zombie"]],
  normal:[[25424,"Faintly Glowing Crystal","1–3"],[15220,"Subjugation Team's Armor","0–2"],[20867,"Subjugation Team's Shoulder Belt","0–2"]],
  hard:[[25424,"Faintly Glowing Crystal","6–10"],[757,"Rough Elunium","2–8"],[756,"Rough Oridecon","2–8"],[985,"Elunium","1–3"],[984,"Oridecon","1–3"],
    [25429,"Mithril Ore","1–4"],
    [990,"Red Blood","1–3"],[991,"Crystal Blue","1–3"],[992,"Wind of Verdure","1–3"],[993,"Green Live","1–3"],[25457,"Cursed Emerald","0–3"]]},
 {name:"Prontera Culvert",lv:59,npc:"Underground Management Director",at:"prt_fild05 265 208",
+ mobs:[[3975,"Ancient Golden ThiefBug"],[3974,"Old Thief Bug Egg"],[3972,"Culvert Giant Thief Bug"],[3973,"Culvert Thief Bug"]],
  normal:[[25424,"Faintly Glowing Crystal","1–3"],[28539,"Subjugation Team's Ring","0–2"],[22150,"Subjugation Team Boots","0–2"]],
  hard:[[25424,"Faintly Glowing Crystal","6–10"],[757,"Rough Elunium","2–8"],[756,"Rough Oridecon","2–8"],[985,"Elunium","1–3"],[984,"Oridecon","1–3"],
    [25429,"Mithril Ore","1–4"],
    [990,"Red Blood","1–3"],[991,"Crystal Blue","1–3"],[992,"Wind of Verdure","1–3"],[993,"Green Live","1–3"],[25458,"Shimmering Opal","0–3"]]},
 {name:"Ant Hell",lv:70,npc:"Memorial Association Member",at:"prt_fild06 37 197",
+ mobs:[[20076,"Mutant Maya"],[20077,"Mutant Deniro"],[20078,"Mutant Vitata"],[20079,"Mutant Andre"],[20080,"Mutant Piere"]],
  normal:[[25424,"Faintly Glowing Crystal",""],[25475,"Crystal of Blue Light",""],[23649,"Jellopy Fragment Box",""]],
  hard:[[25424,"Faintly Glowing Crystal",""],[757,"Rough Elunium",""],[756,"Rough Oridecon",""],[985,"Elunium",""],[984,"Oridecon",""],
    [25429,"Mithril Ore",""],
@@ -30,7 +35,8 @@ const MEMORIALS=[
    [25429,"Mithril Ore",""],
    [990,"Red Blood",""],[991,"Crystal Blue",""],[992,"Wind of Verdure",""],[993,"Green Live",""],[25459,"Sapphire of the Blue Sea",""]]}];
 // Poring Village's reward has one Jello Fragment, which one by weekday (day: 1 Monday … 5 Friday; Saturday and Sunday give a Jellopy
-// Fragment Box instead). 5 of a fragment make its Jellostone at the Memory Craftsman's Workshop (prontera 48 227), with a 3-day wait.
+// Fragment Box instead). 5 of a fragment make its Jellostone at the Memory Craftsman's Workshop (prontera 48 227), with a 3-day wait, or at once for 5 Zelstar
+// (JELLO_RUSH; the Stone Processor's dialogue).
 // JELLO: frag / stone: [item id, name]
 const JELLO=[
 {day:1,frag:[25465,"Poring Jello Fragment"],stone:[25470,"Crimson Jellostone"]},
@@ -38,7 +44,7 @@ const JELLO=[
 {day:3,frag:[25467,"Drops Jello Fragment"],stone:[25472,"Dusk Jellostone"]},
 {day:4,frag:[25468,"Deviling Jello Fragment"],stone:[25473,"Chaos Jellostone"]},
 {day:5,frag:[25469,"Angeling Jello Fragment"],stone:[25474,"Holy Jellostone"]}];
-const JELLO_PER_STONE=5,JELLO_CRAFT_DAYS=3,JELLO_BOX=[23649,"Jellopy Fragment Box"],JELLO_NPC=["Memory Craftsman's Workshop","prontera 48,227"];
+const JELLO_PER_STONE=5,JELLO_CRAFT_DAYS=3,JELLO_RUSH=[25399,"Zelstar",5],JELLO_BOX=[23649,"Jellopy Fragment Box"],JELLO_NPC=["Memory Craftsman's Workshop","prontera 48,227"];
 // Expedition gear (Ant Hell): the Equipment Enhancer (prt_in 118 34) makes it from a Subjugation Team piece, 50 Faintly Glowing Crystal and
 // Jellostones. EXPEDITION: id, name, from: [id, name], stones: {Jellostone id: how many}
 const EXPEDITION_CRYSTALS=[25424,"Faintly Glowing Crystal",50],EXPEDITION_NPC=["Equipment Enhancer","prt_in 118,34"];
@@ -136,10 +142,10 @@ const MEM_ENCHANT={
    armor3:memPool(5.00,5.00,5.00,5.00,5.00,5.00,[[50,6.00],[100,5.00],[200,4.00],[300,3.00],[400,2.00]]),
    armor:[...memPool(4.95,5.00,5.00,5.00,5.00,5.00,[[50,5.00],[100,5.00],[200,3.00],[300,2.00],[400,1.40]]),["essence",3.9]]}};
 // the Vegetable Enhancer's one enchant (card slot 4) on the Poring Village Leek or Carrot you're wearing (Global's Navigation has the
-// NPC; cost, lines and the 70% for enchant and reset from a player's report and Global's enchant window, with no chances per line;
+// NPC; the cost and the 70%, the same for an enchant and a reset, from its dialogue; the lines from Global's enchant window, with no chances per line;
 // that a failure breaks it is reported from other Zero servers): VEGGIE_ENCHANT: gear [[id, name]], cost (zeny, [[id, name, how many]]),
-// success %, reset zeny, lines
-const VEGGIE_ENCHANT={gear:[[19238,"Poring Village Leek"],[19239,"Poring Village Carrot"]],zeny:20000,mats:[[909,"Jellopy",50]],ok:70,reset:20000,
+// success % (a reset costs and succeeds the same), lines
+const VEGGIE_ENCHANT={gear:[[19238,"Poring Village Leek"],[19239,"Poring Village Carrot"]],zeny:20000,mats:[[909,"Jellopy",50]],ok:70,
   lines:[...MEM_STATS.map(s=>s+" +1"),"MaxSP +10","MaxSP +25","MaxSP +50","MaxHP +100","MaxHP +200"]};
 // the Job Essences on +9 armor (names and effects in data/essences.js), % each by essence level: Subjugation Team armor rolls a 1st
 // job's Lv 1; Expedition and Expeditionary Force armor roll a 2nd job's. What the essences here don't add up to in MEM_ENCHANT is the Ninja's, which the client doesn't have
@@ -154,11 +160,11 @@ const MEM_NPCS=[
 ["Calm Scientist","gef_fild10 231 203","lets you into Orc's Memory (base Lv 59)"],
 ["Underground Management Director","prt_fild05 265 208","lets you into Prontera Culvert (base Lv 59)"],
 ["Memorial Association Member","prt_fild06 37 197","lets you into Ant Hell (base Lv 70) and Izlude Undersea Dungeon 2F (base Lv 80): the party leader opens it, then everyone enters through the Dimensional Transporter beside them"],
-["Memory Craftsman's Workshop","prontera 48 227","makes a Jellostone from 5 of its Jello Fragment, after a 3-day wait (one at a time)"],
+["Memory Craftsman's Workshop","prontera 48 227","makes a Jellostone from 5 of its Jello Fragment, after a 3-day wait (one at a time), or at once for 5 Zelstar"],
 ["Stone Transmuter","prt_in 118 28","turns a Jellostone you have spare into another with a Zelstar (KP shop)"],
 ["Equipment Enhancer","prt_in 118 34","makes an Expedition piece from a Subjugation Team piece, 50 Faintly Glowing Crystal and Jellostones, and an Expeditionary Force piece from an Expedition piece, Crystal of Blue Light and Jellostones"],
 ["First Job Officer","prt_in 135 35","enchants Subjugation Team armor, garments and shoes, and Lv 70 to 99 memorial gear like the Second Job Officer, but a +9 armor can get a 1st-job essence"],
 ["Second Job Officer","prt_in 135 28","enchants Expedition armor, garments and shoes (card slot 4), and Expeditionary Force ones (card slots 3 and 4); a +9 armor can get a 2nd-job essence"],
-["Vegetable Enhancer","prt_fild05 174 238","enchants the Poring Village Leek or Carrot you're wearing (one line, card slot 4) for 50 Jellopy and 20,000 zeny, 70% success; resets it for 20,000 zeny, also 70%"],
+["Vegetable Enhancer","prt_fild05 174 238","enchants the Poring Village Leek or Carrot you're wearing (one line, card slot 4) for 50 Jellopy and 20,000 zeny, 70% success; a reset costs the same, also 70%"],
 ["Thor's Flame",["prt_in 64 68","alberta_in 18 58","morocc_in 74 35","payon 143 169","geffen_in 102 176","aldeba_in 33 50"],"turns 10 Mithril Ore into a Mithril"],
 ["Mysterious Artisan","morocc_in 76 167","makes the Oath rings and the earrings from 15 of their gem and 10 Mithril, in a week or at once for 10 more Mithril"]];

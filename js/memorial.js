@@ -50,10 +50,10 @@ function renderJello(){const J=jello(),now=Date.now(),wd=new Date(now).getDay(),
   $("jelloCraft").innerHTML=cs?`Crafting <b>${esc(cs.stone[1])}</b>: ${c.due<=now?'<span class="pill up">ready</span>':`ready in ${durTxt(c.due-now)}`}
       <label class="bar">ready at <input type="datetime-local" data-jdue value="${dtLocal(c.due)}" title="Set it to the time the game shows, if you started earlier"></label>
       <button type="button" class="small primary" data-jcollect>Collect</button> <button type="button" class="small danger" data-jcancel title="Give the ${JELLO_PER_STONE} fragments back">Cancel</button>`
-    :`No stone crafting. One at a time, ${JELLO_CRAFT_DAYS} days each, at the Memory Craftsman's Workshop.`;
+    :`No stone crafting. One at a time, ${JELLO_CRAFT_DAYS} days each, at the Memory Craftsman's Workshop, or at once for ${JELLO_RUSH[2]} ${JELLO_RUSH[1]}.`;
   const need=Object.values(jelloNeed()).reduce((a,b)=>a+b,0),miss=short.reduce((a,x)=>a+x.stones,0),fr=short.reduce((a,x)=>a+x.frags,0),rd=jelloReady(now);
   const nPieces=memWanted().length,crys=memCrystals(),fg=crys.find(([c])=>c===EXPEDITION_CRYSTALS),cry=fg?fg[1]:0;
-  $("jelloTiles").innerHTML=`<div class="tile"><div class="k">Jellostones short</div><div class="v mono">${nPieces?miss:"–"}</div><div class="s">${nPieces?`of ${need} for ${nPieces} piece${nPieces>1?"s":""}`:"tick the pieces you want below"}</div></div>
+  $("jelloTiles").innerHTML=`<div class="tile"><div class="k">Jellostones short</div><div class="v mono">${nPieces?miss:"–"}</div><div class="s">${nPieces?`of ${need} for ${nPieces} piece${nPieces>1?"s":""}`:"tick the pieces you want above"}</div></div>
     <div class="tile"><div class="k">Fragments short</div><div class="v mono">${nPieces?fr:"–"}</div><div class="s">${JELLO_PER_STONE} make a stone</div></div>
     <div class="tile now"><div class="k">All stones by</div><div class="v mono">${rd==null?(nPieces?"now":"–"):rd===Infinity?"> 2 years":fmtD(rd)}</div><div class="s">${rd==null||rd===Infinity?"":`~${Math.ceil((rd-now)/DAY_MS)} days, a run a day from tomorrow`}</div></div>`;
   $("expRows").innerHTML=EXPEDITION.map(x=>`<tr${J.want.includes(x.id)?' class="sel"':""}><td><input type="checkbox" data-jwant="${x.id}"${J.want.includes(x.id)?" checked":""} aria-label="Want ${esc(x.name)}"></td>
@@ -93,7 +93,7 @@ const ENCH_FIRST="1st-job essences come from the First Job Officer (prt_in 135, 
 function renderEnchants(){const g=$("enchGear").value||"expedition",veg=g==="veggie",sel=$("enchPool");sel.disabled=veg;
   // Expeditionary Force armor at +9 has a pool of its own for slot 3
   {const o=sel.querySelector('[value="armor3"]');if(o){o.hidden=o.disabled=!(MEM_ENCHANT[g]||{}).armor3;if(o.disabled&&sel.value==="armor3")sel.value="armor"}}
-  $("enchHint").textContent=veg?`One random line in card slot 4, on the one you're wearing, for ${fmtN(VEGGIE_ENCHANT.mats[0][2])} ${VEGGIE_ENCHANT.mats[0][1]} and ${fmtN(VEGGIE_ENCHANT.zeny)} zeny: ${VEGGIE_ENCHANT.ok}% success (other Zero servers report a failure breaks it). Reset: ${fmtN(VEGGIE_ENCHANT.reset)} zeny, also ${VEGGIE_ENCHANT.ok}%. No chances per line yet.`:g==="expeditionary"?ENCH_HINT2:ENCH_HINT;
+  $("enchHint").textContent=veg?`One random line in card slot 4, on the one you're wearing, for ${fmtN(VEGGIE_ENCHANT.mats[0][2])} ${VEGGIE_ENCHANT.mats[0][1]} and ${fmtN(VEGGIE_ENCHANT.zeny)} zeny: ${VEGGIE_ENCHANT.ok}% success (other Zero servers report a failure breaks it). A reset costs the same ${VEGGIE_ENCHANT.mats[0][1]} and zeny, also ${VEGGIE_ENCHANT.ok}%. No chances per line yet.`:g==="expeditionary"?ENCH_HINT2:ENCH_HINT;
   if(veg){$("enchFxHead").hidden=true;$("enchEssences").innerHTML=`For ${VEGGIE_ENCHANT.gear.map(memName).join(" or ")}.`;
     $("enchRows").innerHTML=VEGGIE_ENCHANT.lines.map(l=>`<tr><td class="name">${esc(l)}</td><td>–</td></tr>`).join("");return}
   const p=sel.value||"armor",armor=p==="armor"||p==="armor3",slot3=p==="armor3",rows=[...MEM_ENCHANT[g][p],...(slot3?[["essence"]]:[])];
