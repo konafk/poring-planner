@@ -2,6 +2,11 @@
 // log button opens it, and it pops up once on Home when there's a day newer than the last one you saw (js/updates.js).
 // Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
 const SITE_UPDATES=[
+  {date:"2026-12-29",items:[
+    "Memorial dungeons: the monsters in all five, not only Undersea Dungeon 2F's",
+    "Memorial dungeons: 5 Zelstar finish a Jellostone at once instead of the 3-day wait",
+    "Memorial dungeons: resetting a Poring Village Leek or Carrot enchant takes 50 Jellopy as well as the 20,000 zeny",
+    "Memorial dungeons: the Jellostones section is now the last one on the tab"]},
   {date:"2026-12-28",items:[
     "Daily quests: Sparring with Mantis (Mjolnir: A Tough Sparring Match) now shows its level, 65, and so do Argiope Cleanup (70), Collect Moth Dust and Tough Little Critters (60) and Creepy Critters (55), as players report",
     "Daily quests: an EXP column, with what 12 of the dailies from Lv 55 to 75 give before any EXP bonus, as players report; click its heading to sort by it"]},

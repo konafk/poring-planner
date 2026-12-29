@@ -4450,6 +4450,11 @@ t("memorial enchants: every pool's chances add up to 100%, the Job Essences' too
   assert.ok(run(`MEMORIALS.find(m=>m.lv===80).normal.some(x=>x[0]===25476)&&!/ none"/.test(mobIcon(20081))`));   // Red Magic Crystal, and the boss's picture
 });
 
+t("memorial dungeons: each has its monsters, with pictures", () => {
+  assert.equal(run(`MEMORIALS.flatMap(m=>m.mobs.filter(([id])=>/ none"/.test(mobIcon(id))).map(x=>x[1])).join()`), "");
+  assert.ok(run(`MEMORIALS.every(m=>m.mobs.length>=4)`));
+});
+
 t("Expeditionary Force gear: its own lines, the +5 ones, and the set's from a combined refine of 25", () => {
   const acc = gear => run(`BUILD.compute({baseLv:80,jobLv:1,base:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},gear:${JSON.stringify(gear)}},"Knight",aspdBase).acc`);
   const none = acc({}), robe = r => acc({ armor: { id: 15225, refine: r } });

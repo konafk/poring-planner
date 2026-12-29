@@ -162,10 +162,13 @@ def act_frame(b, action=0, frame=0):
     raise ValueError("no such frame")
 
 
-def draw(spr, act, indexed=False):
+def draw(spr, act, indexed=False, glow=True):
     """One frame drawn as the client draws it: (w, h, RGBA, left, top), left / top from the origin (the feet, for a body). indexed
-    draws the palette indices instead of colours (RGBA layers and layer tints left out)."""
+    draws the palette indices instead of colours (RGBA layers and layer tints left out). Without glow, a layer under half opaque is left out when another
+    isn't (Goldring's glow would cover it, as layers are drawn solid)."""
     imgs, npal = spr_read(spr); layers, anchor = act_frame(act)
+    if not glow:
+        layers = [l for l in layers if l[4][3] >= 128] or layers
     parts = []
     for x, y, i, mirror, rgba, sx, sy, typ in layers:
         if i < 0:
