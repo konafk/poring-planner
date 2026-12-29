@@ -21,6 +21,10 @@ CLIENT_FIX = {"falcon-assault": {"cooldown_ms": 500}}
 # Zero Global skill ratios that differ from roz.prontera.info (kRO Zero): slug -> (prontera's max-level damage %, % to add at every level);
 # applied only while prontera still shows its own value. Sonic Blow is 100% lower on Global (1100% at Lv10, not 1200%)
 GLOBAL_PCT = {"sonic-blow": (1200, -100)}
+# damage roz.prontera.info leaves blank: slug -> its formula ("f") and / or its damage % at every level ("pct"); only fills in what's blank.
+# Meteor Storm "125% of MATK ... further increased based on the caster's INT" and Turn Undead "30% of MATK" (a failed attempt) are from
+# their descriptions; Guillotine Fist is by the SP it consumes. Damage added to data/skills.js by hand goes here, or the next refresh drops it
+DAMAGE_FIX = {"meteor-storm": {"f": "125 + int", "pct": 125}, "turn-undead": {"pct": 30}, "guillotine-fist": {"f": "(8 + floor(max_sp / 10)) * 100"}}
 # skill points per tree that roz.prontera.info gets wrong: a Novice gets one point per job level after the first, so Job Lv 10 = 9 (Basic Skill's 9 levels)
 POINTS_FIX = {"Novice": 9}
 # quest skills (no skill points) roz.prontera.info has wrong, from the official client (skillinfoz/skillinfolist.lub, Type = "Quest"): slug -> quest or not.
@@ -52,6 +56,12 @@ def client_text(slug, desc, lv):
             desc = desc.replace(old, new)
         lv = [[*r[:7], r[7].replace(old, new) if (not lvs or i + 1 in lvs[0]) and new not in r[7] else r[7]] for i, r in enumerate(lv)]
     return desc, lv
+
+
+def fill_damage(slug, lv, f):
+    """A skill's levels and formula with the damage DAMAGE_FIX has where they have none."""
+    fix = DAMAGE_FIX.get(slug, {})
+    return [[r[0], fix.get("pct") if r[1] is None else r[1], *r[2:]] for r in lv], f or fix.get("f")
 
 
 def global_pct(slug, lv, f):
@@ -390,7 +400,7 @@ def main():
                 lv = [[L.get("sp_cost") or 0, L.get("damage_ratio_percent"), L.get("hit_count"), L.get("cast_variable_ms"), L.get("cast_fixed_ms"),
                        L.get("after_cast_delay_ms"), L.get("cooldown_ms") if L.get("cooldown_ms") is not None else CLIENT_FIX.get(sk["slug"], {}).get("cooldown_ms"), L.get("description_text") or ""]
                       for L in sorted(sk["levels"], key=lambda L: L["level"])]
-                lv, f = global_pct(sk["slug"], lv, sk.get("damage_formula_expression"))
+                lv, f = fill_damage(sk["slug"], *global_pct(sk["slug"], lv, sk.get("damage_formula_expression")))
                 desc, lv = client_text(sk["slug"], (sk.get("description") or "").strip(), lv)
                 row = {"slug": sk["slug"], "name": sk["name"], "desc": desc, "max": sk["max_level"], "slot": sk["tree_slot"], "passive": sk["passive"] == "passive",
                        "el": sk.get("element"), "pre": PRE_FIX.get((t["job_class"]["name"], sk["slug"]), [[slug_of.get(p["skill_id"], p["skill_id"]), p["level"]] for p in sk.get("prerequisites") or []]),

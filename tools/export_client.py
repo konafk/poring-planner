@@ -633,12 +633,14 @@ def skill_trees():
     return json.JSONDecoder().raw_decode(src, src.index("{", src.index("const SKILLS=")))[0]
 
 
+SKILL_TABLES = [f"data\\luafiles514\\lua files\\skillinfoz\\{n}.lub" for n in ("skillid", "skillinfolist_enus")]
+
+
 def skill_icon_names(grf, skills):
     """{slug: the client's icon name (data\\texture\\유저인터페이스\\item\\<name>.bmp)} for {slug: skill name}: the skill found by its English
     name in skillinfolist_enus.lub, the icon named after its SKID ("sm_bash"), or with "skid_" before it for some ("skid_cg_specialsinger")."""
-    at = "data\\luafiles514\\lua files\\skillinfoz\\"
-    ids = lua_data(grf.read(at + "skillid.lub"), "utf-8", lenient=True)
-    info = lua_data(grf.read(at + "skillinfolist_enus.lub"), "utf-8", lenient=True, env=ids)["SkillInfoList_string"]
+    ids = lua_data(grf.read(SKILL_TABLES[0]), "utf-8", lenient=True)
+    info = lua_data(grf.read(SKILL_TABLES[1]), "utf-8", lenient=True, env=ids)["SkillInfoList_string"]
     skid = {i: k.lower() for k, i in ids["SKID"].items()}
     by_name = {}
     for i, v in info.items():
@@ -648,6 +650,17 @@ def skill_icon_names(grf, skills):
     for slug, name in skills.items():
         out[slug] = next((n for k in by_name.get(name.lower(), []) for n in (k, "skid_" + k) if grf.has(f"{UI_ITEM}{n}.bmp")), None)
     return out
+
+
+def skill_pictures(grf, skills, keep=False):
+    """{slug: its icon}. keep (--keep-art, with a sheet to keep): none when the client lacks the tables that name them, as the stand-in
+    client does until a patch carries them. The sheet then keeps the icons it has, and a new skill's comes from roz.prontera.info's sheet
+    until this runs with the installed client. Without it a missing table stops the export: the sheet would lose its icons."""
+    missing = [t for t in SKILL_TABLES if not grf.has(t)]
+    if keep and missing:
+        print(f"  skill icons kept as they were, not in this client: {', '.join(missing)}")
+        return {}
+    return pictures(grf, skill_icon_names(grf, skills), "item")
 
 
 def mob_sprites(grf):
@@ -775,7 +788,7 @@ def main():
         wanted[kind] = len(want)
     # every skill's icon from the client, as for cards, gear and items; roz.prontera.info's sheet (skillDb) is the fallback
     skills = {s["slug"]: s["name"] for trees in skill_trees().values() for t in trees for s in t["skills"]}
-    pics = pictures(grf, skill_icon_names(grf, skills), "item")
+    pics = skill_pictures(grf, skills, bool(before.get("skill")))
     art["skill"] = art_sheet("skill", list(skills), pics, SKILL_W, SKILL_H, SKILL_COLS, 1, before.get("skill"))
     wanted["skill"] = len(skills)
     # a new item with no icon in the client isn't out on Global yet (Fei-Chai Egg, Tai-zi Egg): left out
