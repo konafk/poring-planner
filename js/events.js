@@ -171,8 +171,6 @@ addEventListener("click",e=>{const d=DOWN_AT;if(!d||e.target.closest?.("input,te
 renderAccts();
 $("sessionSel").addEventListener("change",e=>{const v=e.target.value,m=/^acct:([^:]*):(.*)$/.exec(v);
   if(m&&m[1]!==accts.active&&accts.list.some(a=>a.id===m[1]))switchAcct(m[1],null,{sess:m[2],tab:"track"});else if(v&&!m)openSession(v)});
-// Monsters & maps: switch the session there, without going to the Farming tab; "+ New session" starts one
-$("mapSessSel").addEventListener("change",e=>{const v=e.target.value;if(v==="+new"){openSession(newSess().id);showToast("New session: Farm here or Farming it now picks its monsters")}else if(v)openSession(v)});
 // rename: swap the session picker for a text box; Enter or leaving the box saves, Esc cancels
 // renameId pins the session being renamed, so a save that lands after a session switch still renames the right one
 let renameId=null;
@@ -217,7 +215,7 @@ $("sessMapSel").addEventListener("change",e=>{const v=e.target.value,s=sessNow()
   if(v&&!sessMaps(s).some(x=>x[0]===v)&&!(s.map===v&&sessOn(s,v))){farmMap(v);showToast(`Farming ${mapCode(v)} in "${cur().name}": log your EXP as you go`);return}
   const auto=autoNamed(s);if(v)s.map=v;else delete s.map;const nm=sessAutoName(s);if(auto&&nm)s.name=nm;save();renderAll()});
 $("mobList").innerHTML=MOBS.map(mobOpt).join("");
-// the session's map's monsters (Where to farm, Farming tab): + Session / − Session, as on the Map planner
+// the session's map's monsters (Where to farm, Farming tab): + Session / − Session
 $("sessMobTable").querySelector("tbody").addEventListener("click",e=>{const b=e.target.closest("[data-sessmob]");if(!b)return;const id=+b.dataset.sessmob,inS=cur().mobIds.includes(id);
   toggleSessMob(id);state.calcMobId=null;save();renderAll();showToast(`${MOB_BY_ID.get(id).name} is ${inS?"out of":"in"} your session.`)});
 // Element / Race / Size / Boss dropdowns: the Monsters card's narrow its table, before Hide monsters with no open map; saved per account
@@ -444,14 +442,10 @@ $("itemCard").addEventListener("click",e=>{const a=e.target.closest("[data-pitem
 // every spawn map and town; a town opens its picture, NPCs and ways out
 $("mapList").innerHTML=[...Object.keys(MAPMOBS),...(typeof TOWNS==="undefined"?[]:Object.keys(TOWNS))].sort((a,b)=>mapCode(a).localeCompare(mapCode(b))).map(m=>`<option value="${mapCode(m)}">${esc(mapName(m))} · ${isTown(m)?"town":`${MAPMOBS[m].length} monsters`}</option>`).join("");
 $("mapInput").addEventListener("change",e=>{const k=mapKey(e.target.value);if(!MAPMOBS[k]&&!isTown(k))return;state.map=k;state.mapAll=null;save();renderMap()});
-// the Map planner's map becomes the session's, with the monsters you hunt there; the name follows it while it's still the default
-$("mapToSess").addEventListener("click",()=>farmMap($("mapToSess").dataset.map));
-// Back to the session's map (shown on another map)
-$("mapBack").addEventListener("click",e=>{e.preventDefault();openMap($("mapBack").dataset.map)});
 // possible rampage (monsters attacking you together) on the Map planner's map; blank goes back to the default (3 in Labyrinth Forest, else 1)
-$("mobbedIn").addEventListener("input",e=>{let mp=mapKey(state.map);if(!MAPMOBS[mp])mp=mobMap(calcMob());if(!MAPMOBS[mp])return;
+$("mobbedIn").addEventListener("input",e=>{const mp=planMap();if(!MAPMOBS[mp])return;
   if(!state.mobbed)state.mobbed={};const v=e.target.value;if(v===""||!(+v>0))delete state.mobbed[mp];else state.mobbed[mp]=Math.min(12,Math.max(1,Math.round(+v)));save();renderAll()});
-$("mapTable").querySelector("tbody").addEventListener("click",e=>{const sm=e.target.closest("[data-sessmob]");if(sm){toggleSessMob(+sm.dataset.sessmob);save();renderAll();return}const sk=e.target.closest("[data-skip]");if(sk){const id=+sk.dataset.skip;if(!state.skipMobs)state.skipMobs=[];state.skipMobs=state.skipMobs.includes(id)?state.skipMobs.filter(x=>x!==id):[...state.skipMobs,id];save();renderAll();return}const tr=e.target.closest("tr[data-id]");if(tr)pickMob(MOBS.find(m=>m.id===+tr.dataset.id))});
+$("mapTable").querySelector("tbody").addEventListener("click",e=>{const sk=e.target.closest("[data-skip]");if(sk){const id=+sk.dataset.skip;if(!state.skipMobs)state.skipMobs=[];state.skipMobs=state.skipMobs.includes(id)?state.skipMobs.filter(x=>x!==id):[...state.skipMobs,id];save();renderAll();return}const tr=e.target.closest("tr[data-id]");if(tr)pickMob(MOBS.find(m=>m.id===+tr.dataset.id))});
 // goal
 // goal levels default to the max (base Lv MAX_BASE_LV, your job's max job level); typing past it stops at it, and a blank or too-low goal goes back to it
 [["goalLv","goalLv"],["goalJobLv","goalJobLv"]].forEach(([id,k])=>{const el=$(id);

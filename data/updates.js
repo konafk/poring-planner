@@ -3,6 +3,7 @@
 // Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
 const SITE_UPDATES=[
   {date:"2026-12-29",items:[
+    "Monsters & maps is no longer tied to your farming session: its Session picker, Farm here and + Session buttons are gone, so it's just for looking things up. Pick what you farm on the Farming tab",
     "Memorial dungeons: the monsters in all five, not only Undersea Dungeon 2F's",
     "Memorial dungeons: 5 Zelstar finish a Jellostone at once instead of the 3-day wait",
     "Memorial dungeons: resetting a Poring Village Leek or Carrot enchant takes 50 Jellopy as well as the 20,000 zeny",
