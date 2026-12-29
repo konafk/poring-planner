@@ -56,10 +56,7 @@ function renderSessions(){const none=!state.sessions.length,many=accts.list.leng
   // the Backup card's second copy and Show archived only matter while some account has an archived session
   const anyArch=!!(allArch.length||accts.list.some(a=>a.id!==accts.active&&otherSessions(a.id).some(s=>s.archived)));
   $("bkCopyLive").hidden=!anyArch;
-  const sa=$("showArch");sa.hidden=!anyArch;sa.setAttribute("aria-pressed",String(SHOW_ARCH));sa.textContent=`Show archived: ${SHOW_ARCH?"on":"off"}`;
-  // the Map card's own pick (Monsters & maps): the session Farm here and Farming it now go to, or a new one; archived ones stay out
-  // of it (the current one shows even when archived, so the box says where Farm here goes)
-  $("mapSessSel").innerHTML=(none?'<option value="">No session yet</option>':state.sessions.filter(s=>!s.archived||s.id===cur().id).map(s=>`<option value="${esc(s.id)}" ${s.id===cur().id?"selected":""}>${esc(s.name)}${s.archived?ARCH:""}</option>`).join(""))+'<option value="+new">+ New session</option>'}
+  const sa=$("showArch");sa.hidden=!anyArch;sa.setAttribute("aria-pressed",String(SHOW_ARCH));sa.textContent=`Show archived: ${SHOW_ARCH?"on":"off"}`}
 // ---- get started: its steps shown on Home until they're done (or hidden), each ticked off as you do it ----
 const KEY_START="rozero-farm-planner-start-hidden";
 // the character is set up: built from gear once a base stat is raised or a piece of gear is on (a new character starts in build mode
@@ -351,10 +348,9 @@ function renderMobs(){
   const k=state.sort,d=state.dir;const sv=m=>{const v=k==="name"||k==="el"||k==="size"||k==="race"?colText(m,k):colNum(m,k);return v==null||v===""?null:v};
   rows.sort((a,b)=>{const x=sv(a),y=sv(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (x>y?1:x<y?-1:0)*d});
   document.querySelectorAll("#mobTable th").forEach(th=>th.classList.toggle("on",th.dataset.k===k));
-  const sel=(calcMob()||{}).id;
   const nTxt=Object.values(F).some(v=>v)||MOBS.some(m=>!shown(m))?`${rows.length} of ${MOBS.length} monsters`:`${rows.length} monsters`;
   $("mobNote").textContent=!me?`${nTxt} · set up your character for your kill time, EXP / min and zeny`:nTxt;
-  $("mobTable").querySelector("tbody").innerHTML=rows.slice(0,400).map(m=>`<tr data-id="${m.id}" class="${m.id===sel?"sel":""}"><td class="name"><a href="#" data-info="mob:${m.id}" aria-label="${esc(m.name)} details">${mobIcon(m.id,1,"il")}</a><a href="#" data-info="mob:${m.id}">${esc(m.name)}</a>${BOSS_PILL(m)}${isSkipped(m)?' <span class="pill down">skipped</span>':""}</td><td>${m.lv}</td><td>${m.el?`<span class="el ${m.el}">${m.el} ${m.elv}</span>`:"–"}</td><td>${m.size||"–"}</td><td class="name">${m.race||"–"}</td><td>${m.hp==null?"?":fmtN(m.hp)}</td><td>${fmtExp(m)}</td><td>${m.expUnknown?"?":m.ratio.toFixed(2)}</td>
+  $("mobTable").querySelector("tbody").innerHTML=rows.slice(0,400).map(m=>`<tr data-id="${m.id}"><td class="name"><a href="#" data-info="mob:${m.id}" aria-label="${esc(m.name)} details">${mobIcon(m.id,1,"il")}</a><a href="#" data-info="mob:${m.id}">${esc(m.name)}</a>${BOSS_PILL(m)}${isSkipped(m)?' <span class="pill down">skipped</span>':""}</td><td>${m.lv}</td><td>${m.el?`<span class="el ${m.el}">${m.el} ${m.elv}</span>`:"–"}</td><td>${m.size||"–"}</td><td class="name">${m.race||"–"}</td><td>${m.hp==null?"?":fmtN(m.hp)}</td><td>${fmtExp(m)}</td><td>${m.expUnknown?"?":m.ratio.toFixed(2)}</td>
     <td class="${m.mult>100?"good":m.mult<=0?"bad":""}">${m.mult<=0?"can't hurt":Math.round(m.mult)+"%"}${elTag(m.el2)}</td><td>${dphCell(m.hit)}</td><td class="${m.hitc>=95?"good":m.hitc>=70?"warnc":"bad"}">${Math.round(m.hitc)}%</td><td>${isFinite(m.uses)?m.uses.toFixed(1):"–"}</td>
     <td class="${m.sec<=3?"good":m.sec<=8?"warnc":"bad"}">${isFinite(m.sec)?m.sec.toFixed(1)+"s":"–"}</td><td><b>${m.epm?fmtN(m.epm):"–"}</b></td>
     <td class="${m.dodge==null?"":m.dodge>=70?"good":m.dodge>=40?"warnc":"bad"}">${m.dodge==null?"–":m.dodge+"%"}</td><td>${dieCell(m.mob)}</td><td>${m.hpm==null?"–":fmtN(m.hpm)}</td><td>${hasLoot(m)?fmtN(m.zk):"–"}</td><td>${hasLoot(m)&&isFinite(m.sec)?fmtN(m.zph):"–"}</td>
@@ -926,9 +922,10 @@ const WORLD_FOLD="Map planner: world map";
   d.addEventListener("toggle",()=>{const c=state.collapsed=state.collapsed||{};if(d.open===!c[WORLD_FOLD])return;if(d.open)delete c[WORLD_FOLD];else c[WORLD_FOLD]=true;save()})}}
 const planPick=k=>{state.map=k;state.mapAll=null;save();renderMap()};
 const planPickAll=k=>{state.map=state.mapAll=k;save();renderMap()};
+// the Map planner's map: the one you picked there, else the first by code. Never the session's: the tab is for looking things up
+const planMap=()=>{const k=mapKey(state.map);return MAPMOBS[k]||isTown(k)?k:Object.keys(MAPMOBS).sort((a,b)=>mapCode(a).localeCompare(mapCode(b)))[0]};
 function renderMap(){
-  let mp=mapKey(state.map);const mob=calcMob(),me=showMine();
-  if(!MAPMOBS[mp]&&!isTown(mp))mp=mobMap(mob)||Object.keys(MAPMOBS).sort((a,b)=>mapCode(a).localeCompare(mapCode(b)))[0];
+  const mp=planMap(),me=showMine();
   const dun=mapDun(mp);
   if(document.activeElement!==$("mapInput"))$("mapInput").value=mp?mapCode(mp):"";$("mapName").textContent=mp?mapFactsTxt(mp):"";
   ROOTQ("#mapCard .charOnly").forEach(x=>x.hidden=!me);$("mapTable").classList.toggle("noChar",!me);
@@ -941,13 +938,6 @@ function renderMap(){
   // Advanced (the map's own rampage): folded; its heading shows a number set for this map
   $("mobbedRow").hidden=!me||!MAPMOBS[mp];$("mobbedSum").textContent=MAPMOBS[mp]&&(state.mobbed||{})[mp]!=null?`${state.mobbed[mp]} monsters attacking at once`:"";
   {const b=$("mobbedIn");b.disabled=!MAPMOBS[mp];b.placeholder=MAPMOBS[mp]?(mobbedDef(mp)?String(mobbedDef(mp)):"Auto"):"";if(document.activeElement!==b)b.value=MAPMOBS[mp]&&(state.mobbed||{})[mp]!=null?state.mobbed[mp]:""}
-  {const b=$("mapToSess"),s=cur(),here=!!MAPMOBS[mp]&&sessMap(s)===mp,ids=MAPMOBS[mp]?mapHuntIds(mp):[],same=here&&ids.length===s.mobIds.length&&ids.every(id=>s.mobIds.includes(id));
-    // on another map than the session's: a link back to it
-    {const k=MAPMOBS[sessMap(s)]?sessMap(s):null,a=$("mapBack");a.hidden=!k||k===mp;if(k){a.dataset.map=k;a.textContent=`Back to ${mapName(k)||mapCode(k)}`;a.title=`The session's map: ${mapLabel(k)}`}}
-    // one button: make this the session's map (or, on it already, hunt all its monsters); greyed out once it's exactly that
-    b.dataset.map=mp||"";b.disabled=!MAPMOBS[mp]||same;b.textContent=same?"✓ Session's map":here?"Hunt all its monsters":"Farm here";
-    b.title=same?`Session "${s.name}" farms this map and all its monsters`:here?`Session "${s.name}" is on this map with ${s.mobIds.length} of its monsters: hunt all of them (not bosses or skipped ones)`
-      :"Makes this the current session's map, and its monsters the ones you hunt here (not bosses or skipped ones), weighted by their spawns like this planner"}
   renderMapList();$("mapTableWrap").hidden=!MAPMOBS[mp];
   if(!MAPMOBS[mp]){$("mapTiles").innerHTML=`<div class="note">${isTown(mp)?"A town: no monsters.":"Pick a map to see its monsters."}</div>`;$("mapConv").innerHTML="";$("mapTable").querySelector("tbody").innerHTML="";return}
   const w=walkSec(),r=mapStats(mp,w);const L=lvExp(num(C().baseLv));const st=stats(cur());const L2=st?st.L:L;
@@ -961,7 +951,7 @@ function renderMap(){
   $("mapConv").innerHTML=me?convCheck(mp,w,r):"";
   const tot=MAPMOBS[mp].filter(x=>!x.m.boss&&!isSkipped(x.m)).reduce((a,x)=>a+x.n,0)||1;
   $("mapTable").querySelector("tbody").innerHTML=withMobbed(mp,()=>MAPMOBS[mp].slice().sort((a,b)=>b.n-a.n).map(({m,n})=>{const x=r&&r.el2?withEl(r.el2,()=>mobRow0(m,w)):mobRow(m,w);
-    return `<tr data-id="${m.id}" class="${cur().mobIds.includes(m.id)?"sel":""}" style="${isSkipped(m)?"opacity:.55":""}"><td class="name">${mobIcon(m.id,1,"il")}<a href="#" data-info="mob:${m.id}">${esc(m.name)}</a> <button type="button" class="small" data-sessmob="${m.id}">${cur().mobIds.includes(m.id)?"− Session":"+ Session"}</button>${BOSS_PILL(m)}${m.boss?"":` <button type="button" class="small" data-skip="${m.id}">${isSkipped(m)?"Unskip":"Skip"}</button>`}</td><td>≈${spN(n)}</td><td>${m.boss?"–":isSkipped(m)?"skipped":Math.round(n/tot*100)+"%"}</td><td>${m.lv}</td><td>${m.el?`<span class="el ${m.el}">${m.el} ${m.elv}</span>`:"–"}</td><td>${(el=>elRateHtml(el,elemMult(m,el)))((r&&r.el2)||x.el2||atkEl())}</td><td>${m.size||"–"}</td><td>${m.race||"–"}</td><td class="${x.mult>100?"good":x.mult<=0?"bad":""}">${x.mult<=0?"can't hurt":Math.round(x.mult)+"%"}</td><td>${dphCell(x.hit)}</td><td>${isFinite(x.sec)?x.sec.toFixed(1)+"s":"–"}</td><td>${dieCell(x.mob)}</td><td>${fmtExp(m)}</td><td>${m.boss?"–":susCell(withEl((r&&r.el2)||x.el2,()=>susMob(m,w)))}</td></tr>`}).join(""));
+    return `<tr data-id="${m.id}" style="${isSkipped(m)?"opacity:.55":""}"><td class="name">${mobIcon(m.id,1,"il")}<a href="#" data-info="mob:${m.id}">${esc(m.name)}</a>${BOSS_PILL(m)}${m.boss?"":` <button type="button" class="small" data-skip="${m.id}">${isSkipped(m)?"Unskip":"Skip"}</button>`}</td><td>≈${spN(n)}</td><td>${m.boss?"–":isSkipped(m)?"skipped":Math.round(n/tot*100)+"%"}</td><td>${m.lv}</td><td>${m.el?`<span class="el ${m.el}">${m.el} ${m.elv}</span>`:"–"}</td><td>${(el=>elRateHtml(el,elemMult(m,el)))((r&&r.el2)||x.el2||atkEl())}</td><td>${m.size||"–"}</td><td>${m.race||"–"}</td><td class="${x.mult>100?"good":x.mult<=0?"bad":""}">${x.mult<=0?"can't hurt":Math.round(x.mult)+"%"}</td><td>${dphCell(x.hit)}</td><td>${isFinite(x.sec)?x.sec.toFixed(1)+"s":"–"}</td><td>${dieCell(x.mob)}</td><td>${fmtExp(m)}</td><td>${m.boss?"–":susCell(withEl((r&&r.el2)||x.el2,()=>susMob(m,w)))}</td></tr>`}).join(""));
 }
 // the open tab (showTab sets it) and the GEN each tab's heavy cards were drawn at: renderAll draws only the open tab's, and opening a tab
 // redraws them only after a save (Where to farm once the tab shows: farmLater, start.js)

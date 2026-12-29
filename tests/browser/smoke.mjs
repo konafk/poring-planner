@@ -187,9 +187,6 @@ try {
     assert.deepEqual([live.sessions.map(s => s.id), live.current], [["sB"], "sB"]);
     await page.evaluate("$('bkCopy').click()");                              // the full backup keeps it
     assert.deepEqual(JSON.parse(await page.inputValue("#bkText")).accounts[0].data.sessions.map(s => s.id), ["sA", "sB"]);
-    await goTab(page, "maps");                                               // Monsters & maps' picker leaves it out
-    assert.deepEqual(await page.$$eval("#mapSessSel option", os => os.map(o => o.value)), ["sB", "+new"]);
-    await goTab(page, "track");
     await page.selectOption("#sessionSel", "sA");                            // still opens from the picker, and Unarchive puts it back
     await page.click('[aria-controls="sessMenu"]');
     assert.equal(await page.textContent("#archSession"), "Unarchive");
@@ -207,18 +204,21 @@ try {
     await page.close();
   });
 
-  await t("Monsters & maps switches the session Farm here goes to, or starts a new one", async () => {
+  await t("Monsters & maps isn't tied to the session: no session controls, and neither changes the other's map", async () => {
     const { page, errs } = await open();
-    await page.evaluate("C().mode='build';buildOf(C()).base.str=30;state.sessions.push({id:'sA',name:'Alpha',mobIds:[],entries:[]},{id:'sB',name:'Beta',mobIds:[],entries:[]});state.current='sA';save();renderAll()");
+    await page.evaluate("C().mode='build';buildOf(C()).base.str=30;newSess();farmMap('nrd_dun01')");
     await goTab(page, "maps");
-    assert.ok(await page.isVisible("#mapSessSel"));
-    assert.equal(await page.inputValue("#mapSessSel"), "sA");
-    await page.selectOption("#mapSessSel", "sB");
-    assert.equal(await page.evaluate("state.current"), "sB");
-    assert.equal(await page.getAttribute('[data-tabbtn="maps"]', "aria-selected"), "true");     // stays on Monsters & maps
-    await page.selectOption("#mapSessSel", "+new");
-    assert.equal(await page.evaluate("state.sessions.length"), 3);
-    assert.equal(await page.evaluate("cur().name"), "New session");
+    assert.notEqual(await page.inputValue("#mapInput"), "nrd_dun01");          // no map picked here yet: not the session's
+    assert.equal(await page.$$eval("#mapCard [data-sessmob], #mapCard [data-farm], #mapCard tr.sel, #mobTable tr.sel", x => x.length), 0);
+    assert.ok(!/session/i.test(await page.innerText("#mapCard")));
+    await page.fill("#mapInput", "gef_dun01");
+    await page.press("#mapInput", "Enter");
+    assert.equal(await page.evaluate("sessMap(cur())"), "nrd_dun01");          // looking a map up doesn't change what you farm
+    await goTab(page, "track");
+    await page.click("#newSession");
+    assert.equal(await page.evaluate("sessMap(cur())"), null);
+    await goTab(page, "maps");
+    assert.equal(await page.inputValue("#mapInput"), "gef_dun01");             // and a new session doesn't change the map looked up
     assert.deepEqual(errs, []);
     await page.close();
   });
