@@ -321,6 +321,40 @@ try {
     await page.close();
   });
 
+  await t("main nav: a menu stays open and usable while the page scrolls or the address bar resizes it; a section link works with text selected or a slip of the mouse", async () => {
+    const { page, errs } = await open({ viewport: { width: 390, height: 740 } });
+    const grp = '.navSec:has([data-tabbtn="items"]) > .navGrp', menu = '.navSec:has([data-tabbtn="items"]) > .navItems';
+    const gap = () => page.evaluate(([g, m]) => document.querySelector(m).getBoundingClientRect().top - document.querySelector(g).getBoundingClientRect().bottom, [grp, menu]);
+    await goTab(page, "maps");
+    await page.click(grp);
+    await page.evaluate(async () => { for (let i = 0; i < 40; i++) { scrollBy(0, 6); await new Promise(r => setTimeout(r, 16)); } });
+    assert.ok(await page.evaluate("scrollY") > 100);
+    assert.equal(await page.isVisible(menu), true);
+    await page.setViewportSize({ width: 390, height: 796 });
+    await page.waitForTimeout(100);
+    assert.equal(await page.isVisible(menu), true);
+    assert.ok(Math.abs(await gap() - 6) < 2, `gap ${await gap()}`);
+    await page.mouse.click(380, 780);
+    assert.equal(await page.isVisible(menu), false);
+    // a phone held sideways: the menu fits the screen, so its last tab can be scrolled to and clicked
+    await page.setViewportSize({ width: 740, height: 340 });
+    await page.click(grp);
+    assert.ok(await page.$eval(menu, m => m.getBoundingClientRect().bottom <= innerHeight));
+    await page.click('[data-tabbtn="star"]');
+    assert.equal(await page.getAttribute('[data-tabbtn="star"]', "aria-selected"), "true");
+    // the sidebar's section links
+    await page.setViewportSize({ width: 1300, height: 850 });
+    await goTab(page, "char");
+    for (const [what, slip, sel] of [["text selected", 0, true], ["a slip", 6, false], ["both", 6, true]]) {
+      await page.evaluate(sel => { scrollTo(0, 0); getSelection().removeAllRanges(); if (sel) getSelection().selectAllChildren(document.querySelector("#heroTitle")); }, sel);
+      const b = await page.locator(".navSubs a").nth(3).boundingBox();
+      await page.mouse.move(b.x + 20, b.y + 10); await page.mouse.down(); await page.mouse.move(b.x + 20 + slip, b.y + 11, { steps: 3 }); await page.mouse.up();
+      await page.waitForFunction("scrollY>300", null, { timeout: 3000 }).catch(() => assert.fail(`section link did nothing: ${what}`));
+    }
+    assert.deepEqual(errs, []);
+    await page.close();
+  });
+
   await t("Home's search bar: typing in it opens the search with what you typed; the sidebar's Search opens it empty", async () => {
     const { page, errs } = await open();
     await page.click("#searchBtn");
