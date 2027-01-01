@@ -165,8 +165,10 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")menus.forEach(m=>clo
 // item and monster names sit in links and clickable rows: dragging across one selects it to copy (links don't drag away as links),
 // and a drag that leaves text selected isn't a click, so it doesn't open the name or re-draw the table
 let DOWN_AT=null;
-addEventListener("mousedown",e=>{DOWN_AT=[e.clientX,e.clientY];const a=e.target.closest?.('a[href="#"]');if(a)a.draggable=false},true);
-addEventListener("click",e=>{const d=DOWN_AT;if(!d||e.target.closest?.("input,textarea,select,button,label"))return;
+addEventListener("mousedown",e=>{DOWN_AT=[e.clientX,e.clientY];const a=e.target.closest?.('a[href="#"],.side a,.secNav a,.newsNavDrop a');if(a)a.draggable=false},true);
+// not for the menus' links, which hold no text to copy, nor a click with no mouse behind it (the keyboard's, or the sidebar's section
+// links passing theirs on): it has no position, so with any text selected on the page it was taken for a drag and did nothing
+addEventListener("click",e=>{const d=DOWN_AT;if(!d||!e.detail||e.target.closest?.("input,textarea,select,button,label,.side,.secNav,.newsNavDrop"))return;
   if(Math.hypot(e.clientX-d[0],e.clientY-d[1])>4&&String(getSelection()).trim()){e.preventDefault();e.stopPropagation()}},true);
 renderAccts();
 $("sessionSel").addEventListener("change",e=>{const v=e.target.value,m=/^acct:([^:]*):(.*)$/.exec(v);

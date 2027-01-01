@@ -68,6 +68,8 @@ a.brand:hover .brandTxt b{color:var(--accent)}
 .navSec{display:flex;flex-direction:column}
 .navItems{display:flex;flex-direction:column;gap:2px}
 .navChev{transition:transform .15s}
+/* a slip of the mouse on a menu's link is still a click, not a text selection */
+.side a,.secNav a,.newsNavDrop a{user-select:none;-webkit-user-select:none}
 .navSubs{display:flex;flex-direction:column;gap:2px;margin:4px 0 8px 20px;padding-left:8px;border-left:1px solid var(--side-line)}
 .navSubs a{display:block;padding:4px 12px;border-radius:calc(6px*var(--sq));color:var(--side-muted);font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .navSubs a:hover{color:var(--side-fg);background:var(--side-hover)}
@@ -91,7 +93,8 @@ a.brand:hover .brandTxt b{color:var(--accent)}
   .navSec>.navItems{display:none;position:fixed;z-index:40;min-width:220px;max-width:calc(100vw - 16px);padding:6px;border-radius:calc(12px*var(--sq));background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-pop)}
   .navSec.open>.navItems{display:flex}
   /* open as a popover (js/start.js navPop): undo the browser's popover look, the script places it */
-  .navSec>.navItems[popover]{inset:auto;margin:0;width:auto;height:auto;max-height:calc(100dvh - 16px);overflow:auto;color:var(--fg)}
+  .navSec>.navItems[popover]{inset:auto;margin:0;width:auto;height:auto;max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain;color:var(--fg)}
+  .navSec>.navItems>button{flex:none}
   .tabs .navItems button{width:100%;justify-content:flex-start}
   .navItems .ic{display:inline-block!important}
   .tabs .navGrp .navChev{display:inline-block!important}

@@ -275,15 +275,21 @@ const KEY_NAVOPEN="rozero-farm-planner-navopen";
 // functions, not consts: the first tab shows (pageNav, navSubs) before this part of the file has run
 function navBig(){return typeof matchMedia==="function"&&matchMedia("(min-width:1024px)").matches}
 function navSide(){return navBig()}
-function navTop(){return !navBig()}
-let NAV_OPENED=0;
 function navClose(except){document.querySelectorAll(".tabs .navSec.open").forEach(s=>{if(s===except)return;s.classList.remove("open");s.querySelector(".navGrp").setAttribute("aria-expanded","false");navPop(s.querySelector(".navItems"),false)})}
 // an open menu along the top goes in the top layer (a manual popover): the row it hangs from scrolls sideways, and iOS Safari clips a
 // fixed child of a scrolling box to that box, so the menu showed as a sliver under the row. Only while open: the sidebar's groups are
 // the same elements, and a popover that isn't showing is hidden
 function navPop(m,on){if(!m||typeof m.showPopover!=="function")return;
   if(on){m.setAttribute("popover","manual");try{m.showPopover()}catch(e){}}
-  else if(m.hasAttribute("popover")){try{m.hidePopover()}catch(e){}m.removeAttribute("popover")}}
+  else if(m.hasAttribute("popover")){try{m.hidePopover()}catch(e){}m.removeAttribute("popover");for(const k of ["left","top","max-height"])m.style.removeProperty(k)}}
+// an open menu along the top sits under its heading, no taller than the room below it (it scrolls inside: a phone held sideways), and
+// follows it as the page or the row scrolls or the phone's address bar comes and goes. Closing it on those lost the tap: a page still
+// gliding shut the menu as it opened. A heading scrolled out of the row takes its menu with it
+function navPlace(){const sec=document.querySelector(".tabs .navSec.open");if(!sec)return;
+  const r=sec.querySelector(".navGrp").getBoundingClientRect(),row=sec.parentNode.getBoundingClientRect(),m=sec.querySelector(".navItems");
+  if(r.right<=row.left||r.left>=row.right||r.bottom<=0){navClose();return}
+  const top=Math.round(r.bottom+6);m.style.maxHeight=`${Math.max(120,innerHeight-top-8)}px`;m.style.top=`${top}px`;
+  m.style.left=`${Math.round(Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8)))}px`}
 // the open tab's sections under it in the sidebar: copies of the page's section links (Character's own, or the other tabs'); a click goes
 // through the page's link, so it jumps and opens a folded card the same way, and the one you're reading is marked as there
 // each group heading's aria-expanded: is its group showing (the sidebar) or its menu open (along the top)
@@ -317,19 +323,17 @@ function navSubSpy(){const d=document.querySelector(".tabs .navSubs");if(!d)retu
       if(sec.querySelector('[aria-selected="true"]'))sec.classList.toggle("shut");else sec.classList.toggle("exp");navAria();
       try{localStorage.setItem(KEY_NAVOPEN,JSON.stringify([...document.querySelectorAll(".tabs .navSec.exp")].map(s=>s.querySelector(".navGrp").textContent)))}catch(e){}
       return}
-    const open=!sec.classList.contains("open");navClose(sec);if(open)NAV_OPENED=Date.now();sec.classList.toggle("open",open);g.setAttribute("aria-expanded",String(open));
+    const open=!sec.classList.contains("open");navClose(sec);sec.classList.toggle("open",open);g.setAttribute("aria-expanded",String(open));
     // fixed under its heading, as the row along the top scrolls (and would clip it)
-    if(open){const r=g.getBoundingClientRect(),m=sec.querySelector(".navItems");navPop(m,true);
-      m.style.left=`${Math.round(Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8)))}px`;m.style.top=`${Math.round(r.bottom+6)}px`}});
+    navPop(sec.querySelector(".navItems"),open);if(open)navPlace()});
   {let open=[];try{open=JSON.parse(localStorage.getItem(KEY_NAVOPEN))||[]}catch(e){}
    document.querySelectorAll(".tabs .navSec").forEach(s=>s.classList.toggle("exp",open.includes(s.querySelector(".navGrp").textContent)))}
   document.addEventListener("pointerdown",e=>{if(!e.target.closest(".tabs .navSec"))navClose()},true);
   document.addEventListener("keydown",e=>{if(e.key==="Escape")navClose()});
-  addEventListener("resize",()=>{navClose();navSubs()});
-  // scrolling moves a menu's heading away from it: the menu closes, but not for the scroll that brought the heading into view to open it
-  const onScroll=()=>{if(Date.now()-NAV_OPENED>400)navClose()};
-  tabs.addEventListener("scroll",onScroll,{passive:true});
-  addEventListener("scroll",()=>{if(navTop())onScroll()},{passive:true});
+  // only the height changed: a phone's address bar or keyboard, which leaves the menu open
+  {let w=globalThis.innerWidth;addEventListener("resize",()=>{if(innerWidth===w){navPlace();return}w=innerWidth;navClose();navSubs()})}
+  tabs.addEventListener("scroll",navPlace,{passive:true});
+  addEventListener("scroll",navPlace,{passive:true});
   if(typeof matchMedia==="function")matchMedia("(min-width:1024px)").addEventListener("change",()=>{navClose();navSubs()});
   // the compact sidebar switched: the nav changes shape (the page's other classes, as scrolling's, don't)
   {const cls=document.documentElement.classList,shape=()=>String(cls.contains("compact"));let was=shape();
