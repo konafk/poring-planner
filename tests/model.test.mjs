@@ -5151,6 +5151,21 @@ t("MVP tracker: the online board, and the offline timers kept apart", () => {
   run(`mvpSave(o=>{o.cfg.mode="local";o.cfg.guilds=[];o.cfg.board=""})`);
 });
 
+t("MVP tracker: Broadcast after a guildmate's Kill doesn't ask, and your own second press still does", () => {
+  const T = Math.floor(Date.now() / 1000) * 1000 - 3600e3, m = 6e4, iso = t => new Date(t).toISOString(), at = t => run(`Date.now=()=>${t}`);
+  const board = rows => run(`mvpBoardSet(mvpBoardId(),${JSON.stringify(rows)})`), my = k => JSON.parse(run(`JSON.stringify(mvpLocal().my[${JSON.stringify(k)}]||[])`));
+  run(`var KEEP=[Date.now,confirm,showToast,mvpSend],ASKED=0,SENT=[],SAID=[];confirm=()=>{ASKED++;return false};showToast=t=>SAID.push(t);mvpSend=rows=>SENT.push(rows[0].mvp);AUTH=null;
+    mvpSave(o=>{o.server="skadi";o.cfg.mode="online";o.cfg.win={n:[175,185],z:[115,125]};o.cfg.guilds=[{code:"abcdefghijkl0123",name:"G",nick:"Me"}];o.cfg.board="abcdefghijkl0123";o.servers.skadi={t:{},h:{},f:{},my:{}}})`);
+  const row = (mvp, ago, mine) => ({ id: 1, mvp, killed_at: iso(T - ago), kills: 1, mine, by_name: mine ? "Me" : "Momo" });
+  at(T); board([row("b_prt_d04", 2 * m, false), row("b_an_d02", 12 * m, false), row("b_moc_f17", 2 * m, true)]);
+  run(`mvpMsg("b_prt_d04")`);                                                  // their Kill 2 minutes ago: the same kill, so no popup and nothing to send
+  assert.deepEqual([run(`ASKED`), run(`SENT.join()`)], [0, ""]); assert.match(run(`SAID.join()`), /Momo logged this kill 2m 00s ago/);
+  run(`mvpMsg("b_prt_d04")`); assert.equal(run(`ASKED`), 0); assert.deepEqual(my("b_prt_d04"), [{ m: T }]);
+  run(`mvpMsg("b_an_d02")`); assert.deepEqual([run(`ASKED`), run(`SENT.join()`)], [0, "b_an_d02"]);   // 12 minutes ago: the broadcast goes on the board
+  run(`mvpMsg("b_an_d02")`); assert.deepEqual([run(`ASKED`), run(`SENT.join()`)], [1, "b_an_d02"]);   // pressed again: asks
+  run(`mvpMsg("b_moc_f17")`); assert.equal(run(`ASKED`), 2);                     // your own kill: asks
+  run(`[Date.now,confirm,showToast,mvpSend]=KEEP;mvpBoardSet(mvpBoardId(),[]);mvpSave(o=>{o.cfg.mode="local";o.cfg.guilds=[];o.cfg.board="";o.servers.skadi={t:{},h:{},f:{},my:{}}})`);
+});
 t("MVP tracker: kill calls pasted from a guild's Discord channel", () => {
   const chat = `Player One [ABC],  — Yesterday at 2:05 PM
 gtb norm

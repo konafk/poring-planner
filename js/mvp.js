@@ -342,8 +342,11 @@ function mvpLog(key,kt,x,y){mvpSave(o=>{const s=mvpSrv(o),h=(s.h[key]||[]).filte
   s.t[key]=e;s.h[key]=[e,...h].sort((a,b)=>b.kt-a.kt).slice(0,MVP_HIST)})}
 // the timer from a kill at now (Broadcast, or Kill when no broadcast came yet): false when it wasn't logged (cancelled, or no login online)
 const mvpBack=(m,t)=>`back between ${mvpClock(t+mvpWin(m.zone)[0]*6e4)} and ${mvpClock(t+mvpWin(m.zone)[1]*6e4)}`;
-function mvpKill(key,now=Date.now(),msg=null,ask=true){const m=MVP_BY_KEY.get(key),st=mvpStat(m,now);
-  if(ask&&st.s==="wait"&&now-st.e.kt<20*6e4&&!confirm(`${mvpLabel(m)} was logged killed ${mvpDur(now-st.e.kt)} ago. Log another kill now?`))return false;
+// the kill logged in the last 20 minutes, which a second press asks about
+const mvpJust=(m,now)=>{const e=mvpSrv().t[m.key];return e&&now-e.kt<Math.min(20,mvpWin(m.zone)[0])*6e4?e:null};
+const mvpAgain=(m,now)=>{const e=mvpJust(m,now);return !e||confirm(`${mvpLabel(m)} was logged killed ${mvpDur(now-e.kt)} ago. Log another kill now?`)};
+function mvpKill(key,now=Date.now(),msg=null,ask=true){const m=MVP_BY_KEY.get(key);
+  if(ask&&!mvpAgain(m,now))return false;
   msg=msg||`${mvpLabel(m)} killed at ${mvpClock(now)}: ${mvpBack(m,now)}. Press ✎ to change the time or mark where it died.`;
   if(mvpOnline()){if(mvpNeedLogin())return false;
     mvpSend([{mvp:key,killed_at:new Date(now).toISOString()}],n=>showToast(n?msg:`Someone logged this kill already: it's on the board.`,6000));return true}
@@ -363,15 +366,20 @@ function mvpStart(key){const m=MVP_BY_KEY.get(key),s=mvpFighting(key);
   if(s!=null){if(!confirm(`Stop ${mvpLabel(m)}'s fight timer (${mvpDur(Date.now()-s)}) without a kill?`))return;mvpSave(o=>{delete mvpLocal(o).f[key]});renderMvp();return}
   // a fight going on goes to the top of the list (📌), and stays there until unpinned
   mvpSave(o=>{mvpLocal(o).f[key]=Date.now();o.cfg.pin=Object.assign(objOr(o.cfg.pin),{[key]:true})});renderMvp();showToast(`${mvpLabel(m)}: fight timer started and pinned to the top. Press Kill when it falls.`)}
-function mvpDie(key){const m=MVP_BY_KEY.get(key),now=Date.now(),s=mvpFighting(key,now),st=mvpStat(m,now);
+function mvpDie(key){const m=MVP_BY_KEY.get(key),now=Date.now(),s=mvpFighting(key,now);
   // a fight you timed is a new kill; without one, a second press soon after a kill asks first
-  if(s==null&&st.s==="wait"&&now-st.e.kt<20*6e4&&!confirm(`${mvpLabel(m)} was logged killed ${mvpDur(now-st.e.kt)} ago. Log another kill now?`))return;
+  if(s==null&&!mvpAgain(m,now))return;
   mvpSave(o=>{const L=mvpLocal(o);delete L.f[key];L.my[key]=[{...(s!=null?{s}:{}),d:now},...(L.my[key]||[])].slice(0,MVP_HIST)});
   const msg=`${mvpLabel(m)} fell at ${mvpClockS(now)}${s!=null?` after a ${mvpDur(now-s)} fight`:""}. Press Broadcast when the kill broadcast shows: the respawn counts from it.`;
   if(!mvpKill(key,now,msg,false))renderMvp()}
 function mvpMsg(key){const m=MVP_BY_KEY.get(key),now=Date.now(),p=mvpPending(key,now),s=mvpFighting(key,now);
-  if(!p){// no Kill pressed: the broadcast is the kill, as Killed was
-    if(!mvpKill(key,now))return;mvpSave(o=>{const L=mvpLocal(o);delete L.f[key];L.my[key]=[{...(s!=null?{s}:{}),m:now},...(L.my[key]||[])].slice(0,MVP_HIST)});renderMvp();return}
+  if(!p){// no Kill pressed: the broadcast is the kill, as Killed was. After someone else's Kill on the online board it's that kill's
+    // broadcast, not another kill, so it never asks: within MVP_MSG_MIN minutes the database keeps theirs (there's nothing to send),
+    // later the broadcast goes on the board, unless you logged one yourself since
+    const e=mvpOnline()?mvpJust(m,now):null,theirs=!!e&&!e.mine,same=theirs&&now-e.kt<MVP_MSG_MIN*6e4,x0=(mvpLocal().my[key]||[])[0],mineToo=!!x0&&Math.abs(now-mvpFightAt(x0))<20*6e4;
+    if(!same&&!mvpKill(key,now,null,!theirs||mineToo))return;
+    mvpSave(o=>{const L=mvpLocal(o);delete L.f[key];if(!(same&&mineToo))L.my[key]=[{...(s!=null?{s}:{}),m:now},...(L.my[key]||[])].slice(0,MVP_HIST)});renderMvp();
+    if(same)showToast(`${mvpLabel(m)}: ${e.by||"someone"} logged this kill ${mvpDur(now-e.kt)} ago, so it's on the board already: ${mvpBack(m,e.kt)}.`,7000);return}
   mvpSave(o=>{const x=(mvpLocal(o).my[key]||[])[0];if(x&&x.d===p.d)x.m=now});
   const gap=mvpDur(now-p.d),msg=`${mvpLabel(m)}: the broadcast came ${gap} after it fell. Timer from ${mvpClockS(now)}: ${mvpBack(m,now)}.`;
   if(mvpOnline()){const e=mvpSrv().t[key];

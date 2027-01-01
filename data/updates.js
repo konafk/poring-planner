@@ -2,6 +2,8 @@
 // log button opens it, and it pops up once on Home when there's a day newer than the last one you saw (js/updates.js).
 // Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
 const SITE_UPDATES=[
+  {date:"2027-01-01",items:[
+    "MVP tracker: pressing Broadcast after a guildmate logged the kill no longer asks whether to log another one: it's the same kill, and it says who logged it"]},
   {date:"2026-12-29",items:[
     "Monsters & maps is no longer tied to your farming session: its Session picker, Farm here and + Session buttons are gone, so it's just for looking things up. Pick what you farm on the Farming tab",
     "Memorial dungeons: the monsters in all five, not only Undersea Dungeon 2F's",
