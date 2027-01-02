@@ -26,7 +26,7 @@ const mvpStats=m=>{const x=MOB_BY_ID.get(m.id);return x?`Lv ${x.lv} · ${x.el?`<
 // ---- storage: {server, servers: {skadi: {t: {key: {kt: the kill broadcast (ms), x, y: where it died}}, h: {key: [{kt, x, y}, ...] newest first},
 // f: {key: when you pressed Start} (a fight going on), my: {key: [{s, d, m}, ...] your own kills, newest first: this browser's in Online too}}}, cfg: {zone: "" | "n" | "z", warn: minutes before the
 // window to warn (0: no warning), sound, notify (desktop notifications), mute: {key: true} (no alerts), hide: {key: true} (a room nobody hunts: off the list unless
-// showHidden, and off the timeline, the alerts and Copy for Discord; its timer stays), pin: {key: true} (on top of the list, Full and Focus: 📌, or Start), showHidden, timeline: the next 3 hours shown (Full and Focus), win: {n: [min, max], z: [min, max]},
+// showHidden, and off the timeline, the alerts and Copy for Discord; its timer stays), pin: {key: true} (on top of the list, Full and Focus: 📌, or Start), showHidden, timeline: the next 3 hours shown (Full and Focus), clock: durations as 05:21 rather than 5m 21s, win: {n: [min, max], z: [min, max]},
 // mode: "online" (a board in the database, MVP_ON; the default, and where the site has no database it works as offline) or "local"
 // (offline: the timers above, this browser's alone), whichever was picked last; board: the online board
 // picked ("" everyone's on the server, else a guild board's code), guilds: the guild boards joined [{code, name}], sort: the list's order, "" soonest first, "none" the ones not logged (or not known) first, "name" by name, "level" by level, "kill" the last kill newest first, "killOld" oldest first}}
@@ -55,7 +55,7 @@ function mvpClean(o){o=objOr(o);const servers={};
   const pin={};Object.entries(objOr(c.pin)).forEach(([k,v])=>{if(v===true&&MVP_BY_KEY.has(k))pin[k]=true});
   const warn=Math.round(+c.warn);
   return {server:MKT_SERVERS.some(([k])=>k===o.server)?o.server:typeof state!=="undefined"&&state.mktServer||"skadi",servers,
-    cfg:{mode:["local","online"].includes(c.mode)?c.mode:"",...mvpGuildsClean(c),zone:["n","z"].includes(c.zone)?c.zone:"",sort:["none","name","level","kill","killOld"].includes(c.sort)?c.sort:"",q:typeof c.q==="string"?c.q.slice(0,40):"",warn:Number.isFinite(warn)&&warn>=0&&warn<=60?warn:5,sound:c.sound!==false,notify:c.notify===true,mute,hide,pin,showHidden:c.showHidden===true,timeline:c.timeline!==false,win,view:["focus","list"].includes(c.view)?"focus":"full",layout:["cols","grid"].includes(c.layout)?c.layout:"list"}}}
+    cfg:{mode:["local","online"].includes(c.mode)?c.mode:"",...mvpGuildsClean(c),zone:["n","z"].includes(c.zone)?c.zone:"",sort:["none","name","level","kill","killOld"].includes(c.sort)?c.sort:"",q:typeof c.q==="string"?c.q.slice(0,40):"",warn:Number.isFinite(warn)&&warn>=0&&warn<=60?warn:5,sound:c.sound!==false,notify:c.notify===true,mute,hide,pin,showHidden:c.showHidden===true,timeline:c.timeline!==false,clock:c.clock===true,win,view:["focus","list"].includes(c.view)?"focus":"full",layout:["cols","grid"].includes(c.layout)?c.layout:"list"}}}
 // the guild boards joined: [{code, name, own: you made it, nick: the name you log under on it}] (up to 20), and board: the one picked ("" the public board)
 const MVP_CODE=/^[a-z0-9]{12,40}$/;
 function mvpGuildsClean(c){const seen=new Set(),guilds=(Array.isArray(c.guilds)?c.guilds:[]).map(objOr)
@@ -91,9 +91,13 @@ const mvpSort=(a,b,now,by="")=>{if(by==="kill"||by==="killOld"){const x=mvpLast(
   if(by==="name"||by==="level")return (by==="level"?mvpLv(a)-mvpLv(b):0)||mvpName(a).localeCompare(mvpName(b))||a.zone.localeCompare(b.zone);
   const x=mvpStat(a,now),y=mvpStat(b,now),o=by==="none"?MVP_ORDER_NONE:MVP_ORDER;return o[x.s]-o[y.s]
   ||(x.s==="open"?x.B-y.B:x.s==="wait"?x.A-y.A:x.s==="up"||x.s==="stale"?y.from-x.from:0)||mvpName(a).localeCompare(mvpName(b))||a.zone.localeCompare(b.zone)};
-// 1h 05m; under 10 minutes with seconds, since a few seconds count when it's about to come
-const mvpDur=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);
+// 1h 05m; under 10 minutes with seconds, since a few seconds count when it's about to come. With Times as 05:21 on (cfg.clock):
+// 05:21, and 1:05:21 from an hour up, always with its seconds so hours are never taken for minutes
+const mvpDur=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),p=x=>String(x).padStart(2,"0");
+  if(MVPT.cfg.clock)return `${h?`${h}:`:""}${p(m)}:${p(s%60)}`;
   return h?`${h}h ${String(m).padStart(2,"0")}m`:m>=10?`${m}m`:`${m}m ${String(s%60).padStart(2,"0")}s`};
+// 1:36, hours and minutes: how long an MVP has been up, after the time it came (Focus view); with Times as 05:21 on, 1:36:05
+const mvpHm=ms=>{if(MVPT.cfg.clock)return mvpDur(ms);const m=Math.floor(Math.max(0,ms)/6e4);return `${Math.floor(m/60)}:${String(m%60).padStart(2,"0")}`};
 const mvpClock=t=>new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
 const mvpWhen=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?mvpClock(t):`${fmtD(t)} ${mvpClock(t)}`};
 // the countdown words for a state, and the share of its window gone by (open) or of the wait (wait), for its bar
@@ -268,7 +272,7 @@ function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=mvpOrder(
   $("mvpZone").innerHTML=[["","All"],["n","Normal"],["z","PvP"]].map(([k,l])=>`<button type="button" role="radio" data-mvpzone="${k}" aria-checked="${c.zone===k}">${l}</button>`).join("");
   if(document.activeElement!==$("mvpQ"))$("mvpQ").value=c.q;
   // Show hidden: only when some are hidden, with how many
-  const nHide=MVP_LIST.filter(m=>!mvpLive(m)).length;$("mvpHidWrap").hidden=!nHide;$("mvpHidN").textContent=nHide;$("mvpShowHid").checked=c.showHidden;$("mvpTl").checked=c.timeline;
+  const nHide=MVP_LIST.filter(m=>!mvpLive(m)).length;$("mvpHidWrap").hidden=!nHide;$("mvpHidN").textContent=nHide;$("mvpShowHid").checked=c.showHidden;$("mvpTl").checked=c.timeline;$("mvpClk").checked=c.clock;
   $("mvpRows").innerHTML=list.map(m=>{const st=mvpStat(m,now),door=mvpDoor(m),e=st.e,mute=c.mute[m.key],n=srv.n?srv.n[m.key]||0:(srv.h[m.key]||[]).length;
     const hid=!mvpLive(m);
     // "not known" rows are class "unknown": the page's own .stale (a frozen, out-of-date view) would block their buttons
@@ -287,21 +291,23 @@ function renderMvp(){const now=Date.now(),c=MVPT.cfg,srv=mvpSrv(),list=mvpOrder(
   ["n","z"].forEach(z=>{$(`mvpWin_${z}_a`).value=mvpWin(z)[0];$(`mvpWin_${z}_b`).value=mvpWin(z)[1]});
   mvpTick(now)}
 // Focus view: each MVP the filters show (not hidden ones) and when it spawns, soonest first, under the timeline. Its name opens ✎
-// (the kill time); Start, Kill and Broadcast beside it. Drawn again only when the words change,
-// keeping the button focused, so a click or Tab isn't lost
+// (the kill time); Start, Kill and Broadcast beside it. Drawn again only when something other than
+// the times changes (those change in place, every second at times), keeping the button focused, so a click or Tab isn't lost
 function renderMvpList(now){const el=$("mvpList"),on=MVPT.cfg.view==="focus";$("mvpCard").classList.toggle("mvpCompact",on);el.hidden=!on;if(!on)return;
   el.className=`mvpList mt ${MVPT.cfg.layout}`;
   const list=mvpOrder(MVP_SHOWN().filter(mvpLive),now);
-  let html=list.map(m=>{const st=mvpStat(m,now);
+  const times=[];let html=list.map(m=>{const st=mvpStat(m,now);
     const [t,sub]=st.s==="wait"?[`${mvpClock(st.A)}–${mvpClock(st.B)}`,`in ${mvpDur(st.A-now)}`]:st.s==="open"?[`now – ${mvpClock(st.B)}`,`${mvpDur(st.B-now)} left`]
-      :st.s==="up"?["up",`since ${mvpClock(st.from)}`]:st.s==="stale"?["not known",""]:["not logged",""];
-    return `<li class="${st.s==="stale"?"unknown":st.s}${mvpPinned(m)?" pinned":""}">${mobIcon(m.id,1,"mvpPic")}<span class="mvpLiName"><button type="button" data-mvpedit="${m.key}" title="Enter the kill broadcast's time, or now">${esc(mvpName(m))}</button>${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"><b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}</span><span class="mvpLiActs">${mvpPinBtn(m,true)}${mvpFightBtns(m,now,true)}</span></li>`}).join("")
+      :st.s==="up"?["up",`since ${mvpClock(st.from)} (+${mvpHm(now-st.from)})`]:st.s==="stale"?["not known",""]:["not logged",""];
+    times.push(`<b>${t}</b>${sub?`<span class="note">${sub}</span>`:""}`);
+    return `<li class="${st.s==="stale"?"unknown":st.s}${mvpPinned(m)?" pinned":""}">${mobIcon(m.id,1,"mvpPic")}<span class="mvpLiName"><button type="button" data-mvpedit="${m.key}" title="Enter the kill broadcast's time, or now">${esc(mvpName(m))}</button>${m.zone==="z"?` <span class="pill down">PvP</span>`:""}</span><span class="mvpLiTime"></span><span class="mvpLiActs">${mvpPinBtn(m,true)}${mvpFightBtns(m,now,true)}</span></li>`}).join("")
     ||`<li class="note">No MVP matches.</li>`;
   // Online with the public board off and no guild board: nothing will come, so say why (Focus hides the board bar)
   if(mvpOnline()&&!mvpGuild()&&mvpPubOff())html=`<li class="note mvpLiOff">Switch to <b>Full</b> to join or make a guild board, or use <b>Offline</b>.</li>`+html;
   // the button focused (a name, 📌, Start, Kill or Broadcast) keeps the focus when the list is drawn again
-  if(html===el.dataset.drawn)return;const f=document.activeElement,k=f&&el.contains(f)?["mvpedit","mvppin","mvpstart","mvpkill","mvpmsg"].find(a=>f.dataset[a]):null,kv=k&&f.dataset[k];
-  el.innerHTML=html;el.dataset.drawn=html;if(k)el.querySelector(`[data-${k}="${kv}"]`)?.focus()}
+  const fill=()=>el.querySelectorAll(".mvpLiTime").forEach((n,i)=>{if(n._t!==times[i]){n.innerHTML=times[i];n._t=times[i]}});
+  if(html===el.dataset.drawn){fill();return}const f=document.activeElement,k=f&&el.contains(f)?["mvpedit","mvppin","mvpstart","mvpkill","mvpmsg"].find(a=>f.dataset[a]):null,kv=k&&f.dataset[k];
+  el.innerHTML=html;el.dataset.drawn=html;fill();if(k)el.querySelector(`[data-${k}="${kv}"]`)?.focus()}
 // the header's countdown to the online board's next update (mvpTimer reloads it once MVP_POLL has passed)
 function mvpSyncTxt(){const el=$("mvpSync");if(el.hidden)return;const b=mvpBoard();
   el.textContent=b.busy?"Updating…":`Update in ${Math.max(1,Math.ceil((b.at+MVP_POLL-Date.now())/1000))}s`}
@@ -600,6 +606,7 @@ $("mvpCard").addEventListener("change",async e=>{const t=e.target;
     if(v)showToast(`Your kills on this board show as ${v}.`);return}
   if(t.id==="mvpBoardSel"){mvpSave(o=>{o.cfg.board=t.value});MVP_SIG="";mvpLoad(true);renderMvp();return}
   if(t.id==="mvpShowHid"){mvpSave(o=>{o.cfg.showHidden=t.checked});renderMvp();return}
+  if(t.id==="mvpClk"){mvpSave(o=>{o.cfg.clock=t.checked});renderMvp();return}
   if(t.id==="mvpTl"){mvpSave(o=>{o.cfg.timeline=t.checked});renderMvp();return}
   if(t.id==="mvpWarn"){mvpSave(o=>{o.cfg.warn=Math.max(0,Math.min(60,Math.round(num(t.value,5))))});renderMvp()}
   if(t.id==="mvpSound"){mvpSave(o=>{o.cfg.sound=t.checked})}

@@ -1675,7 +1675,7 @@ a.newsBoss{display:inline-flex;align-items:center;gap:2px;text-decoration:none}a
 #mvpCard.mvpCompact :is(.mvpFull,#mvpHow,#mvpSet,#mvpOnBar){display:none!important}
 /* …but Paste timers and the timeline's switch stay, over the list */
 #mvpCard.mvpCompact #mvpTools.mvpFull{display:flex!important;margin-top:0}
-#mvpCard.mvpCompact #mvpTools>:not(#mvpPasteBtn,#mvpTlWrap,.grow,#mvpNow){display:none!important}
+#mvpCard.mvpCompact #mvpTools>:not(#mvpPasteBtn,#mvpTlWrap,#mvpClkWrap,.grow,#mvpNow){display:none!important}
 /* the time now, in Focus only, to read the windows against */
 .mvpNow{display:none;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:17px}
 #mvpCard.mvpCompact .mvpNow{display:inline}
