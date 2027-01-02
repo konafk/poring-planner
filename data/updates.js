@@ -2,6 +2,9 @@
 // log button opens it, and it pops up once on Home when there's a day newer than the last one you saw (js/updates.js).
 // Add a day at the top as changes go live; a line is one change in a player's words, no tool or source names
 const SITE_UPDATES=[
+  {date:"2027-01-02",items:[
+    "MVP tracker: Times as 05:21, a switch at the top, shows countdowns and durations as 05:21 rather than 5m 21s (1:05:21 from an hour up)",
+    "MVP tracker: in Focus, an MVP that's up shows how long it's been up after the time it came: up since 20:22 (+1:36)"]},
   {date:"2027-01-01",items:[
     "MVP tracker: pressing Broadcast after a guildmate logged the kill no longer asks whether to log another one: it's the same kill, and it says who logged it"]},
   {date:"2026-12-29",items:[

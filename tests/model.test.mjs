@@ -5067,6 +5067,11 @@ t("MVP tracker: the client's rooms, a timer's states, and the share code read ba
   run(`mvpSave(o=>{o.cfg.hide={};o.cfg.showHidden=false})`);
   // the timeline: on unless switched off, and kept off
   assert.equal(run(`mvpClean({}).cfg.timeline`), true); assert.equal(run(`mvpClean({cfg:{timeline:false}}).cfg.timeline`), false);
+  // how long: 5m 21s, or 05:21 with the switch on (off at first), and how long it's been up
+  const durs = () => JSON.parse(run(`JSON.stringify([mvpDur(321e3),mvpDur(1500e3),mvpDur(3921e3),mvpDur(-5),mvpHm(5765e3),mvpHm(321e3)])`));
+  assert.equal(run(`mvpClean({}).cfg.clock`), false); assert.equal(run(`mvpClean({cfg:{clock:true}}).cfg.clock`), true);
+  assert.deepEqual(durs(), ["5m 21s", "25m", "1h 05m", "0m 00s", "1:36", "0:05"]);
+  run(`MVPT.cfg.clock=true`); assert.deepEqual(durs(), ["05:21", "25:00", "1:05:21", "00:00", "1:36:05", "05:21"]); run(`MVPT.cfg.clock=false`);
 });
 t("MVP tracker: Start, Kill and Broadcast time the fight, and the timer counts from the broadcast", () => {
   const T = Math.floor(Date.now() / 1000) * 1000 - 3600e3, m = 6e4, at = t => run(`Date.now=()=>${t}`);
